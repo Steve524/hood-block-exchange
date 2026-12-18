@@ -1,6 +1,140 @@
 {
-  "achievements": [],
-  "tip_senders": [],
-  "liquidation": [],
-  "tip_busted": []
+  "achievements": [
+    {
+      "id": "first_buy",
+      "title": "Got a Piece",
+      "desc": "Make your first buy."
+    },
+    {
+      "id": "first_profit",
+      "title": "Lunch Is on Me",
+      "desc": "Close your first trade for a profit."
+    },
+    {
+      "id": "diamond_hands",
+      "title": "Still Got the Receipt",
+      "desc": "Hold through a 50% drop and close in the green."
+    },
+    {
+      "id": "paper_hands",
+      "title": "Still Warm",
+      "desc": "Sell at a loss less than an hour after buying."
+    },
+    {
+      "id": "rug_victim",
+      "title": "Floor Gone",
+      "desc": "Get caught holding a meme coin when it rugs."
+    },
+    {
+      "id": "rug_dodger",
+      "title": "Out the Side Door",
+      "desc": "Sell a meme coin within a day before it rugs."
+    },
+    {
+      "id": "moon_rider",
+      "title": "Ten Blocks Up",
+      "desc": "Cash out for at least 10 times what you paid."
+    },
+    {
+      "id": "dividend_king",
+      "title": "Mailbox Money",
+      "desc": "Collect $10,000 in dividends over time."
+    },
+    {
+      "id": "degen",
+      "title": "Ten Times the Nerve",
+      "desc": "Open a position with 10x leverage."
+    },
+    {
+      "id": "liquidated",
+      "title": "Repo Season",
+      "desc": "Get a position liquidated."
+    },
+    {
+      "id": "short_king",
+      "title": "Paid to Hate",
+      "desc": "Close a short with at least 2x profit."
+    },
+    {
+      "id": "whale",
+      "title": "Bought the Block",
+      "desc": "Get your portfolio above $1,000,000."
+    },
+    {
+      "id": "tip_follower",
+      "title": "Unc Was Right",
+      "desc": "Buy within 6 hours of a tip that turns out to be true."
+    },
+    {
+      "id": "bag_holder",
+      "title": "Heirloom",
+      "desc": "Keep holding a position down 90%."
+    }
+  ],
+  "tip_senders": [
+    "Cousin Dre",
+    "Unc",
+    "The Barber",
+    "Lil Ledger",
+    "Auntie Receipts",
+    "Two Phones Tee",
+    "Miss Money Order",
+    "Big Lunch Break",
+    "Nina Next Door",
+    "Quarter Roll Q",
+    "The Night Cashier",
+    "Southside Spreadsheet",
+    "Coach Cab Fare",
+    "Front Desk Dez",
+    "Pops Upstairs",
+    "Junior From Unit 4",
+    "Tino Two Tabs",
+    "Porchlight Pat",
+    "Coupon Kev",
+    "Keisha Knows",
+    "The Tow Truck Twins",
+    "Bus Stop Benny",
+    "Deli Counter Dee",
+    "Ray on Layaway"
+  ],
+  "liquidation": [
+    "Your {SYMBOL} bag just got repossessed.",
+    "Margin called. You let it go to voicemail.",
+    "You got folded like a lawn chair.",
+    "That trade had a shorter run than the free trial.",
+    "{SYMBOL} took your lunch money AND the little juice.",
+    "Your stop was three exits back.",
+    "Somebody come get this man off the chart.",
+    "You got evicted from {SYMBOL} mid-scroll.",
+    "Even the couch checked you for change.",
+    "That position is with the missing socks now.",
+    "The group chat saw it. Go ahead and mute it.",
+    "You just paid tuition at the school of {SYMBOL}.",
+    "All that leverage and you still needed a lift home.",
+    "Your bag hit the curb before trash day.",
+    "The barber turned your chair away from the mirror.",
+    "{SYMBOL} left you on read and on foot.",
+    "Your balance just did a disappearing act.",
+    "You got cooked. They asking who made the sides.",
+    "Your money got off at the last stop.",
+    "That screenshot is all you own of {SYMBOL} now.",
+    "The corner store just lowered your tab limit.",
+    "Your position got towed. No pickup address.",
+    "{SYMBOL} sent you home with an empty foil pan.",
+    "You blinked. The house kept the change."
+  ],
+  "tip_busted": [
+    "{FROM}: my bad, that {SYMBOL} screenshot was from last year",
+    "{FROM}: turns out my {SYMBOL} guy was asking ME",
+    "{FROM}: I owe you a plate for that {SYMBOL} call",
+    "{FROM}: scratch {SYMBOL}. wrong group chat",
+    "{FROM}: my source on {SYMBOL} just lost his phone privileges",
+    "{FROM}: forget {SYMBOL}. I heard half a conversation",
+    "{FROM}: that {SYMBOL} report was a flyer for a party",
+    "{FROM}: delete my {SYMBOL} text before you show Unc",
+    "{FROM}: bad read on {SYMBOL}. had the phone upside down",
+    "{FROM}: my cousin made up that {SYMBOL} story for a ride home",
+    "{FROM}: {SYMBOL} was a dream. she left that part out",
+    "{FROM}: nobody told me the {SYMBOL} clip was a skit"
+  ]
 }

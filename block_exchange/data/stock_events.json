@@ -90,6 +90,13 @@
             "jump": -0.018
           }
         }
+      },
+      "tip": {
+        "text": [
+          "I'm on my third load and I live upstairs. Get you some {SYMBOL}."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.82
       }
     },
     {
@@ -182,6 +189,13 @@
             "jump": -0.02
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Just got my usual. Had to put salt on it MYSELF. Sell {SYMBOL}."
+        ],
+        "lead_days": 0.15,
+        "accuracy": 0.8
       }
     },
     {
@@ -274,6 +288,13 @@
             "jump": -0.13
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Little man came home on foot. Everybody wants a ride on {SYMBOL} today."
+        ],
+        "lead_days": 0.3,
+        "accuracy": 0.73
       }
     },
     {
@@ -368,6 +389,13 @@
             "jump": -0.14
           }
         }
+      },
+      "tip": {
+        "text": [
+          "I park cars. I know who got out the other side. I'd duck {SYMBOL}."
+        ],
+        "lead_days": 0.2,
+        "accuracy": 0.63
       }
     },
     {
@@ -460,6 +488,13 @@
             "jump": -0.15
           }
         }
+      },
+      "tip": {
+        "text": [
+          "City just asked how many {SYMBOL} can install by Friday. We eatin'."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.75
       }
     },
     {
@@ -556,6 +591,13 @@
             "halt_ticks": 8
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Baby, put that can down. And get your money out of {SYMBOL}."
+        ],
+        "lead_days": 0.16,
+        "accuracy": 0.55
       }
     },
     {
@@ -634,7 +676,7 @@
             "The cough alone is paying studio rent."
           ],
           "effect": {
-            "jump": 0.51
+            "jump": 0.49
           }
         },
         "loss": {
@@ -823,7 +865,7 @@
             "A line of forty dipping sauces is already in the works."
           ],
           "effect": {
-            "jump": 0.46
+            "jump": 0.45
           }
         },
         "loss": {
@@ -917,7 +959,7 @@
             "His first class sold out before he finished typing the link."
           ],
           "effect": {
-            "jump": 0.53
+            "jump": 0.52
           }
         },
         "loss": {
@@ -1012,7 +1054,7 @@
             "The city just booked the same deal for next year."
           ],
           "effect": {
-            "jump": 0.67,
+            "jump": 0.64,
             "halt_ticks": 8
           }
         },
@@ -1108,7 +1150,7 @@
             "The spotter just got promoted to pit boss."
           ],
           "effect": {
-            "jump": 0.65,
+            "jump": 0.59,
             "halt_ticks": 8
           }
         },
@@ -1262,6 +1304,13 @@
             "jump": -0.012
           }
         }
+      },
+      "tip": {
+        "text": [
+          "White sedan outside {NAME}. Same dude shut my auntie's spot down."
+        ],
+        "lead_days": 0.2,
+        "accuracy": 0.83
       }
     },
     {
@@ -1330,6 +1379,13 @@
             "jump": -0.016
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Your pops gonna love what they're bringing back at {NAME}. Buy a little."
+        ],
+        "lead_days": 0.4,
+        "accuracy": 0.84
       }
     },
     {
@@ -1466,6 +1522,13 @@
             "jump": -0.1
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Two suits, one check, both grinning. Might grab me some {SYMBOL}."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.62
       }
     },
     {
@@ -1534,6 +1597,13 @@
             "jump": -0.11
           }
         }
+      },
+      "tip": {
+        "text": [
+          "I do the books next door. {SYMBOL} just asked to borrow a week. I'm out."
+        ],
+        "lead_days": 0.35,
+        "accuracy": 0.79
       }
     },
     {
@@ -1602,6 +1672,13 @@
             "jump": -0.12
           }
         }
+      },
+      "tip": {
+        "text": [
+          "That lady downstairs got a lawyer now. Wouldn't wanna be {CEO}."
+        ],
+        "lead_days": 0.3,
+        "accuracy": 0.76
       }
     },
     {
@@ -1670,6 +1747,13 @@
             "jump": -0.12
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Guess who's hiring on BOTH sides of town? {SYMBOL}. Get in early."
+        ],
+        "lead_days": 0.38,
+        "accuracy": 0.71
       }
     },
     {
@@ -2072,7 +2156,7 @@
             "The first royalty check paid off the dancer's house."
           ],
           "effect": {
-            "jump": 0.32
+            "jump": 0.39
           }
         },
         "loss": {
@@ -2143,7 +2227,7 @@
             "The streamer never even got to the discount code."
           ],
           "effect": {
-            "jump": 0.34
+            "jump": 0.36
           }
         },
         "loss": {
@@ -2214,7 +2298,7 @@
             "A storm chaser just asked for a sponsorship."
           ],
           "effect": {
-            "jump": 0.41
+            "jump": 0.48
           }
         },
         "loss": {
@@ -2372,6 +2456,366 @@
           "effect": {
             "jump": -0.39
           }
+        }
+      }
+    },
+    {
+      "id": "stock_royalties",
+      "weight": 1.0,
+      "targets": {
+        "symbols": [
+          "BASS"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "win": {
+          "headline": "{NAME} plays court tape of the same boom from 1986",
+          "body": "That's the judge's first car. He still owes for the speakers.",
+          "effect": {
+            "jump": 0.13
+          }
+        },
+        "loss": {
+          "headline": "{NAME} ordered to pay by the rattle",
+          "body": "A man with a clipboard now rides in every trunk.",
+          "effect": {
+            "jump": -0.13
+          }
+        },
+        "break": {
+          "headline": "Petty Cash Records bills Trunk Rattle Union for playing one note",
+          "body": "The label claims it owns the boom before the beat drops.",
+          "effect": {
+            "jump": -0.035
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stock_corners",
+      "weight": 1.0,
+      "targets": {
+        "symbols": [
+          "PLTZ"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "win": {
+          "headline": "{NAME} sells out of corner pieces before the prayer ends",
+          "body": "The night cook booked a second tray under a fake name.",
+          "effect": {
+            "jump": 0.14
+          }
+        },
+        "loss": {
+          "headline": "{NAME} sends a tray of all middles",
+          "body": "One auntie drew the missing corners on a napkin for the jury.",
+          "effect": {
+            "jump": -0.15
+          }
+        },
+        "break": {
+          "headline": "Wingz N Thingz hires Plate Expectations to cater its staff picnic",
+          "body": "The cooks want one day where nobody asks for extra sauce.",
+          "effect": {
+            "jump": 0.04
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stock_shuttle",
+      "weight": 1.0,
+      "targets": {
+        "symbols": [
+          "BOND"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "win": {
+          "headline": "{NAME} gets every client to court early",
+          "body": "Two made jury duty by mistake.",
+          "effect": {
+            "jump": 0.018
+          }
+        },
+        "loss": {
+          "headline": "{NAME} loses six riders to the same hot dog cart",
+          "body": "The judge knows the spot. He still issued the warrants.",
+          "effect": {
+            "jump": -0.019
+          }
+        },
+        "break": {
+          "headline": "Back By Supper Bail puts Stoop Scoot in charge of courthouse rides",
+          "body": "Each rider gets a helmet and a tie that clips right on.",
+          "effect": {
+            "jump": -0.006
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stock_chair",
+      "weight": 1.0,
+      "targets": {
+        "symbols": [
+          "TAPR"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "win": {
+          "headline": "{NAME} books fifth chair through next summer",
+          "body": "One uncle paid for three hours up front just to set the scene.",
+          "effect": {
+            "jump": 0.016
+          }
+        },
+        "loss": {
+          "headline": "{NAME} issues refunds after one story runs all day",
+          "body": "He got to the point at 9:14. The point was you had to be there.",
+          "effect": {
+            "jump": -0.016
+          }
+        },
+        "break": {
+          "headline": "Fade & Fiscal finally puts a price on the fifth chair",
+          "body": "Five bucks gets you the floor for one story. Ten if it's about your ex.",
+          "effect": {
+            "jump": 0.005
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stock_satellite",
+      "weight": 0.55,
+      "targets": {
+        "symbols": [
+          "FOIL"
+        ]
+      },
+      "cooldown_days": 12,
+      "min_day": 0,
+      "tip": {
+        "text": [
+          "They got {SYMBOL} up in orbit now?? Save me a seat on that rocket."
+        ],
+        "lead_days": 0.18,
+        "accuracy": 0.56
+      },
+      "start": "buzz",
+      "steps": {
+        "buzz": {
+          "headline": "Blurry rooftop photo fuels {NAME} satellite rumors",
+          "body": "The dish can be seen from three blocks away.",
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "receipt"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "headline": "Second photo shows a slice missing",
+          "body": "Peach cobbler. Excellent reception at the cookout."
+        }
+      }
+    },
+    {
+      "id": "stock_mayor",
+      "weight": 0.55,
+      "targets": {
+        "symbols": [
+          "LOOS"
+        ]
+      },
+      "cooldown_days": 12,
+      "min_day": 0,
+      "tip": {
+        "text": [
+          "City money coming to {SYMBOL}. Heard it straight from the cashier."
+        ],
+        "lead_days": 0.32,
+        "accuracy": 0.7
+      },
+      "start": "buzz",
+      "steps": {
+        "buzz": {
+          "headline": "Mayor promises big check for {NAME} at noon",
+          "body": "A podium is going up by register two.",
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "receipt"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "headline": "Mayor hands {NAME} four feet of cardboard worth 89 cents",
+          "body": "The chip debt is settled. The late fees go to committee."
+        }
+      }
+    },
+    {
+      "id": "stock_penthouse",
+      "weight": 0.55,
+      "targets": {
+        "symbols": [
+          "LIFT"
+        ]
+      },
+      "cooldown_days": 12,
+      "min_day": 0,
+      "tip": {
+        "text": [
+          "Rich folks lining up for {SYMBOL}. My boy saw the limo circle twice."
+        ],
+        "lead_days": 0.22,
+        "accuracy": 0.61
+      },
+      "start": "buzz",
+      "steps": {
+        "buzz": {
+          "headline": "Stretch limo outside {NAME} sparks luxury buyout talk",
+          "body": "A man in white gloves took measurements at the door.",
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "receipt"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "headline": "Prom party asks {NAME} if they can use the stairs for pictures",
+          "body": "The gloves came with the tux."
+        }
+      }
+    },
+    {
+      "id": "stock_gold",
+      "weight": 0.55,
+      "targets": {
+        "symbols": [
+          "DRIP"
+        ]
+      },
+      "cooldown_days": 12,
+      "min_day": 0,
+      "tip": {
+        "text": [
+          "Somebody at {SYMBOL} just ordered a TON of gold. We retiring early."
+        ],
+        "lead_days": 0.15,
+        "accuracy": 0.55
+      },
+      "start": "buzz",
+      "steps": {
+        "buzz": {
+          "headline": "Leaked invoice has {NAME} fans talking solid gold by the ton",
+          "body": "The screenshot cuts off right after the word gold.",
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "receipt"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "headline": "Full {NAME} invoice says golden brown hash patties",
+          "body": "The kiosk shares a fax machine with the diner."
         }
       }
     }
