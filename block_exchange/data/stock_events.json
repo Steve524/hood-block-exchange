@@ -1,0 +1,2377 @@
+{
+  "arcs": [
+    {
+      "id": "stock_sock",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "SUDZ"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Machine Seven returns a sock full of cash",
+            "{NAME} dryer spits out rent money"
+          ],
+          "body": [
+            "A roll of twenties came through on delicate.",
+            "Somebody just had a very good laundry day."
+          ],
+          "effect": {
+            "jump": 0.006
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} opens a lost cash window",
+            "Line at {NAME} wraps twice around the block"
+          ],
+          "body": [
+            "Bring the matching sock to claim your money.",
+            "Three guys came in wearing one sock each."
+          ],
+          "effect": {
+            "jump": -0.004
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Sock owner buys a {NAME} franchise",
+            "Machine Seven funds a new laundromat"
+          ],
+          "body": [
+            "The match was a purple argyle with a hole in the heel.",
+            "The finder gets free drying for life."
+          ],
+          "effect": {
+            "jump": 0.02
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} pays out twice on identical socks",
+            "Double trouble in the lost cash line"
+          ],
+          "body": [
+            "Turns out the corner store sells those socks in packs of six.",
+            "The claims clerk has requested a transfer to towels."
+          ],
+          "effect": {
+            "jump": -0.018000000000000002
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_shaker",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "WNGZ"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} night cook takes shaker three on vacation",
+            "Secret rub leaves town in a carry-on"
+          ],
+          "body": [
+            "The lunch crew is down to plain salt and a good attitude.",
+            "A postcard from the beach smells incredible."
+          ],
+          "effect": {
+            "jump": -0.006
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} calls a blind taste test",
+            "Wing regulars report for jury duty"
+          ],
+          "body": [
+            "Six trays enter. One gets a spot on the menu.",
+            "The judges brought their own wet wipes."
+          ],
+          "effect": {
+            "jump": 0.003
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Tray four wins a permanent spot at {NAME}",
+            "New rub outsells the original by lunch"
+          ],
+          "body": [
+            "The night cook wants the recipe.",
+            "A little peach dust put it over the top."
+          ],
+          "effect": {
+            "jump": 0.023
+          }
+        },
+        "loss": {
+          "headline": [
+            "Wing jury votes for a recess",
+            "{NAME} pulls all six test flavors"
+          ],
+          "body": [
+            "The best score went to the celery.",
+            "The night cook just got two more weeks of paid leave."
+          ],
+          "effect": {
+            "jump": -0.02
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_hill",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "STPP"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} takes on Dead Man's Hill",
+            "{CEO} promises scooters that climb the big hill"
+          ],
+          "body": [
+            "Even the bus backs up for a running start.",
+            "Folks on the summit still get mail by rope."
+          ],
+          "effect": {
+            "jump": 0.03
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "Stoop Scoot sends a test rider up the hill",
+            "{SYMBOL} hill trial hits the steep part"
+          ],
+          "body": [
+            "The whole block is watching from folding chairs.",
+            "Somebody at the top is waving a checkered dish towel."
+          ],
+          "effect": {
+            "jump": -0.02
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Scooter crests hill with two pizzas still hot",
+            "Hilltop signs exclusive deal with {NAME}"
+          ],
+          "body": [
+            "The rider got a standing ovation and both pies.",
+            "Uphill delivery fees just dropped by half."
+          ],
+          "effect": {
+            "jump": 0.14
+          }
+        },
+        "loss": {
+          "headline": [
+            "Test scooter arrives back at the start in reverse",
+            "{NAME} issues refunds at the foot of the hill"
+          ],
+          "body": [
+            "The rider set a personal best going downhill.",
+            "The route map now calls it a scenic overlook."
+          ],
+          "effect": {
+            "jump": -0.13
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_spy",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "BOXD"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{CEO} seen on a date with a suspected spy",
+            "Spy rumors swirl around {NAME} after dinner for two"
+          ],
+          "body": [
+            "Witnesses saw a locker blueprint under the bread basket.",
+            "The waiter heard somebody whisper a six-digit code."
+          ],
+          "effect": {
+            "jump": -0.04
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{NAME} board screens restaurant footage",
+            "{CEO} says the code was for dessert"
+          ],
+          "body": [
+            "A tiny camera in the parmesan shaker caught the handoff.",
+            "The board has ordered a second angle and more garlic knots."
+          ],
+          "effect": {
+            "jump": 0.02
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Spy turns out to be a mystery shopper",
+            "{NAME} passes undercover locker test"
+          ],
+          "body": [
+            "The six digits opened a steel box full of tiramisu.",
+            "The restaurant chain just ordered a locker for every location."
+          ],
+          "effect": {
+            "jump": 0.15
+          }
+        },
+        "loss": {
+          "headline": [
+            "Rival debuts exact copy of {NAME} locker",
+            "Dinner date vanishes with the blueprints"
+          ],
+          "body": [
+            "The knockoff still has the garlic butter stain.",
+            "The board just cut the dinner budget to zero."
+          ],
+          "effect": {
+            "jump": -0.14
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_bass",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "BASS"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} subwoofer shakes snow off city hall",
+            "City wants {CEO} to demo a musical snowplow"
+          ],
+          "body": [
+            "One bass drop cleared the front steps.",
+            "The sanitation chief wants to hear the second verse."
+          ],
+          "effect": {
+            "jump": 0.03
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{SYMBOL} gets one song to clear Main Street",
+            "{NAME} rolls out a trunk full of thunder"
+          ],
+          "body": [
+            "The driver has the clean edit and a full tank.",
+            "City engineers taped a ruler to a snowbank."
+          ],
+          "effect": {
+            "jump": -0.01
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} lands winter contract on first chorus",
+            "Main Street clear before the beat switches"
+          ],
+          "body": [
+            "The city pays extra for the instrumental.",
+            "Drivers are already requesting an encore."
+          ],
+          "effect": {
+            "jump": 0.16
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} gets bill for sixteen windows",
+            "Bass demo buries mayor's car in roof snow"
+          ],
+          "body": [
+            "The warranty excludes acts of funk.",
+            "City hall would like to go back to shovels."
+          ],
+          "effect": {
+            "jump": -0.15
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_future",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "JOLT"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} recalled after customers see the future",
+            "Drinkers of {NAME} keep spoiling tomorrow's games"
+          ],
+          "body": [
+            "A cashier called the final score during warmups.",
+            "One customer returned a can for a headache due Thursday."
+          ],
+          "effect": {
+            "jump": -0.21,
+            "days": 1,
+            "vol_mult": 1.35,
+            "halt_ticks": 4
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} bets the company on a live prediction",
+            "{NAME} drinker opens sealed envelope on air"
+          ],
+          "body": [
+            "The card says a pigeon will land on the host at noon.",
+            "Everyone in the studio is looking up."
+          ],
+          "effect": {
+            "jump": 0.28
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Pigeon nails the landing, {SYMBOL} takes flight",
+            "{NAME} cleared for sale with spoiler warning"
+          ],
+          "body": [
+            "At noon sharp the host got a new cohost.",
+            "The bird's agent is asking for a cut of future sales."
+          ],
+          "effect": {
+            "jump": 0.49
+          }
+        },
+        "loss": {
+          "headline": [
+            "Fishing line spotted on studio pigeon",
+            "{NAME} loses distribution over fake bird stunt"
+          ],
+          "body": [
+            "A stagehand just wheeled out a suitcase full of spare pigeons.",
+            "The forecast now calls for refunds."
+          ],
+          "effect": {
+            "jump": -0.47,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_rival",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "DISS"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Lil Fine Print signs to rival halfway through diss track",
+            "{NAME} loses star between verse one and verse two"
+          ],
+          "body": [
+            "The second verse goes after his old boss.",
+            "The engineer had to change the credits while recording."
+          ],
+          "effect": {
+            "jump": -0.24,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} claims ownership of the hook",
+            "Two labels fight over four bars and a cough"
+          ],
+          "body": [
+            "Lawyers are playing the song at quarter speed.",
+            "The contract says anything catchy belongs to {NAME}."
+          ],
+          "effect": {
+            "jump": 0.3
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} gets paid every time the diss plays",
+            "Judge awards hook and cough to {NAME}"
+          ],
+          "body": [
+            "The rival just bought a million radio spins.",
+            "The cough alone is paying studio rent."
+          ],
+          "effect": {
+            "jump": 0.51
+          }
+        },
+        "loss": {
+          "headline": [
+            "Lil Fine Print keeps every bar",
+            "{NAME} loses case over fine print"
+          ],
+          "body": [
+            "The escape clause was printed inside the fold.",
+            "The judge read the last line over the beat."
+          ],
+          "effect": {
+            "jump": -0.46,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_mustard",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "SOLE"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{CEO} puts Midnight Mustards up for auction",
+            "Only pair of Midnight Mustards hits {NAME}"
+          ],
+          "body": [
+            "Bidding starts at the price of a small house.",
+            "Collectors are selling cars to get their feet in the door."
+          ],
+          "effect": {
+            "jump": 0.23,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "Mustards fail first squeak test",
+            "{NAME} orders second opinion on silent sneakers"
+          ],
+          "body": [
+            "The left shoe made a noise like a tired duck.",
+            "The referee wants a cleaner patch of gym floor."
+          ],
+          "effect": {
+            "jump": -0.15
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Fresh wax restores signature squeak",
+            "Mustards set auction record on {NAME}"
+          ],
+          "body": [
+            "The winning bidder paid extra for the floor tile.",
+            "That sound just put three authenticators through college."
+          ],
+          "effect": {
+            "jump": 0.43
+          }
+        },
+        "loss": {
+          "headline": [
+            "Mustards exposed as painted bowling shoes",
+            "{NAME} refunds bids after size stamp discovery"
+          ],
+          "body": [
+            "A rental number showed through the yellow paint.",
+            "The bowling alley wants lane six's shoes back."
+          ],
+          "effect": {
+            "jump": -0.39
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_pickle",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "GHST"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Identical pickle blows cover of forty {NAME} kitchens",
+            "One crooked pickle links forty delivery menus"
+          ],
+          "body": [
+            "A customer lined up forty spears like a police lineup.",
+            "The sushi order came with the same pickle as the pancakes."
+          ],
+          "effect": {
+            "jump": -0.19,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} invites the block to see the fryer",
+            "{NAME} opens kitchen doors for one night"
+          ],
+          "body": [
+            "The tour takes eleven seconds without questions.",
+            "All forty head chefs share a single name tag."
+          ],
+          "effect": {
+            "jump": 0.25
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Crowd crowns pickle the main attraction",
+            "{NAME} lands grocery deal for mystery pickles"
+          ],
+          "body": [
+            "The first jar sold before the tour ended.",
+            "A line of forty dipping sauces is already in the works."
+          ],
+          "effect": {
+            "jump": 0.46
+          }
+        },
+        "loss": {
+          "headline": [
+            "Fryer quits during kitchen tour",
+            "All forty {NAME} menus go dark at once"
+          ],
+          "body": [
+            "The only item left on the app is a cold pickle.",
+            "The repair guy just quoted forty service fees."
+          ],
+          "effect": {
+            "jump": -0.42
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_keys",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "TYPE"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} AI turns out to be one guy typing",
+            "Single core at {NAME} identified as a dude named Mel"
+          ],
+          "body": [
+            "The chatbot went offline for a dentist appointment.",
+            "A hot mic caught the server asking for a sandwich."
+          ],
+          "effect": {
+            "jump": -0.27,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} enters Mel in a live speed test",
+            "Mel takes on six chatbots for {NAME}"
+          ],
+          "body": [
+            "The crowd goes quiet as he tapes up his thumbs.",
+            "His mom brought the good keyboard from home."
+          ],
+          "effect": {
+            "jump": 0.39
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Mel wins by a paragraph, {NAME} pivots to tutoring",
+            "Typing schools license the Mel Method"
+          ],
+          "body": [
+            "The secret is two space bars and no fear.",
+            "His first class sold out before he finished typing the link."
+          ],
+          "effect": {
+            "jump": 0.53
+          }
+        },
+        "loss": {
+          "headline": [
+            "Mel hits send on resignation during speed test",
+            "{NAME} loses entire computing department"
+          ],
+          "body": [
+            "His final answer was two weeks' notice.",
+            "The backup server is Mel's empty chair."
+          ],
+          "effect": {
+            "jump": -0.51,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_cone",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "CONE"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} wins bid to reserve parade route",
+            "City orders six miles of cones from {CEO}"
+          ],
+          "body": [
+            "The city paid a deposit in small bills.",
+            "The warehouse is one shelf in a hallway closet."
+          ],
+          "effect": {
+            "jump": 0.32,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{NAME} counts inventory twice",
+            "Parade crews wait on a single stack of cones"
+          ],
+          "body": [
+            "The big orange one looks nervous.",
+            "The route planner keeps folding the map smaller."
+          ],
+          "effect": {
+            "jump": -0.2
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} fills route with sponsored cones",
+            "Local shops cover parade in orange ads"
+          ],
+          "body": [
+            "Every cone has a coupon under it.",
+            "The city just booked the same deal for next year."
+          ],
+          "effect": {
+            "jump": 0.67,
+            "halt_ticks": 4
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} runs out of cones at the first turn",
+            "City claws back parade deposit"
+          ],
+          "body": [
+            "The last cone is holding the warehouse door open.",
+            "A guy in an orange hoodie finished the shift."
+          ],
+          "effect": {
+            "jump": -0.55,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_pendant",
+      "weight": 1.25,
+      "targets": {
+        "symbols": [
+          "DRIP"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} loses pendant the size of a hubcap",
+            "Rented chain disappears at video shoot"
+          ],
+          "body": [
+            "The spotter looked away for one beat.",
+            "A crane operator was the last to sign for it."
+          ],
+          "effect": {
+            "jump": -0.29,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "turn"
+                }
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "headline": [
+            "{CEO} spots familiar shine on passing car",
+            "{NAME} follows glitter trail to custom car show"
+          ],
+          "body": [
+            "Judges are checking all four wheels.",
+            "Security has a magnet and a very long extension cord."
+          ],
+          "effect": {
+            "jump": 0.42
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Pendant recovered, custom rim orders pour in",
+            "{NAME} launches jewelry for cars"
+          ],
+          "body": [
+            "The crowd wants a matching set of four.",
+            "The spotter just got promoted to pit boss."
+          ],
+          "effect": {
+            "jump": 0.65,
+            "halt_ticks": 4
+          }
+        },
+        "loss": {
+          "headline": [
+            "Car show shine was a pie plate",
+            "{NAME} eats cost of missing pendant"
+          ],
+          "body": [
+            "The insurer says the chain was only covered below neck height.",
+            "The kiosk now has a very large empty velvet pillow."
+          ],
+          "effect": {
+            "jump": -0.58,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_tabs",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "dividend"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} offers a pay-what-you-owe weekend",
+            "{CEO} opens the old tab book"
+          ],
+          "body": [
+            "Some of these debts are old enough to drive.",
+            "The first page lists prices in nickels."
+          ],
+          "effect": {
+            "jump": -0.004
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Old tabs bring fresh cash to {NAME}",
+            "Regulars settle up and leave tips"
+          ],
+          "body": [
+            "One granddad paid for three generations.",
+            "The clerk wore out two receipt rolls."
+          ],
+          "effect": {
+            "jump": 0.02
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} finds its own tab across the street",
+            "Neighbors collect on old IOUs from {CEO}"
+          ],
+          "body": [
+            "Turns out the company owes for a lot of lunches.",
+            "The deli kept a better book."
+          ],
+          "effect": {
+            "jump": -0.017
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_inspector",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "dividend"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Health inspector drops by {NAME}",
+            "Surprise inspection at the {NAME} break room"
+          ],
+          "body": [
+            "Somebody put a date on the mop.",
+            "The fridge is humming in a minor key."
+          ],
+          "effect": {
+            "jump": -0.006999999999999999
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} scores a perfect grade",
+            "Inspector asks {CEO} for cleaning tips"
+          ],
+          "body": [
+            "Even the dustpan passed the white glove test.",
+            "The inspector ate lunch right off the counter."
+          ],
+          "effect": {
+            "jump": 0.019
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} ordered to replace staff fridge",
+            "Inspector fines {NAME} over ancient leftovers"
+          ],
+          "body": [
+            "One container had a pension plan.",
+            "Nobody volunteered to tell the soup."
+          ],
+          "effect": {
+            "jump": -0.012
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_sign",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "dividend"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} brings back its original neon sign",
+            "{CEO} plugs in a piece of block history"
+          ],
+          "body": [
+            "Three generations showed up for the switch flip.",
+            "The old sign guy came out of retirement for one last buzz."
+          ],
+          "effect": {
+            "jump": 0.003
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Vintage glow brings customers back to {NAME}",
+            "{SYMBOL} sees best evening traffic in years"
+          ],
+          "body": [
+            "Folks came for pictures and stayed to spend.",
+            "The sidewalk looks like a class reunion."
+          ],
+          "effect": {
+            "jump": 0.015
+          }
+        },
+        "loss": {
+          "headline": [
+            "Neon sign knocks out power at {NAME}",
+            "{CEO} gets a four-figure electric bill"
+          ],
+          "body": [
+            "The last letter alone needs a separate breaker.",
+            "The sign guy is back in retirement."
+          ],
+          "effect": {
+            "jump": -0.016
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_payout",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "dividend"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} opens books at folding-table meeting",
+            "Earnings night draws a crowd to {NAME}"
+          ],
+          "body": [
+            "Shareholders brought lawn chairs and calculators.",
+            "The treasurer is reading numbers through a borrowed megaphone."
+          ],
+          "effect": {
+            "jump": 0.005
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} beats estimates by a tidy stack",
+            "{SYMBOL} posts another profitable quarter above plan"
+          ],
+          "body": [
+            "The back row started a slow clap.",
+            "The treasurer got a second slice of cake."
+          ],
+          "effect": {
+            "jump": 0.018000000000000002
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} comes up a little short",
+            "{SYMBOL} misses earnings by a few rolls of quarters"
+          ],
+          "body": [
+            "Nobody budgeted for the new parking meters.",
+            "The cake next quarter will be sheet only."
+          ],
+          "effect": {
+            "jump": -0.017
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_merger",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "growth"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Merger talk follows {CEO} into a diner",
+            "{NAME} spotted sharing a booth with a rival"
+          ],
+          "body": [
+            "Two bosses, one check and a folder marked confidential.",
+            "A waitress saw them sketch a new logo in syrup."
+          ],
+          "effect": {
+            "jump": 0.05
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} seals deal on a napkin",
+            "Two {SECTOR} rivals agree to join forces"
+          ],
+          "body": [
+            "Both boards signed just above the coffee ring.",
+            "The diner gets a lifetime supply of business lunches."
+          ],
+          "effect": {
+            "jump": 0.12
+          }
+        },
+        "loss": {
+          "headline": [
+            "Merger talks collapse over top job",
+            "{NAME} walks away from diner deal"
+          ],
+          "body": [
+            "Both bosses wanted the big chair.",
+            "The napkin went through the wash."
+          ],
+          "effect": {
+            "jump": -0.1
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_earnings",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "growth"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} delays earnings for a recount",
+            "{SYMBOL} asks for one more night with the numbers"
+          ],
+          "body": [
+            "The accountant just ordered a second dinner.",
+            "There's a sticky note over the last zero."
+          ],
+          "effect": {
+            "jump": -0.03
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{SYMBOL} finds a whole month of extra sales",
+            "{NAME} beats the street after recount"
+          ],
+          "body": [
+            "The missing receipts were in the good shoebox.",
+            "A second register had been quietly carrying the team."
+          ],
+          "effect": {
+            "jump": 0.15
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} counted one big order twice",
+            "{SYMBOL} cuts forecast after math slip"
+          ],
+          "body": [
+            "The carbon copy looked awfully convincing.",
+            "The accountant has retired the lucky pencil."
+          ],
+          "effect": {
+            "jump": -0.11
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_court",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "growth"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Neighbor sues {NAME} over a noisy loading dock",
+            "{CEO} summoned over 4 AM deliveries"
+          ],
+          "body": [
+            "The complaint includes a remarkably good impression of a truck.",
+            "The plaintiff brought a pillow to court."
+          ],
+          "effect": {
+            "jump": -0.04
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Judge clears {NAME} after sound check",
+            "{SYMBOL} wins loading dock suit"
+          ],
+          "body": [
+            "The beeping came from a smoke alarm next door.",
+            "The plaintiff left with a fresh battery."
+          ],
+          "effect": {
+            "jump": 0.16
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} ordered to soundproof loading dock",
+            "Court puts {NAME} on the hook for lost sleep"
+          ],
+          "body": [
+            "The judge awarded damages and a new mattress.",
+            "The next shipment is six tons of foam."
+          ],
+          "effect": {
+            "jump": -0.12
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_expansion",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "growth"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} eyes an empty mall for expansion",
+            "{CEO} tours a two-story bargain"
+          ],
+          "body": [
+            "The fountain still has money in it.",
+            "Rent includes a train that goes around the food court."
+          ],
+          "effect": {
+            "jump": 0.04
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} signs lease for pennies on the dollar",
+            "New {NAME} site draws line before opening"
+          ],
+          "body": [
+            "The train now takes employees to work.",
+            "The first tenant in years gets the whole marquee."
+          ],
+          "effect": {
+            "jump": 0.11
+          }
+        },
+        "loss": {
+          "headline": [
+            "Mall roof caves in on {NAME} plans",
+            "{NAME} loses deposit on soggy new site"
+          ],
+          "body": [
+            "The fountain is upstairs now.",
+            "The lease calls indoor rain a water feature."
+          ],
+          "effect": {
+            "jump": -0.12
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_pitch",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "growth"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{CEO} has sixty seconds to win city deal",
+            "{NAME} makes final cut for a city contract"
+          ],
+          "body": [
+            "Every {SECTOR} boss in town wants this one.",
+            "City hall brought out the big stopwatch."
+          ],
+          "effect": {
+            "jump": -0.02
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{NAME} wins city contract with time to spare",
+            "{CEO} closes deal in forty seconds"
+          ],
+          "body": [
+            "The last slide was just a price nobody could beat.",
+            "The applause lasted longer than the pitch."
+          ],
+          "effect": {
+            "jump": 0.13
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} runs out of time at city hall",
+            "City passes on {SYMBOL} after long intro"
+          ],
+          "body": [
+            "The logo animation ate fifty-nine seconds.",
+            "The microphone cut out right after 'good morning.'"
+          ],
+          "effect": {
+            "jump": -0.1
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_bus",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "growth"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} buys every bus ad on the east side",
+            "{CEO} bets big on the morning commute"
+          ],
+          "body": [
+            "The campaign includes a phone number in six-foot letters.",
+            "Drivers have been practicing the jingle at red lights."
+          ],
+          "effect": {
+            "jump": 0.02
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Bus ads double calls to {NAME}",
+            "Commuters make {SYMBOL} the talk of the town"
+          ],
+          "body": [
+            "The hold music is the same jingle and people stay on.",
+            "The sales desk just hired a night shift."
+          ],
+          "effect": {
+            "jump": 0.12
+          }
+        },
+        "loss": {
+          "headline": [
+            "Typo sends {NAME} customers to a fish market",
+            "{CEO} orders emergency bus ad reprint"
+          ],
+          "body": [
+            "The fish guy has had a fantastic morning.",
+            "One wrong digit moved eight hundred pounds of trout."
+          ],
+          "effect": {
+            "jump": -0.11
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_podcast",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "volatile"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{CEO} goes on a podcast with no publicist",
+            "{NAME} boss sits down for a six-hour live show"
+          ],
+          "body": [
+            "The host opens with 'So who lied?'",
+            "Legal is in the chat typing in all caps."
+          ],
+          "effect": {
+            "jump": -0.18,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{CEO} brings receipts, wins the room",
+            "{SYMBOL} soars as full interview clears the air"
+          ],
+          "body": [
+            "Even the host bought in during the ad break.",
+            "The apology episode already has a sponsor."
+          ],
+          "effect": {
+            "jump": 0.54
+          }
+        },
+        "loss": {
+          "headline": [
+            "Hot mic catches {CEO} rehearsing a lie",
+            "{NAME} sponsors flee after podcast confession"
+          ],
+          "body": [
+            "The host left the little red light on.",
+            "Legal has changed the company password."
+          ],
+          "effect": {
+            "jump": -0.34
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_casino",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "volatile"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{CEO} missing, last seen at the casino",
+            "{NAME} board checks casino floor for its boss"
+          ],
+          "body": [
+            "The only clue is a valet ticket and a cold shrimp.",
+            "The last text said 'one more hand.'"
+          ],
+          "effect": {
+            "jump": -0.22,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{CEO} emerges with a casino supply deal",
+            "{NAME} lands contract with every hotel on the strip"
+          ],
+          "body": [
+            "The high rollers were purchasing managers.",
+            "The deal includes free parking and unlimited shrimp."
+          ],
+          "effect": {
+            "jump": 0.62,
+            "halt_ticks": 4
+          }
+        },
+        "loss": {
+          "headline": [
+            "{CEO} bet the company van and lost",
+            "Casino valet hands {NAME} keys to new owner"
+          ],
+          "body": [
+            "The board is taking the bus home.",
+            "The winner wants the logo peeled off by Friday."
+          ],
+          "effect": {
+            "jump": -0.35
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_short",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "volatile"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Short seller drops thick report on {NAME}",
+            "Trader betting against {SYMBOL} alleges fake sales"
+          ],
+          "body": [
+            "Page one says 'follow the receipts.'",
+            "The author rented a billboard across from headquarters."
+          ],
+          "effect": {
+            "jump": -0.2,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Short seller investigated the wrong company",
+            "{NAME} clears its books in one screenshot"
+          ],
+          "body": [
+            "The report was off by one letter.",
+            "The billboard now says 'my bad.'"
+          ],
+          "effect": {
+            "jump": 0.57
+          }
+        },
+        "loss": {
+          "headline": [
+            "Auditor confirms phantom sales at {NAME}",
+            "{SYMBOL} freezes as fake invoices pile up"
+          ],
+          "body": [
+            "The biggest customer is an empty lot.",
+            "One buyer signed every invoice with a paw print."
+          ],
+          "effect": {
+            "jump": -0.37,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_viral",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "volatile"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} dance challenge takes over the block",
+            "Everybody's doing the {SYMBOL} shuffle"
+          ],
+          "body": [
+            "Step one is a shoulder roll. Step two is under review.",
+            "The crossing guard has traffic moving in rhythm."
+          ],
+          "effect": {
+            "jump": 0.24,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Dance craze turns into sales for {NAME}",
+            "{CEO} signs original dancer to national deal"
+          ],
+          "body": [
+            "Every tutorial now ends with a checkout link.",
+            "The first royalty check paid off the dancer's house."
+          ],
+          "effect": {
+            "jump": 0.32
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} loses rights to its own dance",
+            "Choreographer pulls plug on {SYMBOL} shuffle"
+          ],
+          "body": [
+            "The signature move came from a copyrighted workout tape.",
+            "Even the crossing guard got a letter."
+          ],
+          "effect": {
+            "jump": -0.48,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_sponsor",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "volatile"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} signs streamer with ten million fans",
+            "{CEO} puts ad budget behind one big livestream"
+          ],
+          "body": [
+            "The fee includes a gold chair and two fog machines.",
+            "The comment section is moving faster than the ticker."
+          ],
+          "effect": {
+            "jump": 0.2,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Streamer sells out {NAME} promo in seconds",
+            "{SYMBOL} racks up a year's worth of orders on air"
+          ],
+          "body": [
+            "The checkout counter ran out of digits.",
+            "The streamer never even got to the discount code."
+          ],
+          "effect": {
+            "jump": 0.34
+          }
+        },
+        "loss": {
+          "headline": [
+            "Ten million fans turn out to be rented bots",
+            "{NAME} pulls sponsorship after zero sales"
+          ],
+          "body": [
+            "Every viewer wished the host happy birthday at once.",
+            "The only real comment was from the chair rental guy."
+          ],
+          "effect": {
+            "jump": -0.45,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_roof",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "penny"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{CEO} promises a rooftop billboard visible from space",
+            "{NAME} spends last cash on giant roof ad"
+          ],
+          "body": [
+            "Pilots are being asked to check the spelling.",
+            "The paint crew is working off a very small sketch."
+          ],
+          "effect": {
+            "jump": 0.31,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Weather camera gives {NAME} free national ads",
+            "{SYMBOL} gets prime time every time it rains"
+          ],
+          "body": [
+            "The forecast now comes with a discount code.",
+            "A storm chaser just asked for a sponsorship."
+          ],
+          "effect": {
+            "jump": 0.41
+          }
+        },
+        "loss": {
+          "headline": [
+            "{NAME} paints giant ad on wrong roof",
+            "Roof crew bills {CEO} for emergency cleanup"
+          ],
+          "body": [
+            "The courthouse would like its roof back.",
+            "The judge can see it from the parking garage."
+          ],
+          "effect": {
+            "jump": -0.57,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_whale",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "penny"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "Mystery buyer scoops up a third of {SYMBOL}",
+            "Big money moves into tiny {NAME}"
+          ],
+          "body": [
+            "The order came through just before lunch.",
+            "The entire {SECTOR} chat is trying to guess the name."
+          ],
+          "effect": {
+            "jump": 0.27,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "Local tycoon confirms long bet on {NAME}",
+            "{CEO} gets a rich new business partner"
+          ],
+          "body": [
+            "The first check covers five years of rent.",
+            "The new partner showed up with a briefcase full of plans."
+          ],
+          "effect": {
+            "jump": 0.45
+          }
+        },
+        "loss": {
+          "headline": [
+            "Buyer meant to order thirty shares of {SYMBOL}",
+            "Fat thumb sends {NAME} stake back on sale"
+          ],
+          "body": [
+            "The buyer fell asleep on the zero key.",
+            "The broker played back a very long scream."
+          ],
+          "effect": {
+            "jump": -0.54,
+            "halt_ticks": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_contest",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "penny"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "break",
+      "steps": {
+        "break": {
+          "headline": [
+            "{NAME} pins payroll hopes on a radio giveaway",
+            "{CEO} needs to be caller nine by noon"
+          ],
+          "body": [
+            "The prize is cash and a year of free mufflers.",
+            "The whole office has a finger on redial."
+          ],
+          "effect": {
+            "jump": -0.25,
+            "days": 1,
+            "vol_mult": 1.35
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "win"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "loss"
+                }
+              ]
+            }
+          ]
+        },
+        "win": {
+          "headline": [
+            "{CEO} wins jackpot live on air",
+            "Caller nine saves {NAME} from the brink"
+          ],
+          "body": [
+            "The staff got paid and the van sounds amazing.",
+            "The winning scream blew a speaker in the booth."
+          ],
+          "effect": {
+            "jump": 0.7,
+            "halt_ticks": 4
+          }
+        },
+        "loss": {
+          "headline": [
+            "{CEO} gets through as caller eight",
+            "{NAME} misses jackpot by one lousy call"
+          ],
+          "body": [
+            "The consolation prize is a bumper sticker.",
+            "Payroll can't cash two tickets to the boat show."
+          ],
+          "effect": {
+            "jump": -0.39
+          }
+        }
+      }
+    }
+  ]
+}

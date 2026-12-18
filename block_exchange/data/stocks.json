@@ -1,0 +1,329 @@
+{
+  "assets": [
+    {
+      "symbol": "SUDZ",
+      "name": "Spin City Limits",
+      "kind": "stock",
+      "class": "dividend",
+      "price": 894,
+      "drift": 0.003,
+      "volatility": 0.012,
+      "dividend": 0.0021000000000000003,
+      "tagline": "Quarters run this town.",
+      "bio": "The laundromat chain owns every dryer along the last bus route. Machine Seven mails back lone socks with a handwritten apology.",
+      "ceo": "Pearl Tumble",
+      "sector": "services",
+      "tags": [
+        "local",
+        "retail"
+      ]
+    },
+    {
+      "symbol": "LOOS",
+      "name": "Loose Change Deluxe",
+      "kind": "stock",
+      "class": "dividend",
+      "price": 126,
+      "drift": 0.0032,
+      "volatility": 0.014,
+      "dividend": 0.0019,
+      "tagline": "We'll get you next time.",
+      "bio": "Every franchise keeps a little blue book of neighborhood tabs. The oldest entry is a bag of chips owed by the mayor.",
+      "ceo": "Manny Two Dimes",
+      "sector": "retail",
+      "tags": [
+        "local",
+        "retail"
+      ]
+    },
+    {
+      "symbol": "WNGZ",
+      "name": "Wingz N Thingz",
+      "kind": "stock",
+      "class": "dividend",
+      "price": 48,
+      "drift": 0.004,
+      "volatility": 0.015,
+      "dividend": 0.002,
+      "tagline": "Lemon pepper since '09.",
+      "bio": "A takeout window grew into a chain on the strength of one dry rub. Only the night cook knows what goes in shaker number three.",
+      "ceo": "Big Tuck Drizzle",
+      "sector": "food",
+      "tags": [
+        "local",
+        "food"
+      ]
+    },
+    {
+      "symbol": "TAPR",
+      "name": "Fade & Fiscal",
+      "kind": "stock",
+      "class": "dividend",
+      "price": 73.5,
+      "drift": 0.0028,
+      "volatility": 0.016,
+      "dividend": 0.0024,
+      "tagline": "Your lineup is our bottom line.",
+      "bio": "Each shop has four chairs and a fifth for whoever has the best story. Its barbers can predict a breakup three haircuts out.",
+      "ceo": "Len Lineup",
+      "sector": "services",
+      "tags": [
+        "local",
+        "retail"
+      ]
+    },
+    {
+      "symbol": "BOND",
+      "name": "Back By Supper Bail",
+      "kind": "stock",
+      "class": "dividend",
+      "price": 315,
+      "drift": 0.0025,
+      "volatility": 0.017,
+      "dividend": 0.0028,
+      "tagline": "We pick up on the first ring.",
+      "bio": "The office across from the courthouse runs a free ride to every hearing. Its calendar magnets have better attendance than most lawyers.",
+      "ceo": "Dot No-Show Bell",
+      "sector": "finance",
+      "tags": [
+        "local",
+        "credit"
+      ]
+    },
+    {
+      "symbol": "STPP",
+      "name": "Stoop Scoot",
+      "kind": "stock",
+      "class": "growth",
+      "price": 19.25,
+      "drift": 0.007,
+      "volatility": 0.047,
+      "dividend": 0,
+      "tagline": "Door to the next door.",
+      "bio": "The scooter fleet started with a milk crate and a downhill street. Its premium plan includes someone to ride it back uphill.",
+      "ceo": "Wes Wheels",
+      "sector": "transport",
+      "tags": [
+        "local",
+        "app"
+      ]
+    },
+    {
+      "symbol": "LIFT",
+      "name": "Penthouse on Two",
+      "kind": "stock",
+      "class": "growth",
+      "price": 211,
+      "drift": 0.005,
+      "volatility": 0.032,
+      "dividend": 0,
+      "tagline": "Walk up into luxury.",
+      "bio": "This builder turns empty upstairs offices into starter apartments. Every listing includes the distance to the nearest hot plate of food.",
+      "ceo": "Rita Rafter",
+      "sector": "housing",
+      "tags": [
+        "local",
+        "property"
+      ]
+    },
+    {
+      "symbol": "BOXD",
+      "name": "Porch of Steel",
+      "kind": "stock",
+      "class": "growth",
+      "price": 62,
+      "drift": 0.0065,
+      "volatility": 0.039,
+      "dividend": 0,
+      "tagline": "Your package has a bouncer.",
+      "bio": "Steel delivery lockers guard the stoops of six zip codes. A tiny speaker lets owners heckle package thieves from work.",
+      "ceo": "Kit Deadbolt",
+      "sector": "tech",
+      "tags": [
+        "app",
+        "hardware"
+      ]
+    },
+    {
+      "symbol": "BASS",
+      "name": "Trunk Rattle Union",
+      "kind": "stock",
+      "class": "growth",
+      "price": 96,
+      "drift": 0.006,
+      "volatility": 0.043,
+      "dividend": 0,
+      "tagline": "Feel it three lights back.",
+      "bio": "A crew of car audio installers built a speaker that shakes snow off a roof. Plow operators are quietly buying in.",
+      "ceo": "Bo Lowend",
+      "sector": "audio",
+      "tags": [
+        "retail",
+        "hardware"
+      ]
+    },
+    {
+      "symbol": "PLTZ",
+      "name": "Plate Expectations",
+      "kind": "stock",
+      "class": "growth",
+      "price": 37.8,
+      "drift": 0.0068,
+      "volatility": 0.042,
+      "dividend": 0,
+      "tagline": "Somebody saved you a plate.",
+      "bio": "This catering app books neighborhood cooks for big events. The top seller is a tray of baked mac with twelve corner pieces.",
+      "ceo": "Evie Extra Scoop",
+      "sector": "food",
+      "tags": [
+        "app",
+        "food"
+      ]
+    },
+    {
+      "symbol": "JOLT",
+      "name": "Tomorrow Juice",
+      "kind": "stock",
+      "class": "volatile",
+      "price": 14.5,
+      "drift": 0.002,
+      "volatility": 0.113,
+      "dividend": 0,
+      "tagline": "Taste next Tuesday.",
+      "bio": "A gas station energy drink promises a head start on tomorrow. The date on each can is a prediction of your next big mistake.",
+      "ceo": "Dash Afterhours",
+      "sector": "food",
+      "tags": [
+        "food",
+        "hype"
+      ]
+    },
+    {
+      "symbol": "DISS",
+      "name": "Petty Cash Records",
+      "kind": "stock",
+      "class": "volatile",
+      "price": 81,
+      "drift": 0.0025,
+      "volatility": 0.108,
+      "dividend": 0,
+      "tagline": "Every beef gets a budget.",
+      "bio": "A battle rapper built this label with the proceeds of a diss track about his landlord. Star act Lil Fine Print bills by the insult.",
+      "ceo": "Duke Double Take",
+      "sector": "music",
+      "tags": [
+        "hype",
+        "music"
+      ]
+    },
+    {
+      "symbol": "SOLE",
+      "name": "Lace Case",
+      "kind": "stock",
+      "class": "volatile",
+      "price": 29,
+      "drift": 0.0015,
+      "volatility": 0.098,
+      "dividend": 0,
+      "tagline": "Buy high tops. Sell higher.",
+      "bio": "This resale app authenticates rare kicks by the squeak. Its founder keeps the only known pair of Midnight Mustards in a safe.",
+      "ceo": "Kiki Kickflip",
+      "sector": "retail",
+      "tags": [
+        "app",
+        "hype"
+      ]
+    },
+    {
+      "symbol": "GHST",
+      "name": "Boo Bon Appetit",
+      "kind": "stock",
+      "class": "volatile",
+      "price": 44,
+      "drift": 0.0021,
+      "volatility": 0.105,
+      "dividend": 0,
+      "tagline": "Forty menus. One fryer.",
+      "bio": "The delivery empire runs forty restaurants out of a former tax office. Every order comes with the same suspicious little pickle.",
+      "ceo": "Frankie Fryday",
+      "sector": "food",
+      "tags": [
+        "food",
+        "app",
+        "hype"
+      ]
+    },
+    {
+      "symbol": "TYPE",
+      "name": "Braincell Deluxe",
+      "kind": "stock",
+      "class": "volatile",
+      "price": 158,
+      "drift": 0.003,
+      "volatility": 0.121,
+      "dividend": 0,
+      "tagline": "Thinking as a service.",
+      "bio": "The startup claims its chatbot runs on a revolutionary single core. Office deliveries consist of wrist braces and family packs of mints.",
+      "ceo": "Lex Spacebar",
+      "sector": "tech",
+      "tags": [
+        "app",
+        "hype"
+      ]
+    },
+    {
+      "symbol": "CONE",
+      "name": "Cone Alone",
+      "kind": "stock",
+      "class": "penny",
+      "price": 0.4,
+      "drift": 0,
+      "volatility": 0.2,
+      "dividend": 0,
+      "tagline": "Save your spot.",
+      "bio": "This outfit rents traffic cones to people moving couches. Its entire fleet fits inside one slightly larger cone.",
+      "ceo": "Sal Curbside",
+      "sector": "transport",
+      "tags": [
+        "local",
+        "rental"
+      ]
+    },
+    {
+      "symbol": "FOIL",
+      "name": "Wrap Sheet Wireless",
+      "kind": "stock",
+      "class": "penny",
+      "price": 1.32,
+      "drift": 0.0005,
+      "volatility": 0.165,
+      "dividend": 0,
+      "tagline": "One more bar, guaranteed-ish.",
+      "bio": "Roof antennas made from retired pie tins bring internet to back porches. Service drops whenever the bakery needs its pans back.",
+      "ceo": "Patty Ping",
+      "sector": "tech",
+      "tags": [
+        "hardware",
+        "hype"
+      ]
+    },
+    {
+      "symbol": "DRIP",
+      "name": "Rent Due Jewels",
+      "kind": "stock",
+      "class": "penny",
+      "price": 2.75,
+      "drift": 0,
+      "volatility": 0.185,
+      "dividend": 0,
+      "tagline": "Ice by the hour.",
+      "bio": "The kiosk rents chains for music videos and class pictures. Its heaviest pendant requires a second form of ID and a spotter.",
+      "ceo": "Glimmer Slim",
+      "sector": "retail",
+      "tags": [
+        "rental",
+        "hype"
+      ]
+    }
+  ]
+}
