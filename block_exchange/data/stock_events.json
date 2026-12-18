@@ -87,7 +87,7 @@
             "The claims clerk has requested a transfer to towels."
           ],
           "effect": {
-            "jump": -0.018000000000000002
+            "jump": -0.018
           }
         }
       }
@@ -222,7 +222,7 @@
         },
         "turn": {
           "headline": [
-            "Stoop Scoot sends a test rider up the hill",
+            "{NAME} sends a test rider up the hill",
             "{SYMBOL} hill trial hits the steep part"
           ],
           "body": [
@@ -298,7 +298,9 @@
             "The waiter heard somebody whisper a six-digit code."
           ],
           "effect": {
-            "jump": -0.04
+            "jump": -0.04,
+            "vol_mult": 2.0,
+            "days": 2
           },
           "next": [
             {
@@ -482,10 +484,10 @@
             "One customer returned a can for a headache due Thursday."
           ],
           "effect": {
-            "jump": -0.21,
+            "jump": -0.1,
             "days": 1,
             "vol_mult": 1.35,
-            "halt_ticks": 4
+            "halt_ticks": 8
           },
           "next": [
             {
@@ -509,7 +511,7 @@
             "Everyone in the studio is looking up."
           ],
           "effect": {
-            "jump": 0.28
+            "jump": 0.03
           },
           "next": [
             {
@@ -551,7 +553,7 @@
           ],
           "effect": {
             "jump": -0.47,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -578,7 +580,7 @@
             "The engineer had to change the credits while recording."
           ],
           "effect": {
-            "jump": -0.24,
+            "jump": -0.12,
             "days": 1,
             "vol_mult": 1.35
           },
@@ -604,7 +606,7 @@
             "The contract says anything catchy belongs to {NAME}."
           ],
           "effect": {
-            "jump": 0.3
+            "jump": 0.03
           },
           "next": [
             {
@@ -646,7 +648,7 @@
           ],
           "effect": {
             "jump": -0.46,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -673,7 +675,7 @@
             "Collectors are selling cars to get their feet in the door."
           ],
           "effect": {
-            "jump": 0.23,
+            "jump": 0.1,
             "days": 1,
             "vol_mult": 1.35
           },
@@ -699,7 +701,7 @@
             "The referee wants a cleaner patch of gym floor."
           ],
           "effect": {
-            "jump": -0.15
+            "jump": -0.03
           },
           "next": [
             {
@@ -767,7 +769,7 @@
             "The sushi order came with the same pickle as the pancakes."
           ],
           "effect": {
-            "jump": -0.19,
+            "jump": -0.1,
             "days": 1,
             "vol_mult": 1.35
           },
@@ -793,7 +795,7 @@
             "All forty head chefs share a single name tag."
           ],
           "effect": {
-            "jump": 0.25
+            "jump": 0.03
           },
           "next": [
             {
@@ -861,9 +863,9 @@
             "A hot mic caught the server asking for a sandwich."
           ],
           "effect": {
-            "jump": -0.27,
-            "days": 1,
-            "vol_mult": 1.35
+            "jump": -0.13,
+            "days": 2,
+            "vol_mult": 2.0
           },
           "next": [
             {
@@ -887,7 +889,7 @@
             "His mom brought the good keyboard from home."
           ],
           "effect": {
-            "jump": 0.39
+            "jump": 0.04
           },
           "next": [
             {
@@ -929,7 +931,7 @@
           ],
           "effect": {
             "jump": -0.51,
-            "halt_ticks": 4
+            "halt_ticks": 15
           }
         }
       }
@@ -956,7 +958,7 @@
             "The warehouse is one shelf in a hallway closet."
           ],
           "effect": {
-            "jump": 0.32,
+            "jump": 0.15,
             "days": 1,
             "vol_mult": 1.35
           },
@@ -982,7 +984,7 @@
             "The route planner keeps folding the map smaller."
           ],
           "effect": {
-            "jump": -0.2
+            "jump": -0.03
           },
           "next": [
             {
@@ -1011,7 +1013,7 @@
           ],
           "effect": {
             "jump": 0.67,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         },
         "loss": {
@@ -1025,7 +1027,7 @@
           ],
           "effect": {
             "jump": -0.55,
-            "halt_ticks": 4
+            "halt_ticks": 15
           }
         }
       }
@@ -1052,7 +1054,7 @@
             "A crane operator was the last to sign for it."
           ],
           "effect": {
-            "jump": -0.29,
+            "jump": -0.14,
             "days": 1,
             "vol_mult": 1.35
           },
@@ -1078,7 +1080,7 @@
             "Security has a magnet and a very long extension cord."
           ],
           "effect": {
-            "jump": 0.42
+            "jump": 0.04
           },
           "next": [
             {
@@ -1107,7 +1109,7 @@
           ],
           "effect": {
             "jump": 0.65,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         },
         "loss": {
@@ -1121,7 +1123,7 @@
           ],
           "effect": {
             "jump": -0.58,
-            "halt_ticks": 4
+            "halt_ticks": 15
           }
         }
       }
@@ -1208,7 +1210,7 @@
       "steps": {
         "break": {
           "headline": [
-            "Health inspector drops by {NAME}",
+            "Health inspector pulls up on {NAME} unannounced",
             "Surprise inspection at the {NAME} break room"
           ],
           "body": [
@@ -1216,7 +1218,7 @@
             "The fridge is humming in a minor key."
           ],
           "effect": {
-            "jump": -0.006999999999999999
+            "jump": -0.007
           },
           "next": [
             {
@@ -1380,12 +1382,12 @@
             "The treasurer got a second slice of cake."
           ],
           "effect": {
-            "jump": 0.018000000000000002
+            "jump": 0.018
           }
         },
         "loss": {
           "headline": [
-            "{NAME} comes up a little short",
+            "{NAME} comes up short, asks investors to spot them till Friday",
             "{SYMBOL} misses earnings by a few rolls of quarters"
           ],
           "body": [
@@ -1413,7 +1415,7 @@
         "break": {
           "headline": [
             "Merger talk follows {CEO} into a diner",
-            "{NAME} spotted sharing a booth with a rival"
+            "{CEO} spotted splitting a plate with the competition"
           ],
           "body": [
             "Two bosses, one check and a folder marked confidential.",
@@ -1480,7 +1482,7 @@
       "steps": {
         "break": {
           "headline": [
-            "{NAME} delays earnings for a recount",
+            "{NAME} delays earnings, says the numbers are still cooking",
             "{SYMBOL} asks for one more night with the numbers"
           ],
           "body": [
@@ -1828,9 +1830,9 @@
             "Legal is in the chat typing in all caps."
           ],
           "effect": {
-            "jump": -0.18,
-            "days": 1,
-            "vol_mult": 1.35
+            "jump": -0.1,
+            "days": 2,
+            "vol_mult": 2.0
           },
           "next": [
             {
@@ -1858,12 +1860,12 @@
             "The apology episode already has a sponsor."
           ],
           "effect": {
-            "jump": 0.54
+            "jump": 0.4
           }
         },
         "loss": {
           "headline": [
-            "Hot mic catches {CEO} rehearsing a lie",
+            "Hot mic catches {CEO} capping on a podcast",
             "{NAME} sponsors flee after podcast confession"
           ],
           "body": [
@@ -1898,9 +1900,9 @@
             "The last text said 'one more hand.'"
           ],
           "effect": {
-            "jump": -0.22,
-            "days": 1,
-            "vol_mult": 1.35
+            "jump": -0.12,
+            "days": 2,
+            "vol_mult": 2.0
           },
           "next": [
             {
@@ -1928,8 +1930,8 @@
             "The deal includes free parking and unlimited shrimp."
           ],
           "effect": {
-            "jump": 0.62,
-            "halt_ticks": 4
+            "jump": 0.42,
+            "halt_ticks": 8
           }
         },
         "loss": {
@@ -1961,7 +1963,7 @@
       "steps": {
         "break": {
           "headline": [
-            "Short seller drops thick report on {NAME}",
+            "Short seller says {NAME} is all cap",
             "Trader betting against {SYMBOL} alleges fake sales"
           ],
           "body": [
@@ -1969,9 +1971,9 @@
             "The author rented a billboard across from headquarters."
           ],
           "effect": {
-            "jump": -0.2,
-            "days": 1,
-            "vol_mult": 1.35
+            "jump": -0.1,
+            "days": 2,
+            "vol_mult": 2.0
           },
           "next": [
             {
@@ -1991,7 +1993,7 @@
         },
         "win": {
           "headline": [
-            "Short seller investigated the wrong company",
+            "Short seller was capping: investigated the wrong company",
             "{NAME} clears its books in one screenshot"
           ],
           "body": [
@@ -1999,7 +2001,7 @@
             "The billboard now says 'my bad.'"
           ],
           "effect": {
-            "jump": 0.57
+            "jump": 0.4
           }
         },
         "loss": {
@@ -2013,7 +2015,7 @@
           ],
           "effect": {
             "jump": -0.37,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -2084,7 +2086,7 @@
           ],
           "effect": {
             "jump": -0.48,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -2155,7 +2157,7 @@
           ],
           "effect": {
             "jump": -0.45,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -2226,7 +2228,7 @@
           ],
           "effect": {
             "jump": -0.57,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -2297,7 +2299,7 @@
           ],
           "effect": {
             "jump": -0.54,
-            "halt_ticks": 4
+            "halt_ticks": 8
           }
         }
       }
@@ -2324,7 +2326,7 @@
             "The whole office has a finger on redial."
           ],
           "effect": {
-            "jump": -0.25,
+            "jump": -0.12,
             "days": 1,
             "vol_mult": 1.35
           },
@@ -2354,8 +2356,8 @@
             "The winning scream blew a speaker in the booth."
           ],
           "effect": {
-            "jump": 0.7,
-            "halt_ticks": 4
+            "jump": 0.45,
+            "halt_ticks": 15
           }
         },
         "loss": {
