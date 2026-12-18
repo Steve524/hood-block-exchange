@@ -247,3 +247,67 @@ Market state, portfolio, and the last 50 news items save with the game's save sl
 ## Privacy and portability
 
 This repo goes public. No personal paths, usernames, or machine names in committed files. Tools find paths themselves (`tools/dev.py`). Author is `steve524`.
+
+## Milestone 2: mega cook
+
+Four features. Each has one owner. Shared files (`main.gd`, `ui/app.gd`) take small, local edits only: re-read the file right before each edit, never rewrite or reformat it whole.
+
+### Degen mode (leverage and shorts)
+
+Owner: **degen**. Files: `core/portfolio.gd` (leveraged positions), `ui/degen.gd` (its UI block), plus small hooks in `main.gd` and `ui/app.gd`.
+
+- On the asset page, a `DEGEN MODE` toggle reveals: `LONG 2x / 5x / 10x`, `SHORT 2x / 5x / 10x`, and a margin amount (same presets as BUY: $100, $1K, $10K; no MAX).
+- A leveraged position: margin `M` (dollars taken from the wallet), leverage `L`, side `+1` long / `-1` short, entry price `P0`. Value = `M * (1 + L * side * (P / P0 - 1))`, floored at 0.
+- **Liquidation**: when value <= 10% of `M`, the position closes at 0. Toast with a flavor line from `data/flavor.json` (`liquidation`). Checked every tick.
+- Fees: opening fee = the asset's normal fee rate on the notional (`M * L`), taken from the margin. A daily "vig" of 0.5% of notional is charged at day rollover by shrinking `M`. Closing pays out value minus the normal fee on notional (floor 0).
+- Rug on the underlying: longs go to 0, shorts pay out as if price went to 0 (capped at `M * (1 + L)`).
+- Halted asset: can't open or close; liquidation waits for the halt to end.
+- Portfolio interface additions:
+  ```gdscript
+  func open_lev(symbol: String, margin: int, lev: int, side: int, price: float) -> Dictionary  # {"ok","id","fee","error"}
+  func close_lev(id: String, price: float) -> Dictionary    # {"ok","payout","fee","profit","error"}
+  func lev_positions() -> Array[Dictionary]                 # {id, symbol, margin, lev, side, entry, opened_day}
+  func lev_value(id: String, price: float) -> float
+  func liquidations(market) -> Array[Dictionary]            # positions to liquidate now: {id, symbol, loss}
+  func charge_vig() -> int                                  # day rollover; returns dollars of vig taken
+  ```
+  Leveraged positions count in `value(market)` and `stats()` and save with the portfolio.
+- ctx additions: `open_lev(symbol, margin, lev, side) -> Dictionary`, `close_lev(id) -> Dictionary`.
+
+### Street tips (insider texts, some fake)
+
+Owner: **street**. Files: `core/events.gd`, `core/content.gd`, `core/market.gd`.
+
+- An arc may carry a `tip` that posts *before* the arc starts:
+  ```json
+  "tip": {"from": ["Cousin Dre", "Unc"], "text": ["Yo stay away from {SYMBOL} this week. Trust me."],
+          "lead_days": 0.25, "accuracy": 0.7}
+  ```
+  When the runner picks an arc that has a tip, it posts the tip first as a news item with `"tone": "tip"` and `"from": <picked sender>`, then starts the arc `lead_days` later. With chance `1 - accuracy` the arc never happens (a fake tip); optionally post a follow-up from `flavor.json` `tip_busted` lines.
+  `from` is optional; missing means pick from `flavor.json` `tip_senders`.
+- Tip text hints at the *first* step's direction (bad news or good news coming). Placeholders work as in headlines.
+- Rumor-only arcs: an arc whose steps all have no `effect` is allowed (pure noise, good for fake hype).
+
+### Achievements and stats
+
+Owner: **street**. Files: `core/achievements.gd` (pure, new), `ui/app.gd` (a small TROPHIES section on Portfolio), small hook in `main.gd`.
+
+Fixed rule ids the code knows; titles and descriptions come from `data/flavor.json` `achievements` (`{"id","title","desc"}`):
+`first_buy`, `first_profit`, `diamond_hands` (held a position through a -50% drawdown and closed it green), `paper_hands` (sold at a loss less than an hour of game time after buying), `rug_victim`, `rug_dodger` (sold a meme coin within one game day before it rugged), `moon_rider` (closed a position at 10x+ its cost), `dividend_king` ($10,000 dividends lifetime), `degen` (opened a 10x position), `liquidated`, `short_king` (closed a short at 2x+ profit), `whale` (portfolio value over $1,000,000), `tip_follower` (bought within a quarter day after a tip that turned out real), `bag_holder` (holding a position at -90%).
+Unlocking posts a toast. Saved with the portfolio checkpoint.
+
+### Co-op
+
+Owner: **coop**. Files: `net.gd` (new, mod root: may use `hood.net`), plus `main.gd` edits for client mode.
+
+- Host is the authority: it runs the market and every portfolio. Prices and news reach clients through `hood.net` (read `modding/api/net.gd` in the game source).
+- Each player has their own portfolio, keyed by their account id, saved in the host's sidecar.
+- Clients send trade requests to the host. The host validates and moves that player's money. Pick the money source after reading the game's code: personal pocket cash is likely right for co-op (the bank is shared by the crew), but explain the choice.
+- Client UI is the same app. `can_play()` becomes true for clients once synced. ctx results for client trades arrive async: `buy`/`sell` return `{"ok": true, "pending": true}` and the result lands later through a `trade_result(result)` signal on ctx that the UI shows.
+- Solo behavior must stay exactly as Milestone 1.
+
+### Content (two writers)
+
+- **stocks writer**: `data/stock_events.json` (add `tip` to ~12 existing arcs, add ~8 new arcs incl. 3 crossover arcs that name two companies, and 4 rumor-only fake hype arcs), `data/flavor.json` keys `achievements` and `tip_senders`.
+- **crypto writer**: `data/crypto_events.json` and `data/market_events.json` (add `tip` to ~12 arcs, add ~8 new arcs), `data/flavor.json` keys `liquidation` (20+ lines), `tip_busted` (10+ lines). Write your keys into `data/flavor.json` with a small merge, never overwrite the other writer's keys.
+- `flavor.json` is not an arc or asset file: `content.gd` must ignore it in `load_dir` and expose it as `content.flavor` (owner: street).
