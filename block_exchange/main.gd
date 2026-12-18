@@ -2,15 +2,19 @@ extends Node
 
 signal ticked
 signal news_posted(item: Dictionary)
+signal trade_result(result: Dictionary)
 
+const Achievements := preload("core/achievements.gd")
 const Portfolio := preload("core/portfolio.gd")
 const Wallet := preload("core/wallet.gd")
 const Store := preload("core/store.gd")
+const ExchangeNet := preload("net.gd")
 const TICK_SECONDS := 4.0
 const TOAST_SECONDS := 30.0
 
 var hood
 var market
+var achievements = Achievements.new()
 var portfolio = Portfolio.new()
 var _wallet
 var _store
@@ -23,10 +27,18 @@ var _state: Node
 var _save: Node
 var _timer: Timer
 var _feed: Array[Dictionary] = []
+var _news_seq := 0
 var _last_day := 0
 var _last_toast := -100000.0
 var _reported: Dictionary = {}
 var _saving_ok := true
+var _exchange_net
+var _synced := false
+var _client_cash := 0
+var _client_pnl := 0.0
+var _host_account := ""
+var _active_account := ""
+var _accounts: Dictionary = {}
 # Today's P/L = value now - value at day start - money put in today + money taken out today.
 var _day_start_value := 0.0
 var _day_flows := 0.0
@@ -53,6 +65,7 @@ func _mod_init(api, mod) -> void:
 		for message: Variant in errors:
 			_error(str(message))
 	_reset_market()
+	_exchange_net = ExchangeNet.new(hood.net, self, _mod_id)
 	_app = _instance("ui/app.gd", ["build", "on_open", "on_close", "on_back"])
 	if _app != null:
 		hood.phone.add_app({"id": _mod_id, "label": "BLOCKX", "glyph": &"cash",
@@ -75,14 +88,16 @@ func _mod_init(api, mod) -> void:
 	var net: Node = hood.get_autoload("Net")
 	_connect(net, "session_ended", _on_session_ended)
 	hood.world.on_ready(_on_world_ready)
-	hood.log_info("Block Exchange ready; buys use cash then bank, payouts go to bank.", _mod_id)
+	hood.log_info("Block Exchange ready; solo uses cash then bank, co-op uses each player's pockets.", _mod_id)
 
 
 func cash_available() -> int:
+	if _is_client(): return _client_cash if can_play() else 0
 	return _wallet.available() if can_play() and _wallet != null else 0
 
 
 func buy(symbol: String, dollars: int) -> Dictionary:
+	if _is_client(): return _client_request("buy", [symbol, dollars])
 	if not can_play() or _wallet == null or not _wallet.ready():
 		return _trade_error("Trading is available to the host in a loaded world.")
 	if not _saving_ok:
@@ -102,12 +117,14 @@ func buy(symbol: String, dollars: int) -> Dictionary:
 	if not _wallet.take(int(ceil(float(dollars)))):
 		return _trade_error("Not enough cash and bank funds.")
 	portfolio.from_save(trial.to_save())
+	_achievement_event("buy", {"symbol": symbol})
 	_day_flows += float(dollars)
-	ticked.emit()
+	_emit_ticked()
 	return result
 
 
 func sell(symbol: String, shares: float) -> Dictionary:
+	if _is_client(): return _client_request("sell", [symbol, shares])
 	if not can_play() or _wallet == null or not _wallet.ready():
 		return _trade_error("Trading is available to the host in a loaded world.")
 	if not bool(_call(market, "can_trade", [symbol], false)):
@@ -121,12 +138,101 @@ func sell(symbol: String, shares: float) -> Dictionary:
 	if not result.get("ok", false):
 		return result
 	var payout := int(floor(float(result["proceeds"])))
-	_wallet.give(payout, maxi(0, int(floor(float(result["profit"])))))
+	_give(payout, maxi(0, int(floor(float(result["profit"])))))
 	portfolio.from_save(trial.to_save())
 	_day_flows -= float(payout)
+	_achievement_event("sell", {"symbol": symbol, "profit": result["profit"], "proceeds": result["proceeds"]})
 	result["proceeds"] = payout
-	ticked.emit()
+	_emit_ticked()
 	return result
+
+
+func open_lev(symbol: String, margin: int, lev: int, side: int) -> Dictionary:
+	if _is_client(): return _client_request("open_lev", [symbol, margin, lev, side])
+	if not can_play() or _wallet == null or not _wallet.ready():
+		return _trade_error("Trading is available in a loaded world.")
+	if not _saving_ok:
+		return _trade_error("Opening positions is paused until saving is available.")
+	if not bool(_call(market, "can_trade", [symbol], false)):
+		return _trade_error("This asset cannot trade right now.")
+	# Meme coins gap 50x up or 98% down in one tick. Losses stop at the margin, so
+	# leverage on them is free money. Spot only. (Also covers moon runs.)
+	var asset_row: Variant = _call(market, "asset", [symbol], {})
+	if asset_row is Dictionary and asset_row.get("class") == "meme_coin":
+		return _trade_error("No leverage on meme coins. Buy spot like everybody else.")
+	if bool(_call(market, "mooning", [symbol], false)):
+		return _trade_error("No leverage while it's mooning. Buy spot like everybody else.")
+	_sync_roster()
+	var trial := Portfolio.new()
+	trial.from_save(portfolio.to_save())
+	trial.current_day = day()
+	var result := trial.open_lev(symbol, margin, lev, side, float(_call(market, "price", [symbol], 0.0)))
+	if not result.get("ok", false):
+		return result
+	if not _wallet.take(margin):
+		return _trade_error("Not enough cash and bank funds.")
+	portfolio.from_save(trial.to_save())
+	_day_flows += float(margin)
+	result.merge({"symbol": symbol, "margin": margin, "lev": lev, "side": side})
+	_achievement_event("open_lev", result)
+	_emit_ticked()
+	return result
+
+
+func close_lev(id: String) -> Dictionary:
+	if _is_client(): return _client_request("close_lev", [id])
+	if not can_play() or _wallet == null or not _wallet.ready():
+		return _trade_error("Trading is available in a loaded world.")
+	var symbol := ""
+	for row: Dictionary in portfolio.lev_positions():
+		if row.id == id:
+			symbol = String(row.symbol)
+			break
+	if symbol.is_empty():
+		return _trade_error("This position is already closed.")
+	if not bool(_call(market, "can_trade", [symbol], false)):
+		return _trade_error("This asset cannot trade right now.")
+	var trial := Portfolio.new()
+	trial.from_save(portfolio.to_save())
+	var result := trial.close_lev(id, float(_call(market, "price", [symbol], -1.0)))
+	if not result.get("ok", false):
+		return result
+	_pay_lev(result)
+	portfolio.from_save(trial.to_save())
+	_achievement_event("close_lev", result)
+	_emit_ticked()
+	return result
+
+
+func _pay_lev(result: Dictionary) -> void:
+	var payout := int(floor(float(result.get("payout", 0.0))))
+	_give(payout, maxi(0, int(floor(float(result.get("profit", 0.0))))))
+	_day_flows -= float(payout)
+	result["payout"] = payout
+
+
+func _sweep_liquidations() -> void:
+	for row: Dictionary in portfolio.liquidations(market):
+		var line := "LIQUIDATED."
+		var flavor: Dictionary = _content.get("flavor", {})
+		var lines: Variant = flavor.get("liquidation", [])
+		if lines is Array and not lines.is_empty():
+			line = String(lines[randi() % lines.size()])  # cosmetic: keep the market's RNG untouched
+		var translated := String(hood.t(line)) if is_instance_valid(hood) and hood.has_method("t") else line
+		_owner_toast(translated.replace("{SYMBOL}", String(row.symbol)), 2)
+		_achievement_event("liquidated", row)
+
+
+func _settle_lev_rug(symbol: String) -> void:
+	if _wallet == null:
+		return
+	for row: Dictionary in portfolio.lev_positions():
+		if row.symbol != symbol:
+			continue
+		var result: Dictionary = portfolio.close_lev(String(row.id), 0.0)
+		if result.get("ok", false):
+			_pay_lev(result)
+			_achievement_event("close_lev", result)
 
 
 func news_feed() -> Array[Dictionary]:
@@ -134,6 +240,7 @@ func news_feed() -> Array[Dictionary]:
 
 
 func day_pnl() -> float:
+	if _is_client(): return _client_pnl
 	if not is_instance_valid(market):
 		return 0.0
 	return portfolio.value(market) - _day_start_value - _day_flows
@@ -145,25 +252,40 @@ func _mark_day_start() -> void:
 
 
 func day() -> int:
+	if _is_client() and _synced: return int(market.day)
 	return int(_state.get("day")) if is_instance_valid(_state) else 1
 
 
 func can_play() -> bool:
 	return is_instance_valid(_world) and _world.is_inside_tree() and is_instance_valid(hood) \
-		and hood.net != null and hood.net.is_online() and hood.net.is_host() and is_instance_valid(market)
+		and hood.net != null and hood.net.is_online() and (hood.net.is_host() or _synced) and is_instance_valid(market)
 
 
 func _on_world_ready(world: Node) -> void:
 	if world == _world:
 		return
 	_world = world
-	if not hood.net.is_online() or not hood.net.is_host():
+	_exchange_net.reset()
+	_synced = false
+	if not hood.net.is_online():
+		return
+	if _is_client():
+		market = ExchangeNet.Mirror.new()
+		portfolio = Portfolio.new()
+		achievements = Achievements.new()
+		achievements.setup(_content.get("flavor", {}))
+		_exchange_net.request_sync()
+		_timer.start()
 		return
 	_reset_market()
 	_last_day = day()
 	var account := ""
 	if is_instance_valid(_save) and _save.has_method("account_id_for"):
 		account = str(_save.call("account_id_for", hood.net.my_id()))
+	_host_account = account
+	_active_account = account
+	_wallet = _wallet_for(hood.net.my_id())
+	_stash_account()
 	_store = Store.new(_save, account)
 	_saving_ok = _store.healthy()
 	if not _saving_ok:
@@ -179,8 +301,9 @@ func _on_world_ready(world: Node) -> void:
 		# come back at its starting price).
 		if bool(_call(market, "from_save", [data["market"]], false)):
 			restored = true
-			if data.get("portfolio") is Dictionary:
-				portfolio.from_save(data["portfolio"])
+			for owner: String in data.get("portfolios", {}):
+				_load_account(owner, data.portfolios[owner])
+			_select_account(_host_account)
 			_restore_news(data.get("news", []))
 			_last_day = int(data.get("last_day", day()))
 		else:
@@ -191,10 +314,13 @@ func _on_world_ready(world: Node) -> void:
 	# Apply any dead state before the app can trade a loaded position.
 	_sync_roster()
 	_sweep_dead()
-	_mark_day_start()
+	_each_account(_mark_day_start)
 	if _timer != null and is_instance_valid(market):
 		_timer.start()
-	ticked.emit()
+	_emit_ticked()
+	# Clients that stayed connected through a host reload need the new state.
+	for peer: int in hood.net.peers():
+		_exchange_net.send(peer, _net_snapshot(peer))
 
 
 func _on_session_ended(_reason: String) -> void:
@@ -202,19 +328,30 @@ func _on_session_ended(_reason: String) -> void:
 		_timer.stop()
 	_world = null
 	_store = null
+	_synced = false
+	_accounts.clear()
+	if _exchange_net != null: _exchange_net.reset()
 
 
 func _on_wiped() -> void:
-	if not can_play():
+	if not can_play() or _is_client():
 		return
 	_reset_market()
+	_active_account = _host_account
+	_wallet = _wallet_for(hood.net.my_id())
+	_stash_account()
 	_last_day = day()
 	_call(market, "new_day", [_last_day])
 	_mark_day_start()
-	ticked.emit()
+	_emit_ticked()
+	for peer: int in hood.net.peers():
+		_exchange_net.send(peer, _net_snapshot(peer))
 
 
 func _on_tick() -> void:
+	if _is_client():
+		if not _synced: _exchange_net.request_sync()
+		return
 	if not can_play():
 		if _timer != null:
 			_timer.stop()
@@ -224,7 +361,12 @@ func _on_tick() -> void:
 		return
 	_call(market, "tick", [_ticks_per_day()])
 	_sweep_dead()
-	ticked.emit()
+	_each_account(func():
+		_flush_pending()
+		_achievement_event("tick", {})
+		_sweep_liquidations())
+	_emit_ticked()
+	_exchange_net.publish(true)
 
 
 func _ticks_per_day() -> int:
@@ -240,32 +382,45 @@ func _ticks_per_day() -> int:
 
 
 func _on_day_changed(next_day: int) -> void:
-	if not can_play() or next_day <= _last_day or _wallet == null or not _wallet.can_pay():
+	if not can_play() or _is_client() or next_day <= _last_day:
 		return
+	var days_passed := next_day - _last_day
 	_last_day = next_day
 	_call(market, "new_day", [next_day])
 	_sweep_dead()
-	_mark_day_start()
-	var dividend := portfolio.pay_dividends(market)
-	if dividend > 0:
-		_wallet.give(dividend)
-	ticked.emit()
+	_each_account(func():
+		_mark_day_start()
+		portfolio.current_day = next_day
+		for i in days_passed:
+			portfolio.charge_vig()
+		var dividend: int = portfolio.pay_dividends(market)
+		if dividend > 0: _give(dividend)
+		_achievement_event("day", {}))
+	_emit_ticked()
+	_exchange_net.publish()
 
 
 func _on_saved() -> void:
-	if not can_play() or _store == null:
+	if not can_play() or _is_client() or _store == null:
 		return
 	var saved: Variant = _call(market, "to_save", [], {})
 	if not saved is Dictionary or saved.is_empty():
 		_error("Market returned no save data; checkpoint skipped.")
 		return
-	if not _store.checkpoint(saved, portfolio.to_save(), _feed, _last_day) and _store.last_error != "":
+	_stash_account()
+	var ledgers := {}
+	for account: String in _accounts:
+		ledgers[account] = _account_save(account)
+	if not _store.checkpoint(saved, ledgers.get(_host_account, {}), _feed, _last_day, ledgers) and _store.last_error != "":
 		_error(_store.last_error)
 
 
 func _reset_market() -> void:
+	_accounts.clear()
 	market = _instance("core/market.gd", ["setup", "tick", "new_day", "assets", "asset", "price",
 		"history", "day_history", "can_trade", "to_save", "from_save"])
+	achievements = Achievements.new()
+	achievements.setup(_content.get("flavor", {}))
 	portfolio = Portfolio.new()
 	portfolio.setup(_content.get("assets", []))
 	_feed.clear()
@@ -282,12 +437,22 @@ func _on_news(item: Variant) -> void:
 		_error("Market emitted a news item without a headline.")
 		return
 	var copy: Dictionary = item.duplicate(true)
+	_news_seq += 1
+	copy["seq"] = _news_seq
+	if not str(copy.get("tip_id", "")).is_empty():
+		_each_account(func(): _achievement_event("tip", copy))
 	if copy.get("symbols") is PackedStringArray:
 		copy["symbols"] = Array(copy["symbols"])
 	_feed.push_front(copy)
 	if _feed.size() > 50:
 		_feed.resize(50)
 	news_posted.emit(copy.duplicate(true))
+	if _exchange_net != null and not _is_client():
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "news", "item": copy})
+	_each_account(func(): _notify_news(copy))
+
+
+func _notify_news(copy: Dictionary) -> void:
 	var now := float(Time.get_ticks_msec()) / 1000.0
 	if not can_play() or now - _last_toast < TOAST_SECONDS:
 		return
@@ -297,14 +462,20 @@ func _on_news(item: Variant) -> void:
 	for row: Dictionary in portfolio.holdings():
 		if symbols.has(row["symbol"]):
 			_last_toast = now
-			hood.ui.toast(hood.t(String(copy["headline"])), 2 if copy.get("tone") == "bad" else 0, 5.0)
+			_owner_toast(String(copy["headline"]), 2 if copy.get("tone") == "bad" else 0)
 			break
 
 
 func _on_asset_changed(symbol: String) -> void:
+	_each_account(func(): _asset_changed(symbol))
+
+
+func _asset_changed(symbol: String) -> void:
 	var asset: Variant = _call(market, "asset", [symbol], {})
 	if asset is Dictionary and bool(asset.get("dead", false)):
+		_achievement_event("rug", {"symbol": symbol})
 		portfolio.on_dead(symbol)
+		_settle_lev_rug(symbol)
 	_sync_roster()
 
 
@@ -316,8 +487,14 @@ func _sync_roster() -> void:
 
 
 func _sweep_dead() -> void:
+	_each_account(_sweep_player_dead)
+
+
+func _sweep_player_dead() -> void:
 	for row: Dictionary in portfolio.holdings():
-		_on_asset_changed(String(row["symbol"]))
+		_asset_changed(String(row["symbol"]))
+	for row: Dictionary in portfolio.lev_positions():
+		_asset_changed(String(row["symbol"]))
 
 
 func _restore_news(raw: Variant) -> void:
@@ -326,7 +503,10 @@ func _restore_news(raw: Variant) -> void:
 		return
 	for row: Variant in raw:
 		if row is Dictionary and row.get("headline") is String:
-			_feed.append(row.duplicate(true))
+			var copy: Dictionary = row.duplicate(true)
+			_news_seq += 1
+			copy["seq"] = _news_seq
+			_feed.append(copy)
 			if _feed.size() == 50:
 				break
 
@@ -377,3 +557,212 @@ func _error(message: String) -> void:
 
 func _trade_error(message: String) -> Dictionary:
 	return {"ok": false, "shares": 0.0, "proceeds": 0, "fee": 0.0, "profit": 0.0, "error": message}
+
+
+func _achievement_event(kind: String, data: Dictionary) -> void:
+	if not is_instance_valid(market): return
+	var now := float(day())
+	# The game clock is fractional days, including accelerated time.
+	if is_instance_valid(_state) and _state.get("time_of_day") != null:
+		now += float(_state.get("time_of_day"))
+	else:
+		now = float(market.day) + fmod(float(market._time), 1.0)
+	var unlocked: Array[String] = achievements.observe(kind, data, portfolio, market, now)
+	if unlocked.is_empty() or not is_instance_valid(hood):
+		return
+	for row in achievements.entries():
+		if unlocked.has(row.id):
+			# Translate the pieces, not the filled string, so lang files can match them.
+			var template := String(hood.t("TROPHY: %s"))
+			if not template.contains("%s"): template = "TROPHY: %s"  # a lang file dropped the slot
+			_owner_toast(template % String(hood.t(str(row.title))), 0)
+
+
+func _is_client() -> bool:
+	return is_instance_valid(hood) and hood.net != null and not hood.net.is_host()
+
+
+func _client_request(op: String, args: Array) -> Dictionary:
+	if not can_play(): return _trade_error("Waiting for the host's exchange snapshot.")
+	return _exchange_net.request(op, args)
+
+
+func _account_for(peer: int) -> String:
+	return str(_save.call("account_id_for", peer)) if is_instance_valid(_save) and _save.has_method("account_id_for") else ""
+
+
+func _peer_for(account: String) -> int:
+	if account == _host_account: return int(hood.net.my_id())
+	for peer: int in hood.net.peers():
+		if _account_for(peer) == account: return peer
+	return 0
+
+
+func _player_for(peer: int):
+	if peer <= 0 or not is_inside_tree(): return null
+	# Same authenticated peer-id lookup as NetUtil, without naming a game class.
+	for player: Node in get_tree().get_nodes_in_group(&"player"):
+		if player.get("peer_id") == peer: return player
+	return null
+
+
+func _wallet_for(peer: int):
+	var net: Node = hood.get_autoload("Net")
+	var personal := is_instance_valid(net) and net.has_method("is_hosted_session") and bool(net.call("is_hosted_session"))
+	return Wallet.new(_state, hood.net, func(): return _player_for(peer), personal)
+
+
+func _load_account(account: String, data: Dictionary) -> void:
+	if account == "": return
+	var ledger := Portfolio.new()
+	ledger.setup(_content.get("assets", []))
+	ledger.from_save(data)
+	var trophies := Achievements.new()
+	trophies.setup(_content.get("flavor", {}))
+	trophies.from_save(data.get("achievements", {}))
+	_accounts[account] = {"portfolio": ledger, "achievements": trophies, "start": 0.0, "flows": 0.0,
+		"toast": -100000.0, "pending": maxi(0, int(data.get("pending_payout", 0))),
+		"earned": maxi(0, int(data.get("pending_earned", 0)))}
+
+
+func _stash_account() -> void:
+	if _active_account == "": return
+	var row: Dictionary = _accounts.get(_active_account, {"pending": 0, "earned": 0})
+	row.merge({"portfolio": portfolio, "achievements": achievements, "start": _day_start_value,
+		"flows": _day_flows, "toast": _last_toast}, true)
+	_accounts[_active_account] = row
+
+
+func _select_account(account: String) -> void:
+	if not _accounts.has(account): _load_account(account, {})
+	var row: Dictionary = _accounts[account]
+	_active_account = account
+	portfolio = row.portfolio
+	achievements = row.achievements
+	_day_start_value = float(row.start)
+	_day_flows = float(row.flows)
+	_last_toast = float(row.toast)
+	_wallet = _wallet_for(_peer_for(account))
+
+
+## Synchronous only: callbacks never await. UI signals are suppressed while
+## another player's objects are selected, so the host cannot see their ledger.
+func _with_account(account: String, callback: Callable) -> Variant:
+	if account == "": return null
+	var previous := _active_account
+	_stash_account()
+	_select_account(account)
+	var result: Variant = callback.call()
+	_stash_account()
+	if previous != "":
+		_select_account(previous)
+	return result
+
+
+func _each_account(callback: Callable) -> void:
+	if _accounts.is_empty():
+		callback.call()
+		return
+	for account: String in _accounts.keys(): _with_account(account, callback)
+
+
+func _account_save(account: String) -> Dictionary:
+	var row: Dictionary = _accounts[account]
+	var data: Dictionary = row.portfolio.to_save()
+	data["achievements"] = row.achievements.to_save()
+	data["pending_payout"] = row.pending
+	data["pending_earned"] = row.earned
+	return data
+
+
+func _give(amount: int, earned_amount: int = -1) -> void:
+	if amount <= 0: return
+	if _wallet != null and _wallet.can_pay():
+		_wallet.give(amount, earned_amount)
+		return
+	if not _accounts.has(_active_account): return
+	var row: Dictionary = _accounts[_active_account]
+	row.pending = int(row.pending) + amount
+	row.earned = int(row.earned) + (amount if earned_amount < 0 else clampi(earned_amount, 0, amount))
+
+
+func _flush_pending() -> void:
+	if not _accounts.has(_active_account) or _wallet == null or not _wallet.can_pay(): return
+	var row: Dictionary = _accounts[_active_account]
+	if int(row.pending) > 0:
+		_wallet.give(int(row.pending), int(row.earned))
+		row.pending = 0
+		row.earned = 0
+
+
+func _owner_toast(message: String, kind: int = 0) -> void:
+	if _active_account == _host_account or _active_account == "":
+		hood.ui.toast(hood.t(message), kind, 5.0)
+		return
+	var peer := _peer_for(_active_account)
+	if peer > 0: _exchange_net.send(peer, {"type": "toast", "message": message, "kind": kind})
+
+
+func _emit_ticked() -> void:
+	if _is_client() or _active_account == _host_account: ticked.emit()
+
+
+func _net_trade(peer: int, request: Dictionary) -> Dictionary:
+	var account := _account_for(peer)
+	if account == "" or (peer != 1 and account == _host_account) or not is_instance_valid(_player_for(peer)):
+		return _trade_error("Your player is not ready to trade.")
+	var result: Dictionary = _with_account(account, func():
+		_flush_pending()
+		return callv(String(request.op), request.args))
+	_emit_ticked()
+	return result
+
+
+func _net_private(peer: int) -> Dictionary:
+	var account := _account_for(peer)
+	# LAN account IDs are self-declared by the game. A guest must never alias
+	# the host's ledger/body even if it claims the same ID during game login.
+	if account == "" or (peer != 1 and account == _host_account): return {}
+	return _with_account(account, func():
+		_flush_pending()
+		_sync_roster()
+		_stash_account()
+		return {"portfolio": _account_save(account), "cash": cash_available(), "pnl": day_pnl()})
+
+
+func _net_snapshot(peer: int) -> Dictionary:
+	var rows: Array[Dictionary] = []
+	for asset: Dictionary in market.assets():
+		var row := {}
+		for key: String in asset:
+			if not key.begins_with("_"): row[key] = asset[key]
+		row["key"] = asset.get("_original_symbol", asset.symbol)
+		row["_ticks"] = market.history(String(asset.symbol), 240)
+		row["_closes"] = market.day_history(String(asset.symbol))
+		rows.append(row)
+	return {"type": "snapshot", "day": day(), "assets": rows, "news": news_feed(), "own": _net_private(peer)}
+
+
+func _net_apply(packet: Dictionary) -> void:
+	if not _is_client() or not is_instance_valid(_world): return
+	var kind := String(packet.get("type", ""))
+	if kind == "snapshot" or (kind == "delta" and _synced):
+		market.apply(packet)
+	if kind == "snapshot":
+		_feed.assign(packet.get("news", []))
+		_synced = true
+	if packet.get("own") is Dictionary and not packet.own.is_empty():
+		var own: Dictionary = packet.own
+		portfolio.from_save(own.get("portfolio", {}))
+		achievements.from_save(own.get("portfolio", {}).get("achievements", {}))
+		portfolio.setup(market.assets())
+		_client_cash = maxi(0, int(own.get("cash", 0)))
+		_client_pnl = float(own.get("pnl", 0.0))
+	if kind == "news" and packet.get("item") is Dictionary:
+		var item: Dictionary = packet.item.duplicate(true)
+		_feed.push_front(item)
+		if _feed.size() > 50: _feed.resize(50)
+		news_posted.emit(item)
+	if kind == "toast": hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
+	if kind == "result" and packet.get("result") is Dictionary: trade_result.emit(packet.result)
+	_emit_ticked()

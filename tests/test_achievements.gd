@@ -1,0 +1,97 @@
+extends RefCounted
+
+const Achievements = preload("../block_exchange/core/achievements.gd")
+const Portfolio = preload("../block_exchange/core/portfolio.gd")
+const Market = preload("../block_exchange/core/market.gd")
+const Content = preload("../block_exchange/core/content.gd")
+
+
+func test_every_rule_unlocks_once(t) -> void:
+	var market = Market.new()
+	market.setup(Content.load_dir("res://tests/fixtures/engine_valid"), 7)
+	var ledger = Portfolio.new()
+	ledger.setup(market.assets())
+	var awards = Achievements.new()
+	var seen: Array = []
+	ledger.buy("WNGZ", 100, 100)
+	seen.append_array(awards.observe("buy", {"symbol": "WNGZ"}, ledger, market, 1.0))
+	market.asset("WNGZ").price = 9.0
+	seen.append_array(awards.observe("tick", {}, ledger, market, 1.001))
+	ledger.sell("WNGZ", ledger.holdings()[0].shares, 1100)
+	seen.append_array(awards.observe("sell", {"symbol": "WNGZ", "proceeds": 1100, "profit": 1000}, ledger, market, 1.01))
+	ledger.buy("WNGZ", 100, 100)
+	seen.append_array(awards.observe("buy", {"symbol": "WNGZ"}, ledger, market, 2.0))
+	ledger.sell("WNGZ", ledger.holdings()[0].shares, 50)
+	seen.append_array(awards.observe("sell", {"symbol": "WNGZ", "proceeds": 49, "profit": -51}, ledger, market, 2.01))
+	ledger.buy("DOGG", 100, 1)
+	seen.append_array(awards.observe("rug", {"symbol": "DOGG"}, ledger, market, 3.0))
+	ledger.on_dead("DOGG")
+	ledger.buy("DOGG", 100, 1)
+	ledger.sell("DOGG", ledger.holdings()[0].shares, 2)
+	awards.observe("sell", {"symbol": "DOGG", "profit": 80, "proceeds": 180}, ledger, market, 4.0)
+	seen.append_array(awards.observe("rug", {"symbol": "DOGG"}, ledger, market, 4.9))
+	seen.append_array(awards.observe("open_lev", {"lev": 10}, ledger, market, 5.0))
+	seen.append_array(awards.observe("liquidated", {}, ledger, market, 5.0))
+	seen.append_array(awards.observe("close_lev", {"side": -1, "cost_basis": 100, "profit": 200}, ledger, market, 5.0))
+	var saved: Dictionary = ledger.to_save()
+	saved.stats.dividends_earned = 10000
+	ledger.from_save(saved)
+	ledger.buy("WNGZ", 2000000, 1)
+	market.asset("WNGZ").price = 1
+	seen.append_array(awards.observe("day", {}, ledger, market, 6.0))
+	awards.observe("tip", {"tip_id": "a", "tip_status": "pending", "symbols": ["WNGZ"]}, ledger, market, 7.0)
+	awards.observe("buy", {"symbol": "WNGZ"}, ledger, market, 7.2)
+	seen.append_array(awards.observe("tip", {"tip_id": "a", "tip_status": "real", "tip_actionable": true}, ledger, market, 7.4))
+	for id in Achievements.IDS:
+		t.check(seen.count(id) == 1, id + " unlocks exactly once: " + str(seen))
+	t.check(awards.observe("open_lev", {"lev": 10}, ledger, market, 8).is_empty(), "repeat event never unlocks twice")
+	var restored = Achievements.new()
+	restored.from_save(JSON.parse_string(JSON.stringify(awards.to_save())))
+	t.check(restored.to_save() == awards.to_save(), "achievement state survives JSON")
+	t.check(restored.observe("liquidated", {}, ledger, market, 9).is_empty(), "saved unlocks stay unlocked")
+
+
+func test_pending_tip_and_drawdown_restore(t) -> void:
+	var market = Market.new()
+	market.setup(Content.load_dir("res://tests/fixtures/engine_valid"), 7)
+	var ledger = Portfolio.new()
+	ledger.setup(market.assets())
+	var awards = Achievements.new()
+	awards.setup({"achievements": [{"id": "first_buy", "title": "Started", "desc": "Bought it"}]})
+	awards.observe("tip", {"tip_id": "tip", "tip_status": "pending", "symbols": ["WNGZ"]}, ledger, market, 0.0)
+	ledger.buy("WNGZ", 100, 100)
+	awards.observe("buy", {"symbol": "WNGZ"}, ledger, market, 0.2)
+	market.asset("WNGZ").price = 40
+	awards.observe("tick", {}, ledger, market, 0.3)
+	var restored = Achievements.new()
+	restored.from_save(JSON.parse_string(JSON.stringify(awards.to_save())))
+	t.check(restored.observe("tip", {"tip_id": "tip", "tip_status": "real", "tip_actionable": true}, ledger, market, 0.5).has("tip_follower"), "buy before a real tip resolves survives save")
+	ledger.sell("WNGZ", ledger.holdings()[0].shares, 200)
+	t.check(restored.observe("sell", {"symbol": "WNGZ", "profit": 90, "proceeds": 190}, ledger, market, 0.6).has("diamond_hands"), "drawdown survives save")
+	t.check(awards.entries()[0].title == "Started" and awards.entries()[1].title == "first_profit", "flavor titles and id fallback")
+
+
+func test_tips_and_thresholds_do_not_unlock_early(t) -> void:
+	var market = Market.new()
+	market.setup(Content.load_dir("res://tests/fixtures/engine_valid"), 8)
+	var ledger = Portfolio.new()
+	ledger.setup(market.assets())
+	var awards = Achievements.new()
+	for id in ["fake", "rumor", "late"]:
+		awards.observe("tip", {"tip_id": id, "tip_status": "pending", "symbols": ["WNGZ"]}, ledger, market, 1.0)
+	awards.observe("buy", {"symbol": "WNGZ"}, ledger, market, 1.2)
+	t.check(awards.observe("tip", {"tip_id": "fake", "tip_status": "fake"}, ledger, market, 1.3).is_empty(), "fake tip never qualifies")
+	t.check(awards.observe("tip", {"tip_id": "rumor", "tip_status": "real", "tip_actionable": false}, ledger, market, 1.3).is_empty(), "rumor-only arc never qualifies")
+	var late = Achievements.new()
+	late.observe("tip", {"tip_id": "late", "tip_status": "pending", "symbols": ["WNGZ"]}, ledger, market, 1.0)
+	late.observe("buy", {"symbol": "WNGZ"}, ledger, market, 1.251)
+	t.check(late.observe("tip", {"tip_id": "late", "tip_status": "real", "tip_actionable": true}, ledger, market, 1.3).is_empty(), "late buy never qualifies")
+	var early = Achievements.new()
+	early.observe("tip", {"tip_id": "early", "tip_status": "pending", "symbols": ["WNGZ"]}, ledger, market, 1.0)
+	early.observe("tip", {"tip_id": "early", "tip_status": "real", "tip_actionable": true}, ledger, market, 1.1)
+	t.check(early.observe("buy", {"symbol": "WNGZ"}, ledger, market, 1.2).has("tip_follower"), "buy after a fast real resolution still qualifies")
+	t.check(awards.observe("open_lev", {"lev": 5}, ledger, market, 2).is_empty(), "less than 10x is not degen")
+	t.check(awards.observe("close_lev", {"side": -1, "cost_basis": 100, "profit": 199}, ledger, market, 2).is_empty(), "short king needs twice original margin in profit")
+	t.check(awards.observe("close_lev", {"side": 1, "cost_basis": 100, "profit": 200}, ledger, market, 2).is_empty(), "long profit cannot earn short king")
+	awards.from_save({"held": {"x": null}, "sold": {"x": []}, "tips": {"x": {}}, "unlocked": {"unknown": true}})
+	t.check(awards.to_save().unlocked.is_empty(), "malformed save and unknown ids are ignored")

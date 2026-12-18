@@ -35,7 +35,10 @@ func tick(delta_days: float) -> void:
 			if running.symbols.is_empty():
 				break
 			if float(follow.due) <= _time + 0.00000001:
-				_fire(running, _choose(follow.options))
+				if follow.has("tip_real"):
+					_resolve_tip(running, follow)
+				else:
+					_fire(running, _choose(follow.options))
 			else:
 				running.pending.append(follow)
 		if running.pending.is_empty():
@@ -111,10 +114,37 @@ func _try_start(kind: String) -> void:
 		symbols = [symbols[_rng.randi_range(0, symbols.size() - 1)]]
 	var running := {"id": arc.id, "symbols": symbols, "pending": []}
 	_active.append(running)
-	_fire(running, arc.start)
+	if arc.has("tip"):
+		var tip: Dictionary = arc.tip
+		var sender := _variant(tip.get("from", market.flavor.get("tip_senders", [])))
+		if sender.is_empty(): sender = "Unknown number"
+		var tip_id := "%s:%s" % [arc.id, str(_time)]
+		market.news.emit({"day": market.day, "headline": _fill(_variant(tip.text), market.asset(symbols[0])), "body": "", "symbols": PackedStringArray(symbols), "tone": "tip", "from": sender, "tip_id": tip_id, "tip_status": "pending"})
+		running.pending.append({"due": _time + float(tip.lead_days), "tip_real": _rng.randf() < float(tip.accuracy), "from": sender, "tip_id": tip_id})
+		if float(tip.lead_days) == 0.0: _resolve_tip(running, running.pending.pop_back())
+	else:
+		_fire(running, arc.start)
 	if running.pending.is_empty():
 		_finish(running)
 		_active.erase(running)
+
+
+func _resolve_tip(running: Dictionary, follow: Dictionary) -> void:
+	var market = _market.get_ref()
+	if follow.tip_real:
+		running["tip_id"] = follow.tip_id
+		running["tip_actionable"] = _arcs[running.id].steps.values().any(func(step): return not step.get("effect", {}).is_empty())
+		_fire(running, _arcs[running.id].start)
+		running.erase("tip_id")
+		running.erase("tip_actionable")
+	else:
+		var lines: Array = market.flavor.get("tip_busted", [])
+		if _arcs[running.id].targets.get("scope") == "market":
+			lines = lines.filter(func(text): return "{SYMBOL}" not in str(text))
+		var line := _variant(lines)
+		if line.is_empty(): line = "that tip went nowhere" if _arcs[running.id].targets.get("scope") == "market" else "that {SYMBOL} tip went nowhere"
+		line = _fill(line.replace("{FROM}", str(follow["from"])), market.asset(running.symbols[0]))
+		market.news.emit({"day": market.day, "headline": line, "body": "", "symbols": PackedStringArray(running.symbols), "tone": "tip", "from": follow["from"], "tip_id": follow.tip_id, "tip_status": "fake"})
 
 
 func forget_symbol(symbol: String) -> void:
@@ -168,7 +198,7 @@ func _fire(running: Dictionary, step_id: String) -> void:
 	if not symbols.is_empty():
 		var move := float(effect.get("jump", effect.get("drift", 0.0)))
 		var tone := "good" if move > 0 else ("bad" if move < 0 or effect.get("rug", false) else "wild")
-		market.news.emit({"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone})
+		market.news.emit({"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false)})
 	if not running.symbols.is_empty():
 		for follow in step.get("next", []):
 			running.pending.append({"due": _time + float(follow.after_days), "options": follow.options.duplicate(true)})
@@ -192,6 +222,9 @@ func from_save(data: Dictionary) -> void:
 					symbols.append(symbol)
 			var pending: Array = []
 			for follow in running.pending:
+				if follow is Dictionary and _number(follow.get("due")) and follow.get("tip_real") is bool and follow.get("tip_id") is String and follow.get("from") is String and _arcs[running.id].has("tip"):
+					pending.append(follow.duplicate(true))
+					continue
 				if not follow is Dictionary or not _number(follow.get("due")) or not follow.get("options") is Array or follow.options.is_empty():
 					continue
 				var valid := true

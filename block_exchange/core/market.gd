@@ -20,6 +20,7 @@ const MEME_FLOOR := 0.000000000001
 const PRICE_CEILING := 1000000000.0
 const ANCHOR_PULL := 0.04
 
+var flavor: Dictionary = {}
 var day := 0
 var _rng := RandomNumberGenerator.new()
 var _events = Events.new()
@@ -30,6 +31,7 @@ var _time := 0.0
 
 
 func setup(content: Dictionary, seed: int = 0) -> void:
+	flavor = content.get("flavor", {}).duplicate(true)
 	_rng.seed = seed
 	day = 0
 	_time = 0.0
@@ -143,6 +145,12 @@ func history(symbol: String, points: int = 120) -> PackedFloat32Array:
 
 func day_history(symbol: String) -> PackedFloat32Array:
 	return PackedFloat32Array(asset(symbol).get("_closes", []))
+
+
+## True while a moon run (a public, near-certain pump) is active on the asset.
+func mooning(symbol: String) -> bool:
+	var effects: Variant = asset(symbol).get("_effects", [])
+	return effects is Array and effects.any(func(effect): return effect is Dictionary and bool(effect.get("_moon", false)))
 
 
 func can_trade(symbol: String) -> bool:
@@ -349,7 +357,7 @@ func _restore_asset(data: Dictionary, state: Dictionary) -> bool:
 		for effect in state._effects:
 			if not effect is Dictionary or not _number(effect.get("until")) or not _number(effect.get("drift", 0.0)) or not _number(effect.get("vol_mult", 1.0)) or float(effect.get("vol_mult", 1.0)) < 0:
 				continue
-			var active := {"until": float(effect.until), "drift": float(effect.get("drift", 0.0)), "vol_mult": float(effect.get("vol_mult", 1.0))}
+			var active := {"drift": float(effect.get("drift", 0.0)), "vol_mult": float(effect.get("vol_mult", 1.0)), "until": float(effect.until)}
 			if effect.get("_moon") is bool and effect._moon:
 				if moon:
 					continue

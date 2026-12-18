@@ -8,7 +8,7 @@ const TOKENS := ["SYMBOL", "NAME", "CEO", "SECTOR"]
 
 
 static func load_dir(dir: String) -> Dictionary:
-	var result := {"assets": [], "arcs": [], "errors": PackedStringArray()}
+	var result := {"assets": [], "arcs": [], "errors": PackedStringArray(), "flavor": {"tip_senders": [], "tip_busted": [], "liquidation": [], "achievements": []}}
 	var folder := DirAccess.open(dir)
 	if folder == null:
 		result.errors.append("Cannot open content directory: " + dir)
@@ -28,6 +28,11 @@ static func load_dir(dir: String) -> Dictionary:
 			continue
 		if parser.parse(handle.get_as_text()) != OK or not parser.data is Dictionary:
 			result.errors.append(file + ": expected a JSON object")
+			continue
+		if file == "flavor.json":
+			for key in result.flavor:
+				if parser.data.get(key) is Array:
+					result.flavor[key] = parser.data[key].duplicate(true)
 			continue
 		for field in ["assets", "arcs"]:
 			var entries: Variant = parser.data.get(field, [])
@@ -165,6 +170,18 @@ static func _arc_error(value: Variant, symbols: Dictionary, ids: Dictionary, ass
 				return label + "unknown target class " + item
 			if key == "kinds" and item not in ["stock", "crypto"]:
 				return label + "unknown target kind " + item
+	if value.has("tip"):
+		var tip: Variant = value.tip
+		if not tip is Dictionary:
+			return label + "tip must be an object"
+		if not _text_error(tip.get("text"), targets.get("scope") == "market").is_empty():
+			return label + "invalid tip text"
+		if tip.has("from") and not _strings(tip["from"], false):
+			return label + "tip from must be a nonempty string list"
+		if not _number(tip.get("lead_days")) or float(tip.lead_days) < 0:
+			return label + "tip lead_days must be nonnegative"
+		if not _number(tip.get("accuracy")) or float(tip.accuracy) < 0 or float(tip.accuracy) > 1:
+			return label + "tip accuracy must be between 0 and 1"
 	var steps: Variant = value.get("steps")
 	if not steps is Dictionary or not value.get("start") is String or not steps.has(value.start):
 		return label + "start references a missing step"

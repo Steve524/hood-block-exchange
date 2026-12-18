@@ -147,7 +147,7 @@ Top level: `{"arcs": [ ... ]}`.
 
 ```gdscript
 static func load_dir(dir: String) -> Dictionary
-# -> {"assets": Array[Dictionary], "arcs": Array[Dictionary], "errors": PackedStringArray}
+# -> {"assets": Array[Dictionary], "arcs": Array[Dictionary], "errors": PackedStringArray, "flavor": Dictionary}
 # Reads every data/*.json, fills class defaults, validates the schema above.
 # Bad entries are skipped and reported in "errors" (never crash the game).
 ```
@@ -224,7 +224,8 @@ func sell(symbol: String, shares: float) -> Dictionary   # -> {"ok", "proceeds",
 func day_pnl() -> float                         # portfolio P/L since the day started or the save was loaded (counts today's buys/sells)
 func news_feed() -> Array[Dictionary]           # newest first, max 50
 func day() -> int
-func can_play() -> bool                         # false on a co-op client (show the "host only for now" note)
+func can_play() -> bool                         # client becomes ready after the host snapshot arrives
+signal trade_result(result: Dictionary)         # async client trade completion; includes request_id and op
 ```
 
 Pages (back button walks up):
@@ -238,7 +239,11 @@ Refreshes live while open (on each tick) without rebuilding the whole page.
 
 ## Co-op
 
-`kind: gameplay` (it changes money). Milestone 1 targets **solo and host**. Each player has their own portfolio. Market prices are the host's. Client support (prices synced through `hood.net`, trades sent to the host) is a later milestone; until then a client sees a clear "host only for now" note.
+`kind: gameplay` (it changes money). The host runs the market and each player's account-keyed portfolio. Clients receive a compact snapshot (including chart histories), quote deltas each tick and news as posted. Each client's private portfolio, trophies, money and day's P/L are mirrored only to that client. Waiting clients show a sync note.
+
+Client `buy`, `sell`, `open_lev` and `close_lev` return `{"ok": true, "pending": true, "request_id": int}` when sent. The host validates the request and emits the eventual `trade_result(result)` on that client; the result includes `request_id` and `op`. UI must wait for that result before formatting shares, fees or payouts. Host/solo calls remain synchronous. The host resolves account identity and player body from the transport sender, never from request fields.
+
+Co-op uses each player's pocket cash for buys and payouts, including the host (the crew bank is shared). Game payouts spill inventory overflow at that owner's feet. Offline owners' dividends and rug settlements are queued until their body returns; their market risk, liquidations and vig still progress. Solo retains M1's cash-then-bank buys and bank payouts. All portfolios, trophies and pending payouts checkpoint together on the host's game save; an M1 sidecar's single portfolio belongs to the host.
 
 ## Saving
 
@@ -247,3 +252,80 @@ Market state, portfolio, and the last 50 news items save with the game's save sl
 ## Privacy and portability
 
 This repo goes public. No personal paths, usernames, or machine names in committed files. Tools find paths themselves (`tools/dev.py`). Author is `steve524`.
+
+## Milestone 2: mega cook
+
+Four features. Each has one owner. Shared files (`main.gd`, `ui/app.gd`) take small, local edits only: re-read the file right before each edit, never rewrite or reformat it whole.
+
+### Degen mode (leverage and shorts)
+
+Owner: **degen**. Files: `core/portfolio.gd` (leveraged positions), `ui/degen.gd` (its UI block), plus small hooks in `main.gd` and `ui/app.gd`.
+
+- Not available on meme coins (they gap past liquidation: free money). On other assets' pages, a `DEGEN MODE` toggle reveals: `LONG 2x / 5x / 10x`, `SHORT 2x / 5x / 10x`, and a margin amount (same presets as BUY: $100, $1K, $10K; no MAX).
+- A leveraged position: margin `M` (dollars taken from the wallet), leverage `L`, side `+1` long / `-1` short, entry price `P0`. Value = `M * (1 + L * side * (P / P0 - 1))`, floored at 0.
+- **Liquidation**: when value <= 10% of `M`, the position closes at 0. Toast with a flavor line from `data/flavor.json` (`liquidation`). Checked every tick.
+- Fees: opening fee = the asset's normal fee rate on the notional (`M * L`), taken from the margin. A daily "vig" of 0.5% of notional is charged at day rollover by shrinking `M`. Closing pays out value minus the normal fee on notional (floor 0).
+- Rug on the underlying: longs go to 0, shorts pay out as if price went to 0 (capped at `M * (1 + L)`).
+- Halted asset: can't open or close; liquidation waits for the halt to end.
+- Portfolio interface additions:
+  ```gdscript
+  func open_lev(symbol: String, margin: int, lev: int, side: int, price: float) -> Dictionary  # {"ok","id","fee","error"}
+  func close_lev(id: String, price: float) -> Dictionary    # {"ok","payout","fee","profit","error"}
+  func lev_positions() -> Array[Dictionary]                 # {id, symbol, margin, cost_basis, lev, side, entry, opened_day}
+  func lev_value(id: String, price: float) -> float
+  func liquidations(market) -> Array[Dictionary]            # closes at zero; returns notifications: {id, symbol, loss}
+  func charge_vig() -> int                                  # day rollover; returns dollars of vig taken
+  ```
+  Leveraged positions count in `value(market)` and `stats()` and save with the portfolio.
+  `cost_basis` is the original wallet deposit; `margin` is collateral after the opening fee and daily vig. Opening fees use deposit times leverage. Thereafter the value formula, liquidation threshold, closing notional and vig use current `margin`; notional is current margin times leverage. Profit is net payout minus original cost basis. `charge_vig()` shrinks float collateral exactly and returns the total rounded up to whole dollars for reporting only. At price zero `close_lev()` settles rugs: long zero, short gross capped at current margin times (1 + leverage), with the normal closing fee deducted. ctx gates opening/closing during halts; `liquidations()` skips halted and dead assets (rugs settle separately).
+  The caller sets `portfolio.current_day` before opening or day rollover; saves store it as `lev_day` and each position retains `opened_day`. Version 2 portfolio saves add `leverage` and `next_lev_id`; absent leverage fields in M1 saves restore an empty leverage ledger. `stats()` includes leverage opens/closes in trades and realized results, plus `leveraged_positions` for the active count.
+- ctx additions: `open_lev(symbol, margin, lev, side) -> Dictionary`, `close_lev(id) -> Dictionary`.
+  Successful opens, closes and liquidation notifications call ctx `_achievement_event("open_lev"|"close_lev"|"liquidated", data)`; open data includes symbol/lev/side/original margin, close data includes symbol/side/original margin/profit/payout, and liquidation data includes symbol/loss. Margin deposits and payouts count as day P/L flows; fees and vig remain losses.
+
+### Street tips (insider texts, some fake)
+
+Owner: **street**. Files: `core/events.gd`, `core/content.gd`, `core/market.gd`.
+
+- An arc may carry a `tip` that posts *before* the arc starts:
+  ```json
+  "tip": {"from": ["Cousin Dre", "Unc"], "text": ["Yo stay away from {SYMBOL} this week. Trust me."],
+          "lead_days": 0.25, "accuracy": 0.7}
+  ```
+  When the runner picks an arc that has a tip, it posts the tip first as a news item with `"tone": "tip"` and `"from": <picked sender>`, then starts the arc `lead_days` later. With chance `1 - accuracy` the arc never happens (a fake tip); optionally post a follow-up from `flavor.json` `tip_busted` lines.
+  `from` is optional; missing means pick from `flavor.json` `tip_senders`.
+- Tip text hints at the *first* step's direction (bad news or good news coming). Placeholders work as in headlines.
+- Rumor-only arcs: an arc whose steps all have no `effect` is allowed (pure noise, good for fake hype).
+
+### Achievements and stats
+
+Owner: **street**. Files: `core/achievements.gd` (pure, new), `ui/app.gd` (a small TROPHIES section on Portfolio), small hook in `main.gd`.
+
+Fixed rule ids the code knows; titles and descriptions come from `data/flavor.json` `achievements` (`{"id","title","desc"}`):
+`first_buy`, `first_profit`, `diamond_hands` (held a position through a -50% drawdown and closed it green), `paper_hands` (sold at a loss less than an hour of game time after buying), `rug_victim`, `rug_dodger` (sold a meme coin within one game day before it rugged), `moon_rider` (closed a position at 10x+ its cost), `dividend_king` ($10,000 dividends lifetime), `degen` (opened a 10x position), `liquidated`, `short_king` (closed a short at 2x+ profit), `whale` (portfolio value over $1,000,000), `tip_follower` (bought within a quarter day after a tip that turned out real), `bag_holder` (holding a position at -90%).
+Unlocking posts a toast. Saved with the portfolio checkpoint.
+
+### Co-op
+
+Owner: **coop**. Files: `net.gd` (new, mod root: may use `hood.net`), plus `main.gd` edits for client mode.
+
+- Host is the authority: it runs the market and every portfolio. Prices and news reach clients through `hood.net` (read `modding/api/net.gd` in the game source).
+- Each player has their own portfolio, keyed by their account id, saved in the host's sidecar.
+- Clients send trade requests to the host. The host validates and moves that player's money. Pick the money source after reading the game's code: personal pocket cash is likely right for co-op (the bank is shared by the crew), but explain the choice.
+- Client UI is the same app. `can_play()` becomes true for clients once synced. ctx results for client trades arrive async: `buy`/`sell` return `{"ok": true, "pending": true}` and the result lands later through a `trade_result(result)` signal on ctx that the UI shows.
+- Solo behavior must stay exactly as Milestone 1.
+
+### Content (two writers)
+
+- **stocks writer**: `data/stock_events.json` (add `tip` to ~12 existing arcs, add ~8 new arcs incl. 3 crossover arcs that name two companies, and 4 rumor-only fake hype arcs), `data/flavor.json` keys `achievements` and `tip_senders`.
+- **crypto writer**: `data/crypto_events.json` and `data/market_events.json` (add `tip` to ~12 arcs, add ~8 new arcs), `data/flavor.json` keys `liquidation` (20+ lines), `tip_busted` (10+ lines). Write your keys into `data/flavor.json` with a small merge, never overwrite the other writer's keys.
+- `flavor.json` is not an arc or asset file: `content.gd` must ignore it in `load_dir` and expose it as `content.flavor` (owner: street).
+
+
+### Street integration details
+
+- News gets a unique `seq` from main; restored feed rows receive fresh ids. Tips use `tone: "tip"`, `from`, `tip_id`, and `tip_status: "pending"|"real"|"fake"`. A real tip resolution also carries `tip_actionable` (the arc contains at least one nonempty effect); rumor-only tips do not count toward `tip_follower`.
+- `core/achievements.gd`: `setup(flavor)`, `observe(kind, data, portfolio, market, time_days) -> Array[String]` of newly unlocked ids, `entries() -> Array[Dictionary]` (`id/title/desc/unlocked`), `to_save()` and `from_save(data)`. Times use the game day plus `GameState.time_of_day`. State saves under each portfolio checkpoint's `achievements` key.
+- Main routes successful `buy`, `sell`, `open_lev`, `close_lev`, `liquidated`, `rug` (before removing holdings), `tip`, `tick`, and `day` events through `_achievement_event(kind, data)` using the currently selected player's ledger. Sell data includes `symbol`, `profit`, `proceeds`; close_lev includes `side`, `cost_basis` (original margin) and `profit`; open_lev includes `lev`.
+- Drawdowns compare position value with fee-inclusive basis; diamond hands requires a full close with positive combined realized profit. Paper hands uses the latest buy time. Moon rider requires a full close with net proceeds at least 10 times the sold basis; short king requires profit at least twice original margin. Rug dodger needs a full exit (a partial sale does not count) within the preceding day.
+
+Trust note: on LAN (ENet) the game itself trusts a joining player's self-declared account id, so a guest could claim an offline guest's id. The mod follows the game's trust model and only blocks claiming the host's id. Steam ids are authenticated by Steam.
