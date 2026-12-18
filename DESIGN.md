@@ -44,8 +44,9 @@ block_exchange/
   data/crypto.json       crypto roster                                              (content B)
   data/crypto_events.json storyline arcs for crypto                                 (content B)
   data/market_events.json market-wide events (both sides)                           (content B)
-tests/run.gd             headless unit tests (extends SceneTree)                    (engine)
-project.godot            minimal, only so Godot can run tests/ headless             (engine)
+tests/run.gd             headless test runner: runs tests/test_*.gd (shared, done)
+tests/test_<area>.gd     unit tests per area (engine: market/events/content, integration: portfolio)
+project.godot            minimal, only so Godot can run tests/ headless (done)
 tools/dev.py             deploy / test / unit / log
 ```
 
@@ -200,7 +201,25 @@ func give(amount: int) -> void      # trading profits count as earned money
 
 ### `ui/app.gd`
 
-Built through `hood.phone.add_app({...})` with the phone's own `PhoneUI` kit so it looks native. Gets the market, portfolio, wallet through a small context object from `main.gd`; never touches `GameState` itself.
+Built through `hood.phone.add_app({...})` with the phone's own `PhoneUI` kit so it looks native. Gets everything through a context object (`ctx`, the `main.gd` node); never touches `GameState` itself.
+
+```gdscript
+# ui/app.gd
+func build(page: VBoxContainer, ui, ctx) -> void   # ui = the PhoneUI kit add_app's build() hands over
+
+# ctx (main.gd) gives the UI:
+signal ticked                                   # after each market tick
+signal news_posted(item: Dictionary)
+var hood                                        # the hood API (hood.t, hood.ui.toast)
+var market                                      # core/market.gd
+var portfolio                                   # core/portfolio.gd
+func cash_available() -> int
+func buy(symbol: String, dollars: int) -> Dictionary     # -> {"ok", "shares", "fee", "error"}; moves money
+func sell(symbol: String, shares: float) -> Dictionary   # -> {"ok", "proceeds", "fee", "profit", "error"}; moves money
+func news_feed() -> Array[Dictionary]           # newest first, max 50
+func day() -> int
+func can_play() -> bool                         # false on a co-op client (show the "host only for now" note)
+```
 
 Pages (back button walks up):
 1. **Home**: portfolio value, today's P/L, cash available, top movers, latest headline. Tabs: STOCKS, CRYPTO, NEWS, PORTFOLIO.

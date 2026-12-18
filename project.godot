@@ -1,0 +1,7 @@
+; Only here so Godot can run tests/ headless (python tools/dev.py unit).
+; Not part of the mod: the game refuses a project.godot inside a mod folder.
+config_version=5
+
+[application]
+
+config/name="Block Exchange tests"
