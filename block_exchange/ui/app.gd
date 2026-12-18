@@ -2,6 +2,7 @@ extends RefCounted
 ## All game state comes through ctx. Rebuild only when navigating.
 
 const Chart := preload("chart.gd")
+const Degen := preload("degen.gd")
 const UP := Color(0.36, 0.86, 0.46)
 const DOWN := Color(1.0, 0.37, 0.36)
 const GOLD := Color(0.98, 0.8, 0.16)
@@ -19,10 +20,13 @@ var _updates: Array[Callable] = []
 var _body: VBoxContainer
 var _feedback: Label
 var _connected := false
+var _can_play := false
+var _pending_trades: Dictionary = {}
 var _news_rows: Dictionary = {}
 var _holding_rows: Dictionary = {}
 var _max_armed_until := 0.0
 var _max_armed_symbol := ""
+var _degen := Degen.new()
 const MAX_CONFIRM_SECONDS := 3.0
 
 
@@ -35,7 +39,7 @@ func build(page: VBoxContainer, ui, ctx) -> void:
 	_stack.clear()
 	_page.add_theme_constant_override("separation", 3)
 	_page.visibility_changed.connect(_visibility_changed)
-	_page.tree_exiting.connect(_disconnect)
+	_page.tree_exiting.connect(_page_exiting)
 	if _ui.phone.has_signal("closed") and not _ui.phone.closed.is_connected(_disconnect):
 		_ui.phone.closed.connect(_disconnect)
 	_render()
@@ -74,6 +78,8 @@ func _connect() -> void:
 		return
 	_ctx.ticked.connect(_refresh)
 	_ctx.news_posted.connect(_on_news)
+	if _ctx.has_signal("trade_result"):
+		_ctx.trade_result.connect(_on_trade_result)
 	_connected = true
 
 
@@ -83,7 +89,18 @@ func _disconnect() -> void:
 			_ctx.ticked.disconnect(_refresh)
 		if _ctx.news_posted.is_connected(_on_news):
 			_ctx.news_posted.disconnect(_on_news)
+		if _ctx.has_signal("trade_result") and _ctx.trade_result.is_connected(_on_trade_result):
+			_ctx.trade_result.disconnect(_on_trade_result)
+	_pending_trades.clear()
 	_connected = false
+
+
+func _page_exiting() -> void:
+	_disconnect()
+	_updates.clear()
+	_news_rows.clear()
+	_holding_rows.clear()
+	_page = null
 
 
 func _on_news(_item: Dictionary) -> void:
@@ -104,6 +121,8 @@ func _go(route: String, value: String = "") -> void:
 func _render() -> void:
 	if not is_instance_valid(_page):
 		return
+	_pending_trades.clear()
+	_can_play = bool(_ctx.can_play())
 	_updates.clear()
 	_news_rows.clear()
 	_holding_rows.clear()
@@ -136,6 +155,9 @@ func _render() -> void:
 func _refresh() -> void:
 	if not is_instance_valid(_page):
 		_disconnect()
+		return
+	if _can_play != bool(_ctx.can_play()):
+		_render()
 		return
 	for update: Callable in _updates:
 		update.call()
@@ -237,7 +259,8 @@ func _home() -> void:
 	var headline := _line("No news. Suspiciously quiet.", 15)
 	_updates.append(func():
 		var feed: Array = _ctx.news_feed()
-		headline.text = _t(String(feed[0].get("headline", ""))) if not feed.is_empty() else _t("No news. Suspiciously quiet."))
+		headline.text = _news_headline(feed[0]) if not feed.is_empty() else _t("No news. Suspiciously quiet.")
+		headline.add_theme_color_override("font_color", GOLD if not feed.is_empty() and feed[0].get("tone") == "tip" else Color(0.92, 0.92, 0.86)))
 	_host_note()
 
 
@@ -297,6 +320,7 @@ func _asset_row(symbol: String, parent: VBoxContainer) -> Dictionary:
 		price.add_theme_font_size_override("font_size", 14 if price.text.length() > 10 else 16)
 		change.text = _percent(pct)
 		change.add_theme_color_override("font_color", _ink(pct))
+		chart.day_change = pct
 		chart.set_prices(_ctx.market.history(current_symbol, 35)))
 	return {"button": button, "detail": detail, "change": change}
 
@@ -313,6 +337,7 @@ func _asset() -> void:
 	var chart := Chart.new()
 	chart.custom_minimum_size.y = 89
 	chart.label_font = price.get_theme_font("font")
+	chart.empty_text = _t("No history yet")
 	_body.add_child(chart)
 	var ranges := _row(_body)
 	var today := _button("TODAY", func(): _days = false; _refresh(), 13)
@@ -339,6 +364,7 @@ func _asset() -> void:
 	_feedback = _line("", 13, GOLD)
 	_feedback.visible = false
 	_line(_t("FEES: %s, MIN $1") % ("1.5%" if asset.get("kind") == "crypto" else "0.5%"), 12, DIM)
+	_degen.build_asset(self)
 	_line(String(asset.get("tagline", "")), 15)
 	_line(String(asset.get("bio", "")), 14, DIM)
 	_rule()
@@ -398,12 +424,28 @@ func _sell(fraction: float) -> void:
 
 func _result(result: Dictionary, buying: bool) -> void:
 	var message := _t(String(result.get("error", "Trade failed.")))
-	if bool(result.get("ok", false)):
+	if result.get("pending", false):
+		_watch_trade(result, _result.bind(buying))
+		message = _t("Sending to host...")
+	elif bool(result.get("ok", false)):
 		message = (_t("Bought %s shares. Fee %s.") % [_shares(float(result.get("shares", 0))), _money(float(result.get("fee", 0)))]) if buying else (_t("Sold. Received %s. Fee %s.") % [_money(float(result.get("proceeds", 0))), _money(float(result.get("fee", 0)))])
 	if is_instance_valid(_feedback):
 		_feedback.text = message
 		_feedback.visible = true
 	_refresh()
+
+
+func _watch_trade(result: Dictionary, callback: Callable) -> void:
+	if result.get("pending", false) and result.has("request_id"):
+		_pending_trades[str(result.request_id)] = callback
+
+
+func _on_trade_result(result: Dictionary) -> void:
+	var id := str(result.get("request_id", ""))
+	if _pending_trades.has(id):
+		var callback: Callable = _pending_trades[id]
+		_pending_trades.erase(id)
+		callback.call(result)
 
 
 func _news() -> void:
@@ -418,7 +460,7 @@ func _sync_news(parent: VBoxContainer, symbol: String, limit: int) -> void:
 		var symbols: Array = Array(item.get("symbols", []))
 		if not symbol.is_empty() and not symbols.has(symbol): continue
 		if index >= limit: break
-		var key := "%s/%s/%s" % [item.get("day", 0), item.get("headline", ""), str(symbols)]
+		var key := str(item.get("seq", index))
 		keep[key] = true
 		if not _news_rows.has(key):
 			var card := VBoxContainer.new()
@@ -426,7 +468,7 @@ func _sync_news(parent: VBoxContainer, symbol: String, limit: int) -> void:
 			var tone := String(item.get("tone", "wild"))
 			var caption := _label(_t("DAY %d / %s") % [int(item.get("day", 0)), " · ".join(symbols) if not symbols.is_empty() else _t("THE BLOCK")], 12, DOWN if tone == "bad" else (UP if tone == "good" else GOLD))
 			card.add_child(caption)
-			card.add_child(_label(String(item.get("headline", "")), 16))
+			card.add_child(_label(_news_headline(item), 16, GOLD if tone == "tip" else Color(0.92, 0.92, 0.86)))
 			var body := String(item.get("body", ""))
 			if not body.is_empty(): card.add_child(_label(body, 13, DIM))
 			if symbol.is_empty() and not symbols.is_empty():
@@ -494,8 +536,32 @@ func _portfolio() -> void:
 				holdings.remove_child(old)
 				old.queue_free()
 				_holding_rows.erase(symbol)
-		empty.visible = keep.is_empty())
+		empty.visible = keep.is_empty() and _ctx.portfolio.lev_positions().is_empty())
+	_degen.build_positions(self)
+	_trophies()
 	_host_note()
+
+
+func _news_headline(item: Dictionary) -> String:
+	var text := _t(str(item.get("headline", "")))
+	return _t(str(item.get("from", "Unknown number"))) + ": " + text if item.get("tone") == "tip" else text
+
+
+func _trophies() -> void:
+	if _ctx.get("achievements") == null: return
+	_rule()
+	_line("TROPHIES", 13, GOLD)
+	for row in _ctx.achievements.entries():
+		var title := _line("", 14)
+		var desc := _line("", 12, DIM)
+		var id := str(row.id)
+		_updates.append(func():
+			for current in _ctx.achievements.entries():
+				if current.id == id:
+					title.text = _t(str(current.title))
+					title.add_theme_color_override("font_color", GOLD if current.unlocked else DIM)
+					desc.text = _t(str(current.desc)) if current.unlocked else _t("???")
+					break)
 
 
 func _holding(symbol: String) -> Dictionary:
@@ -511,7 +577,7 @@ func _day_profit() -> float:
 
 func _host_note() -> void:
 	if not _ctx.can_play():
-		_line("Trading is host only for now.", 14, GOLD)
+		_line("Waiting for host sync...", 14, GOLD)
 
 
 func _badge(asset: Dictionary) -> String:
@@ -543,7 +609,7 @@ func _money(value: float, cents: bool = true) -> String:
 	var magnitude := absf(value)
 	var digits := 2 if cents else 0
 	if magnitude > 0 and magnitude < 0.01: digits = 6
-	if magnitude > 0 and magnitude < 0.000001: digits = 9
+	if magnitude > 0 and magnitude < 0.000001: return ("-" if value < 0 else "") + "$" + _scientific(magnitude)
 	var pieces := (str("%.*f" % [digits, magnitude])).split(".")
 	var whole := String(pieces[0])
 	var grouped := ""
@@ -557,6 +623,10 @@ func _money(value: float, cents: bool = true) -> String:
 
 
 func _shares(value: float) -> String:
+	if not is_finite(value): return "--"
+	if value > 0 and (value < 0.000001 or value >= 1.0e15): return _scientific(value)
+	for unit in [[1.0e12, "T"], [1.0e9, "B"], [1.0e6, "M"], [1.0e3, "K"]]:
+		if absf(value) >= float(unit[0]): return "%.2f%s" % [value / float(unit[0]), unit[1]]
 	if value > 0 and value < 0.0001: return "%.8f" % value
 	return ("%.4f" % value).trim_suffix("0000").trim_suffix("000").trim_suffix("00").trim_suffix("0").trim_suffix(".")
 
@@ -570,3 +640,8 @@ func _ignore_mouse(node: Control) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child: Node in node.get_children():
 		if child is Control: _ignore_mouse(child)
+
+
+func _scientific(value: float) -> String:
+	var exponent := int(floor(log(value) / log(10.0)))
+	return "%.2fe%d" % [value / pow(10.0, exponent), exponent]

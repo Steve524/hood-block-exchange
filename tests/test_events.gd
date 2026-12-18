@@ -122,3 +122,81 @@ func test_save_drops_missing_and_malformed_arcs(t) -> void:
 	t.check(market._events._active.is_empty(), "malformed running arcs do not reach tick execution")
 	market.tick(120)
 	t.check(is_finite(market.price("WNGZ")), "tick remains valid after malformed running arcs")
+
+
+func _tip_content(real: bool) -> Dictionary:
+	var content := Content.load_dir("res://tests/fixtures/engine_valid")
+	content.flavor = {"tip_senders": ["Cousin Dre"], "tip_busted": ["{FROM} was wrong about {SYMBOL}."]}
+	content.arcs = [{"id": "tip", "cooldown_days": 100, "targets": {"symbols": ["WNGZ"]}, "tip": {"text": ["Watch {SYMBOL}, {CEO}!"], "lead_days": 0.25, "accuracy": 1.0 if real else 0.0}, "start": "go", "steps": {"go": {"headline": "News arrived", "effect": {"jump": 0.5}}}}]
+	return content
+
+
+func test_real_tip_waits_and_restores(t) -> void:
+	var market = Market.new()
+	market.setup(_tip_content(true), 5)
+	var posted: Array = []
+	market.news.connect(func(item): posted.append(item))
+	market._events._try_start("stock")
+	t.check(posted.size() == 1 and posted[0].tone == "tip" and posted[0]["from"] == "Cousin Dre", "tip is a sender text")
+	t.check("WNGZ" in posted[0].headline and "{" not in posted[0].headline, "tip placeholders filled")
+	t.near(market.price("WNGZ"), 100, 0.001, "tip has no early price effect")
+	market._events.tick(0.125)
+	var restored = Market.new()
+	restored.setup(_tip_content(true), 1)
+	restored.from_save(JSON.parse_string(JSON.stringify(market.to_save())))
+	var after: Array = []
+	restored.news.connect(func(item): after.append(item))
+	restored._events.tick(0.125)
+	t.check(after.size() == 1 and after[0].tip_status == "real", "saved pending tip fires after remaining lead")
+	t.near(restored.price("WNGZ"), 150, 0.001, "real tip starts arc effect")
+
+
+func test_fake_tip_fizzles_and_never_fires(t) -> void:
+	var market = Market.new()
+	market.setup(_tip_content(false), 9)
+	var posted: Array = []
+	market.news.connect(func(item): posted.append(item))
+	market._events._try_start("stock")
+	market._events.tick(0.25)
+	t.check(posted.size() == 2 and posted[1].tip_status == "fake", "fake tip posts busted followup")
+	t.check(posted[1].headline == "Cousin Dre was wrong about WNGZ.", "busted fills sender and symbol")
+	market._events.tick(1.0)
+	t.near(market.price("WNGZ"), 100, 0.001, "fake arc never applies effects")
+	t.check(market._events._active.is_empty(), "fake pending arc is finished")
+
+
+func test_market_tip_busted_has_no_arbitrary_symbol(t) -> void:
+	var content := _tip_content(false)
+	content.arcs[0].targets = {"scope": "market", "kinds": ["stock"]}
+	content.flavor.tip_busted = ["That {SYMBOL} advice was bad", "{FROM} says never mind."]
+	var market = Market.new()
+	market.setup(content, 3)
+	var posted: Array = []
+	market.news.connect(func(item): posted.append(item))
+	market._events._try_start("market")
+	market._events.tick(0.25)
+	t.check(posted.back().headline == "Cousin Dre says never mind.", "market busted selects a symbol-free flavor line")
+
+
+func test_real_rumor_tip_has_no_achievement_credit(t) -> void:
+	var content := _tip_content(true)
+	content.arcs[0].steps.go.erase("effect")
+	var market = Market.new()
+	market.setup(content, 3)
+	var posted: Array = []
+	market.news.connect(func(item): posted.append(item))
+	market._events._try_start("stock")
+	market._events.tick(0.25)
+	t.check(posted.back().tip_status == "real" and not posted.back().tip_actionable, "rumor-only arc resolves without actionable tip credit")
+	t.near(market.price("WNGZ"), 100, 0.001, "rumor-only arc does not change prices")
+
+
+func test_zero_lead_tip_resolves_immediately(t) -> void:
+	var content := _tip_content(true)
+	content.arcs[0].tip.lead_days = 0.0
+	var market = Market.new()
+	market.setup(content, 4)
+	var posted: Array = []
+	market.news.connect(func(item): posted.append(item))
+	market._events._try_start("stock")
+	t.check(posted.size() == 2 and posted[0].tip_status == "pending" and posted[1].tip_status == "real", "zero lead resolves after tip without another tick")

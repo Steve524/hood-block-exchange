@@ -46,6 +46,20 @@ class SaveStub extends RefCounted:
 	var path := "user://blockx_portfolio_test_slot.json"
 	var _snapshot: Dictionary = {}
 
+class PocketPlayer extends RefCounted:
+	var cash := 100
+
+class PersonalMoneyStub extends MoneyStub:
+	func cash_count(player) -> int:
+		return player.cash
+	func try_spend(amount: int, player) -> bool:
+		if player.cash < amount: return false
+		player.cash -= amount
+		return true
+	func add_money(amount: int, player, count_earned: bool = true) -> void:
+		player.cash += amount
+		if count_earned: earned += amount
+
 
 func _ledger():
 	var p := Portfolio.new()
@@ -241,4 +255,59 @@ func test_store_refuses_unknown_save_shape(t) -> void:
 	t.check(Store.new(save, "shape_test").open_slot().is_empty(), "unknown shape never matches a checkpoint")
 	save.slot_index = 0
 	t.check(not store.healthy(), "saving on without a slot is unhealthy")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save.path))
+
+
+func test_wallet_coop_personal_money(t) -> void:
+	var state := PersonalMoneyStub.new()
+	var host := PocketPlayer.new()
+	var guest := PocketPlayer.new()
+	var wallet := Wallet.new(state, state, func(): return guest, true)
+	t.check(wallet.available() == 100, "co-op excludes the shared bank")
+	t.check(not wallet.take(101), "bank cannot cover a personal purchase")
+	t.check(wallet.take(80), "host can spend authenticated guest's cash")
+	t.check(guest.cash == 20 and host.cash == 100 and state.bank == 2000, "other players and bank untouched")
+	wallet.give(90, 10)
+	t.check(guest.cash == 110 and state.bank == 2000, "sale returns to the same pocket")
+	t.check(state.earned == 10, "only positive sale profit counts as earned")
+	wallet.give(5)
+	t.check(state.earned == 15, "personal dividends count as earned")
+	state.host = false
+	t.check(not wallet.take(1) and not wallet.can_pay(), "client cannot mutate any pocket")
+	state.host = true
+	var missing := Wallet.new(state, state, func(): return null, true)
+	t.check(not missing.ready() and not missing.can_pay(), "absent player's payout must wait")
+
+
+func test_store_per_player_and_m1_migration(t) -> void:
+	var save := SaveStub.new()
+	save.path = "user://blockx_coop_test_slot.json"
+	save._snapshot = {"saved_at": 300, "household": {"day": 3}, "players": {"host": {}, "guest": {}}}
+	_write_game(save)
+	var host = _ledger()
+	var guest = _ledger()
+	host.buy("TEST", 100, 10.0)
+	guest.buy("COIN", 500, 50.0)
+	var host_data: Dictionary = host.to_save()
+	var guest_data: Dictionary = guest.to_save()
+	guest_data["achievements"] = {"unlocked": ["first_buy"]}
+	guest_data["pending_payout"] = 20
+	var players := {"host": host_data, "guest": guest_data}
+	var store := Store.new(save, "host")
+	store.open_slot()
+	t.check(store.checkpoint({"day": 3}, host_data, [], 3, players), "all player ledgers checkpoint together")
+	var loaded := Store.new(save, "host").open_slot()
+	t.check(JSON.stringify(loaded.portfolios) == JSON.stringify(JSON.parse_string(JSON.stringify(players))), "per-player holdings, trophies and owed payouts round trip")
+	var m1 := Store.player_data({"portfolio": host_data}, "host")
+	t.check(m1.size() == 1 and m1.has("host") and not m1.has("guest"), "M1 holdings migrate only to host")
+	m1.host.holdings.clear()
+	t.check(not host_data.holdings.is_empty(), "migration does not alias old ledger")
+	# Exercise migration through the real disk checkpoint reader as well.
+	var file_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(store._file_path))
+	file_data.checkpoints[0].data.erase("portfolios")
+	var file := FileAccess.open(store._file_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(file_data))
+	file.close()
+	loaded = Store.new(save, "host").open_slot()
+	t.check(loaded.portfolios.size() == 1 and loaded.portfolios.has("host"), "M1 sidecar is accepted by open_slot")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save.path))

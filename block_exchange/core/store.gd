@@ -44,11 +44,13 @@ func open_slot() -> Dictionary:
 	if checkpoints is Array:
 		for row: Variant in checkpoints:
 			if row is Dictionary and row.get("stamp", "") == stamp and row.get("data") is Dictionary:
-				return row["data"].duplicate(true)
+				var data: Dictionary = row["data"].duplicate(true)
+				data["portfolios"] = player_data(data, _account)
+				return data
 	return {}
 
 
-func checkpoint(market_data: Dictionary, portfolio_data: Dictionary, feed: Array, last_day: int) -> bool:
+func checkpoint(market_data: Dictionary, portfolio_data: Dictionary, feed: Array, last_day: int, portfolios: Dictionary = {}) -> bool:
 	last_error = ""
 	if not _enabled() or _file_path == "" or str(_save.get("path")) != _slot_path:
 		return false
@@ -60,7 +62,8 @@ func checkpoint(market_data: Dictionary, portfolio_data: Dictionary, feed: Array
 		return _error("The game's save format changed; holdings were not saved.")
 	var news: Array = feed.slice(0, 50).duplicate(true)
 	var rows: Array = [{"stamp": stamp, "data": {"market": market_data,
-		"portfolio": portfolio_data, "news": news, "last_day": last_day}}]
+		"portfolio": portfolio_data, "portfolios": portfolios if not portfolios.is_empty() else {_account: portfolio_data},
+		"news": news, "last_day": last_day}}]
 	var old: Variant = _read(_file_path).get("checkpoints", [])
 	if old is Array:
 		for row: Variant in old:
@@ -73,11 +76,23 @@ func checkpoint(market_data: Dictionary, portfolio_data: Dictionary, feed: Array
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		return _error("Cannot write the Block Exchange checkpoint.")
-	var stored := file.store_string(JSON.stringify({"version": 1, "checkpoints": rows}))
+	var stored := file.store_string(JSON.stringify({"version": 2, "checkpoints": rows}))
 	file.close()
 	if not stored or DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(_file_path)) != OK:
 		return _error("Cannot replace the Block Exchange checkpoint.")
 	return true
+
+
+## M1 held just the host's ledger. Never assign it to a joining player.
+static func player_data(data: Dictionary, host_account: String) -> Dictionary:
+	var players: Dictionary = {}
+	if data.get("portfolios") is Dictionary:
+		for account: Variant in data.portfolios:
+			if account is String and account != "" and data.portfolios[account] is Dictionary:
+				players[account] = data.portfolios[account].duplicate(true)
+	elif data.get("portfolio") is Dictionary and host_account != "":
+		players[host_account] = data.portfolio.duplicate(true)
+	return players
 
 
 func _enabled() -> bool:

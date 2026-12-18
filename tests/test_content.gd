@@ -37,3 +37,17 @@ func test_cycles_rug_targets_and_unmatched_templates(t) -> void:
 	t.check(data.errors.size() == 6, "cycles, unsafe rugs and empty template matches each report errors: " + str(data.errors))
 	var errors := " ".join(data.errors)
 	t.check("cyclic" in errors and "rug targets" in errors and "match no asset" in errors, "new validation errors explain the cause")
+
+
+func test_tip_validation_and_flavor(t) -> void:
+	var data := Content.load_dir("res://tests/fixtures/engine_valid")
+	var arc: Dictionary = data.arcs[0].duplicate(true)
+	arc.tip = {"text": ["Watch {SYMBOL}"], "lead_days": 0.25, "accuracy": 0.7}
+	t.check(Content._arc_error(arc, {"WNGZ": true}, {}, data.assets).is_empty(), "valid tip and optional sender")
+	for field in ["text", "from", "lead_days", "accuracy"]:
+		var broken := arc.duplicate(true)
+		broken.tip[field] = {"text": 9, "from": [], "lead_days": -1, "accuracy": 1.01}[field]
+		t.check(not Content._arc_error(broken, {"WNGZ": true}, {}, data.assets).is_empty(), "reject invalid tip " + field)
+	var flavor := Content.load_dir("res://tests/fixtures/flavor")
+	t.check(flavor.assets.is_empty() and flavor.arcs.is_empty() and flavor.errors.is_empty(), "flavor assets/arcs keys ignored")
+	t.check(flavor.flavor.tip_senders == ["Unc"] and flavor.flavor.achievements.is_empty(), "flavor exposed with default empty lists")

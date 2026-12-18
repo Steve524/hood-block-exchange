@@ -7,6 +7,8 @@ const DIM := Color(0.55, 0.55, 0.48)
 
 var points := PackedFloat32Array()
 var sparkline := false
+var day_change := 0.0
+var empty_text := "No history yet"
 var label_font: Font
 
 
@@ -28,7 +30,10 @@ func _draw() -> void:
 		for fraction: float in [0.0, 0.5, 1.0]:
 			var y := area.position.y + area.size.y * fraction
 			draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), Color(1, 1, 1, 0.12))
-	if points.is_empty():
+	if points.size() < 2:
+		if not sparkline:
+			var font := label_font if label_font != null else ThemeDB.fallback_font
+			draw_string(font, Vector2(2, size.y / 2), empty_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, DIM)
 		return
 	var low := float(points[0])
 	var high := low
@@ -43,7 +48,7 @@ func _draw() -> void:
 		if low == high:
 			y = area.get_center().y
 		trace.append(Vector2(x, y))
-	var ink := UP if points[-1] >= points[0] else DOWN
+	var ink := UP if (day_change >= 0 if sparkline else points[-1] >= points[0]) else DOWN
 	if trace.size() > 1:
 		draw_polyline(trace, ink, 1.5 if sparkline else 2.0, true)
 	else:
@@ -57,7 +62,8 @@ func _draw() -> void:
 
 func _price(value: float) -> String:
 	if value > 0.0 and value < 0.000001:
-		return "$%.9f" % value
+		var exponent := int(floor(log(value) / log(10.0)))
+		return "$%.2fe%d" % [value / pow(10.0, exponent), exponent]
 	if value > 0.0 and value < 0.01:
 		return "$%.6f" % value
 	var pieces := ("%.2f" % value).split(".")

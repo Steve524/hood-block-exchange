@@ -11,6 +11,10 @@ var _best := 0.0
 var _worst := 0.0
 var _trades := 0
 var _closed := 0
+var _leveraged: Dictionary = {}
+var _next_lev_id := 1
+# The caller supplies the game day; the ledger stays independent of the clock.
+var current_day := 0
 
 
 func setup(assets: Array) -> void:
@@ -90,7 +94,89 @@ func value(market) -> float:
 		var price: Variant = market.call("price", row["symbol"])
 		if (price is float or price is int) and is_finite(float(price)) and float(price) > 0.0:
 			total += float(row["shares"]) * float(price)
+	for row: Dictionary in lev_positions():
+		total += lev_value(String(row.id), float(market.call("price", row.symbol)))
 	return total
+
+
+func open_lev(symbol: String, margin: int, lev: int, side: int, price: float) -> Dictionary:
+	if not _kinds.has(symbol):
+		return _error("Unknown asset.")
+	if margin <= 0 or lev not in [2, 5, 10] or side not in [-1, 1] or not is_finite(price) or price <= 0.0:
+		return _error("Choose a positive margin, 2x/5x/10x and LONG or SHORT.")
+	var fee := _fee(symbol, float(margin) * lev)
+	if float(margin) <= fee:
+		return _error("Margin must cover the opening fee.")
+	var id := "lev_%d" % _next_lev_id
+	_next_lev_id += 1
+	_leveraged[id] = {"id": id, "symbol": symbol, "margin": float(margin) - fee,
+		"cost_basis": float(margin), "lev": lev, "side": side, "entry": price,
+		"opened_day": current_day}
+	_trades += 1
+	return {"ok": true, "id": id, "fee": fee, "error": ""}
+
+
+func close_lev(id: String, price: float) -> Dictionary:
+	if not _leveraged.has(id):
+		return _error("This position is already closed.")
+	if not is_finite(price) or price < 0.0:
+		return _error("The market price is unavailable.")
+	var row: Dictionary = _leveraged[id]
+	var gross := lev_value(id, price)
+	if not is_finite(gross):
+		return _error("Invalid position value.")
+	var fee := minf(gross, _fee(String(row.symbol), float(row.margin) * int(row.lev)))
+	var payout := gross - fee
+	var profit := payout - float(row.cost_basis)
+	_leveraged.erase(id)
+	_record_profit(profit)
+	_trades += 1
+	return {"ok": true, "id": id, "symbol": row.symbol, "margin": row.cost_basis,
+		"side": row.side, "lev": row.lev, "payout": payout, "fee": fee, "profit": profit, "error": ""}
+
+
+func lev_positions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row: Dictionary in _leveraged.values():
+		out.append(row.duplicate(true))
+	return out
+
+
+func lev_value(id: String, price: float) -> float:
+	if not _leveraged.has(id) or not is_finite(price) or price < 0.0:
+		return 0.0
+	var row: Dictionary = _leveraged[id]
+	# Price zero settles rugs, including the short's natural maximum return.
+	return maxf(0.0, float(row.margin) * (1.0 + int(row.lev) * int(row.side) * (price / float(row.entry) - 1.0)))
+
+
+func liquidations(market) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not is_instance_valid(market) or not market.has_method("asset"):
+		return out
+	for row: Dictionary in lev_positions():
+		var asset: Dictionary = market.call("asset", row.symbol)
+		# Rugs settle separately so winning shorts still receive their payout.
+		if asset.is_empty() or asset.get("halted", false) or asset.get("dead", false):
+			continue
+		var price := _number(asset.get("price"), -1.0)
+		if price < 0.0:
+			continue
+		if lev_value(String(row.id), price) <= float(row.margin) * 0.1 + 0.000000001:
+			_leveraged.erase(row.id)
+			_record_profit(-float(row.cost_basis))
+			_trades += 1
+			out.append({"id": row.id, "symbol": row.symbol, "loss": row.cost_basis})
+	return out
+
+
+func charge_vig() -> int:
+	var total := 0.0
+	for row: Dictionary in _leveraged.values():
+		var vig := float(row.margin) * int(row.lev) * 0.005
+		row.margin = maxf(0.0, float(row.margin) - vig)
+		total += vig
+	return int(ceil(total))
 
 
 func pay_dividends(market) -> int:
@@ -120,16 +206,19 @@ func on_dead(symbol: String) -> void:
 
 func stats() -> Dictionary:
 	return {"realized_profit": _realized, "dividends_earned": _dividends,
-		"best_trade": _best, "worst_trade": _worst, "trades": _trades}
+		"best_trade": _best, "worst_trade": _worst, "trades": _trades,
+		"leveraged_positions": _leveraged.size()}
 
 
 func to_save() -> Dictionary:
-	return {"version": 1, "kinds": _kinds.duplicate(), "holdings": holdings(),
-		"stats": stats(), "closed": _closed, "dividend_carry": _dividend_carry}
+	return {"version": 2, "kinds": _kinds.duplicate(), "holdings": holdings(),
+		"stats": stats(), "closed": _closed, "dividend_carry": _dividend_carry,
+		"leverage": lev_positions(), "next_lev_id": _next_lev_id, "lev_day": current_day}
 
 
 func from_save(data: Dictionary) -> void:
 	_positions.clear()
+	_leveraged.clear()
 	var kinds: Variant = data.get("kinds", {})
 	if kinds is Dictionary:
 		for symbol: Variant in kinds:
@@ -154,6 +243,27 @@ func from_save(data: Dictionary) -> void:
 	_trades = maxi(0, int(_number(saved.get("trades"), 0.0)))
 	_closed = maxi(0, int(_number(data.get("closed"), 0.0)))
 	_dividend_carry = clampf(_number(data.get("dividend_carry"), 0.0), 0.0, 0.999999999)
+	_next_lev_id = maxi(1, int(_number(data.get("next_lev_id"), 1.0)))
+	current_day = maxi(0, int(_number(data.get("lev_day"), 0.0)))
+	var leverage: Variant = data.get("leverage", [])
+	if leverage is Array:
+		for row: Variant in leverage:
+			if not row is Dictionary or not row.get("id") is String or not _kinds.has(row.get("symbol")):
+				continue
+			var margin := _number(row.get("margin"), -1.0)
+			var basis := _number(row.get("cost_basis"), -1.0)
+			var entry := _number(row.get("entry"), 0.0)
+			var lev := _number(row.get("lev"), 0.0)
+			var side := _number(row.get("side"), 0.0)
+			if margin < 0.0 or basis < margin or entry <= 0.0 or lev not in [2.0, 5.0, 10.0] or side not in [-1.0, 1.0]:
+				continue
+			var id := String(row.id)
+			if not id.begins_with("lev_") or not id.trim_prefix("lev_").is_valid_int():
+				continue
+			_leveraged[id] = {"id": id, "symbol": String(row.symbol), "margin": margin,
+				"cost_basis": basis, "lev": int(lev), "side": int(side), "entry": entry,
+				"opened_day": maxi(0, int(_number(row.get("opened_day"), 0.0)))}
+			_next_lev_id = maxi(_next_lev_id, int(id.trim_prefix("lev_")) + 1)
 
 
 func _fee(symbol: String, amount: float) -> float:
@@ -174,4 +284,4 @@ func _number(value: Variant, fallback: float) -> float:
 
 
 func _error(message: String) -> Dictionary:
-	return {"ok": false, "shares": 0.0, "proceeds": 0.0, "fee": 0.0, "profit": 0.0, "error": message}
+	return {"ok": false, "shares": 0.0, "proceeds": 0.0, "payout": 0.0, "id": "", "fee": 0.0, "profit": 0.0, "error": message}

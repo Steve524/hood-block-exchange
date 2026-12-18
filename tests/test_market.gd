@@ -231,3 +231,25 @@ func test_volatile_drift_offsets_volatility_drag(t) -> void:
 	t.near(float(Market.DEFAULTS.volatile.drift), 0.005, 0.000001, "volatile drift is half a percent daily")
 	t.near(float(Market.DEFAULTS.volatile.drift) - 0.5 * pow(float(Market.DEFAULTS.volatile.volatility), 2), 0.0, 0.000001, "volatile default log drift offsets GBM drag")
 	t.near(float(Market.DEFAULTS.penny.drift), 0.0, 0.000001, "penny retains losing-to-zero flavor")
+
+
+func test_active_effect_snapshot_is_canonical(t) -> void:
+	var market = _market()
+	market.apply_effect("WNGZ", {"drift": 0.01, "vol_mult": 2.0, "days": 4})
+	var restored = _market()
+	restored.from_save(market.to_save())
+	t.check(market.to_save() == restored.to_save(), "active effect key order remains canonical in compressed snapshots")
+
+
+func test_mooning_flag(t) -> void:
+	var m = Market.new()
+	m.setup(Content.load_dir("res://tests/fixtures/engine_valid"), 7)
+	var meme := ""
+	for a: Dictionary in m.assets():
+		if a.get("class") == "meme_coin":
+			meme = a.symbol
+	if meme.is_empty():
+		return
+	t.check(not m.mooning(meme), "not mooning at start")
+	m.apply_effect(meme, {"drift": 1.0, "days": 0.25, "_moon": true})
+	t.check(m.mooning(meme), "mooning while a moon effect is active")
