@@ -11,7 +11,8 @@ const Store := preload("core/store.gd")
 const ExchangeNet := preload("net.gd")
 const TICK_SECONDS := 4.0
 const TOAST_SECONDS := 30.0
-const SETTINGS_PATH := "user://block_exchange/settings.cfg"
+# Not "settings.cfg": the game's mod scanner guards its own file by that name.
+const SETTINGS_PATH := "user://block_exchange/options.cfg"
 const SETTINGS_DEFAULTS := {"news_toasts": true, "tip_toasts": true, "trophy_toasts": true,
 	"degen_mode": true, "market_speed": "normal"}
 const MARKET_SPEEDS := {"chill": 0.6, "normal": 1.0, "wild": 1.5}

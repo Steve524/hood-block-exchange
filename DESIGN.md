@@ -338,7 +338,7 @@ Goal: a public GitHub repo and a Workshop item a stranger can install and enjoy.
 
 ### Settings card (owner: **settings**)
 
-`main.gd` gains `_mod_settings(box: VBoxContainer, hood)` (the game's MODS window calls it). Settings persist in `user://block_exchange/settings.cfg` (ConfigFile, per machine, not per save). Each setting applies live, no restart:
+`main.gd` gains `_mod_settings(box: VBoxContainer, hood)` (the game's MODS window calls it). Settings persist in `user://block_exchange/options.cfg` (ConfigFile, per machine, not per save). Each setting applies live, no restart:
 
 | key | default | what |
 | --- | --- | --- |
