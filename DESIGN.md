@@ -219,6 +219,7 @@ var portfolio                                   # core/portfolio.gd
 func cash_available() -> int
 func buy(symbol: String, dollars: int) -> Dictionary     # -> {"ok", "shares", "fee", "error"}; moves money
 func sell(symbol: String, shares: float) -> Dictionary   # -> {"ok", "proceeds", "fee", "profit", "error"}; moves money
+func day_pnl() -> float                         # portfolio P/L since the day started (counts today's buys/sells)
 func news_feed() -> Array[Dictionary]           # newest first, max 50
 func day() -> int
 func can_play() -> bool                         # false on a co-op client (show the "host only for now" note)

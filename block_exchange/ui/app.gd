@@ -21,6 +21,8 @@ var _feedback: Label
 var _connected := false
 var _news_rows: Dictionary = {}
 var _holding_rows: Dictionary = {}
+var _max_armed_until := 0.0
+const MAX_CONFIRM_SECONDS := 3.0
 
 
 func build(page: VBoxContainer, ui, ctx) -> void:
@@ -106,13 +108,13 @@ func _render() -> void:
 	for child: Node in _page.get_children():
 		_page.remove_child(child)
 		child.queue_free()
-	var title := "BLOCKX / LIVE"
+	var title := _t("BLOCKX / LIVE")
 	match _route:
-		"market": title = "BLOCKX / STOCKS" if _kind == "stock" else "BLOCKX / CRYPTO"
-		"asset": title = "BLOCKX / %s" % _symbol
-		"news": title = "BLOCKX / THE WIRE"
-		"portfolio": title = "BLOCKX / YOUR BAG"
-	_page.add_child(_ui.title(_t(title)))
+		"market": title = _t("BLOCKX / STOCKS") if _kind == "stock" else _t("BLOCKX / CRYPTO")
+		"asset": title = _t("BLOCKX / %s") % _symbol
+		"news": title = _t("BLOCKX / THE WIRE")
+		"portfolio": title = _t("BLOCKX / YOUR BAG")
+	_page.add_child(_ui.title(title))
 	_body = _ui.list(_page)
 	_body.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 5)
@@ -199,7 +201,7 @@ func _home() -> void:
 		var change := _day_profit()
 		daily.text = _t("TODAY %s") % _signed_money(change)
 		daily.add_theme_color_override("font_color", _ink(change))
-		cash.text = _t("CASH %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()])
+		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()])
 	var first := _row(_body)
 	first.add_child(_button("STOCKS", func(): _go("market", "stock")))
 	first.add_child(_button("CRYPTO", func(): _go("market", "crypto")))
@@ -209,14 +211,18 @@ func _home() -> void:
 	_rule()
 	_line("ON THE MOVE", 13, DIM)
 	# Three reusable slots: the leaders can change without rebuilding rows.
+	var movers := {"list": []}
+	_updates.append(func():
+		var live: Array = _ctx.market.assets().filter(func(a): return not bool(a.get("dead", false)))
+		live.sort_custom(func(a, b): return absf(float(a.get("change_pct", 0))) > absf(float(b.get("change_pct", 0))))
+		movers.list = live)
 	for index: int in range(3):
 		var slot := {"symbol": ""}
 		var button := _button("", func():
 			if not String(slot.symbol).is_empty(): _go("asset", slot.symbol))
 		_body.add_child(button)
 		_updates.append(func():
-			var assets: Array = _ctx.market.assets().duplicate()
-			assets.sort_custom(func(a, b): return absf(float(a.get("change_pct", 0))) > absf(float(b.get("change_pct", 0))))
+			var assets: Array = movers.list
 			button.visible = index < assets.size()
 			if index < assets.size():
 				var asset: Dictionary = assets[index]
@@ -297,6 +303,7 @@ func _asset() -> void:
 	if asset.is_empty():
 		_line("This ticker left the block.")
 		return
+	var live_asset := asset
 	_line(String(asset.get("name", _symbol)), 20)
 	var price := _line("", 28)
 	var change := _line("", 14)
@@ -337,6 +344,12 @@ func _asset() -> void:
 	news.add_theme_constant_override("separation", 7)
 	_body.add_child(news)
 	_updates.append(func():
+		# A relaunch renames the coin in place; follow it to its new ticker.
+		var renamed := String(live_asset.get("symbol", _symbol))
+		if renamed != _symbol:
+			_symbol = renamed
+			_render.call_deferred()
+			return
 		var current: Dictionary = _ctx.market.asset(_symbol)
 		if current.is_empty(): return
 		price.text = _money(float(current.price))
@@ -344,15 +357,15 @@ func _asset() -> void:
 		change.text = "%s  %s" % [_percent(pct), _badge(current)]
 		change.add_theme_color_override("font_color", GOLD if not _badge(current).is_empty() else _ink(pct))
 		chart.set_prices(_ctx.market.day_history(_symbol) if _days else _ctx.market.history(_symbol))
-		today.disabled = not _days
-		days.disabled = _days
+		today.text = _t("TODAY") if _days else "> %s <" % _t("TODAY")
+		days.text = "> %s <" % _t("60 DAYS") if _days else _t("60 DAYS")
 		var holding := _holding(_symbol)
 		var count := float(holding.get("shares", 0))
 		position.text = _t("YOU: %s SHARES / %s") % [_shares(count), _money(count * float(current.price))]
 		for i: int in range(trade_buttons.size()):
 			var disabled: bool = not _ctx.market.can_trade(_symbol) or not _ctx.can_play()
 			if i < 4:
-				var required: int = [100, 1000, 10000, 1][i]
+				var required: int = [100, 1000, 10000, 2][i]
 				disabled = disabled or _ctx.cash_available() < required
 			else:
 				disabled = disabled or count <= 0
@@ -361,6 +374,16 @@ func _asset() -> void:
 
 
 func _buy(amount: int) -> void:
+	if amount < 0:
+		var now := Time.get_ticks_msec() / 1000.0
+		if now > _max_armed_until:
+			# MAX spends cash AND bank: make it a deliberate second tap.
+			_max_armed_until = now + MAX_CONFIRM_SECONDS
+			if is_instance_valid(_feedback):
+				_feedback.text = _t("Tap MAX again to spend %s (cash + bank).") % _money(_ctx.cash_available(), false)
+				_feedback.visible = true
+			return
+		_max_armed_until = 0.0
 	var dollars := int(_ctx.cash_available()) if amount < 0 else amount
 	_result(_ctx.buy(_symbol, dollars), true)
 
@@ -478,11 +501,8 @@ func _holding(symbol: String) -> Dictionary:
 
 
 func _day_profit() -> float:
-	var total := 0.0
-	for item: Dictionary in _ctx.portfolio.holdings():
-		var asset: Dictionary = _ctx.market.asset(String(item.symbol))
-		total += float(item.shares) * (float(asset.get("price", 0)) - float(asset.get("open", asset.get("price", 0))))
-	return total
+	# Main tracks today's buys and sells, so fresh buys don't count as gains.
+	return float(_ctx.day_pnl())
 
 
 func _host_note() -> void:
@@ -502,14 +522,20 @@ func _ink(value: float) -> Color:
 
 
 func _percent(value: float) -> String:
+	if not is_finite(value): return "--"
+	value = snappedf(value, 0.1)
+	if is_zero_approx(value): value = 0.0
 	return ("+" if value >= 0 else "") + ("%.1f%%" % value)
 
 
 func _signed_money(value: float) -> String:
+	if not is_finite(value): return "--"
+	value = snappedf(value, 0.01)
 	return ("+" if value >= 0 else "-") + _money(absf(value))
 
 
 func _money(value: float, cents: bool = true) -> String:
+	if not is_finite(value): return "--"
 	var magnitude := absf(value)
 	var digits := 2 if cents else 0
 	if magnitude > 0 and magnitude < 0.01: digits = 6

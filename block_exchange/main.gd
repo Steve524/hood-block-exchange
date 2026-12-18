@@ -27,6 +27,9 @@ var _last_day := 0
 var _last_toast := -100000.0
 var _reported: Dictionary = {}
 var _saving_ok := true
+# Today's P/L = value now - value at day start - money put in today + money taken out today.
+var _day_start_value := 0.0
+var _day_flows := 0.0
 
 
 func _mod_init(api, mod) -> void:
@@ -99,6 +102,7 @@ func buy(symbol: String, dollars: int) -> Dictionary:
 	if not _wallet.take(int(ceil(float(dollars)))):
 		return _trade_error("Not enough cash and bank funds.")
 	portfolio.from_save(trial.to_save())
+	_day_flows += float(dollars)
 	ticked.emit()
 	return result
 
@@ -119,6 +123,7 @@ func sell(symbol: String, shares: float) -> Dictionary:
 	var payout := int(floor(float(result["proceeds"])))
 	_wallet.give(payout, maxi(0, int(floor(float(result["profit"])))))
 	portfolio.from_save(trial.to_save())
+	_day_flows -= float(payout)
 	result["proceeds"] = payout
 	ticked.emit()
 	return result
@@ -126,6 +131,17 @@ func sell(symbol: String, shares: float) -> Dictionary:
 
 func news_feed() -> Array[Dictionary]:
 	return _feed.duplicate(true)
+
+
+func day_pnl() -> float:
+	if not is_instance_valid(market):
+		return 0.0
+	return portfolio.value(market) - _day_start_value - _day_flows
+
+
+func _mark_day_start() -> void:
+	_day_start_value = portfolio.value(market) if is_instance_valid(market) else 0.0
+	_day_flows = 0.0
 
 
 func day() -> int:
@@ -174,6 +190,7 @@ func _on_world_ready(world: Node) -> void:
 	# Apply any dead state before the app can trade a loaded position.
 	_sync_roster()
 	_sweep_dead()
+	_mark_day_start()
 	if _timer != null and is_instance_valid(market):
 		_timer.start()
 	ticked.emit()
@@ -192,6 +209,7 @@ func _on_wiped() -> void:
 	_reset_market()
 	_last_day = day()
 	_call(market, "new_day", [_last_day])
+	_mark_day_start()
 	ticked.emit()
 
 
@@ -226,6 +244,7 @@ func _on_day_changed(next_day: int) -> void:
 	_last_day = next_day
 	_call(market, "new_day", [next_day])
 	_sweep_dead()
+	_mark_day_start()
 	var dividend := portfolio.pay_dividends(market)
 	if dividend > 0:
 		_wallet.give(dividend)
