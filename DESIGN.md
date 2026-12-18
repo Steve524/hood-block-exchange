@@ -132,7 +132,7 @@ Top level: `{"arcs": [ ... ]}`.
 ```
 
 - `targets` picks the asset when the arc starts. One of:
-  - `{"symbols": ["WNGZ"]}`: a specific company's storyline.
+  - `{"symbols": ["WNGZ"]}`: a specific company's storyline. Only for stocks and non-meme coins: a rugged meme coin relaunches under a new symbol, so target meme coins by `sectors`/`tags` instead.
   - `{"classes": [...]}` and/or `{"kinds": [...]}` and/or `{"sectors": [...]}` / `{"tags": [...]}`: a **template** that can hit any matching asset. Templates are how one script gets many variants.
   - `{"scope": "market", "kinds": ["crypto"]}` (market events only): hits every matching asset at once.
 - Placeholders in `headline` and `body`: `{SYMBOL}`, `{NAME}`, `{CEO}` (falls back to founder), `{SECTOR}`. Market-scope arcs use none.
@@ -176,6 +176,7 @@ func from_save(data: Dictionary) -> void
 ### `core/portfolio.gd`
 
 ```gdscript
+func setup(assets: Array) -> void          # content.assets; tells stocks from crypto for fees
 func buy(symbol: String, dollars: int, price: float) -> Dictionary    # -> {"ok", "shares", "fee", "error"}
 func sell(symbol: String, shares: float, price: float) -> Dictionary  # -> {"ok", "proceeds", "fee", "profit", "error"}
 func holdings() -> Array[Dictionary]       # {symbol, shares, cost_basis, avg_price}
@@ -196,7 +197,7 @@ The only code that moves game money. Uses `GameState` (`cash_count`, `try_spend`
 ```gdscript
 func available() -> int
 func take(amount: int) -> bool
-func give(amount: int) -> void      # trading profits count as earned money
+func give(amount: int, earned_amount: int = -1) -> void   # -1 = all earned (dividends); sales pass floor(max(profit, 0))
 ```
 
 ### `ui/app.gd`

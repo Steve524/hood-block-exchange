@@ -46,7 +46,7 @@
             "Original {SYMBOL} stash hits the market"
           ],
           "body": [
-            "The kid who built the wallet just raised Sal\u2019s rent.",
+            "The kid who built the wallet just raised Sal’s rent.",
             "A handwritten sign in the window says NO MORE LANDLORD DISCOUNT."
           ],
           "effect": {
@@ -155,7 +155,7 @@
           ],
           "body": [
             "Deposits still work from either armrest.",
-            "There\u2019s a line down the steps and around the building."
+            "There’s a line down the steps and around the building."
           ],
           "effect": {
             "jump": -0.19,
@@ -196,7 +196,7 @@
             "{SYMBOL} vault holds one furniture gift card"
           ],
           "body": [
-            "The balance won\u2019t cover a matching footrest.",
+            "The balance won’t cover a matching footrest.",
             "Len offered everyone a seat while he figures this out."
           ],
           "effect": {
@@ -393,8 +393,11 @@
       "id": "coin_lou",
       "weight": 1,
       "targets": {
-        "symbols": [
-          "CRMBZ"
+        "classes": [
+          "meme_coin"
+        ],
+        "sectors": [
+          "birds"
         ]
       },
       "cooldown_days": 6,
@@ -461,8 +464,11 @@
       "id": "coin_bus",
       "weight": 1,
       "targets": {
-        "symbols": [
-          "NXBUS"
+        "classes": [
+          "meme_coin"
+        ],
+        "sectors": [
+          "transit"
         ]
       },
       "cooldown_days": 6,
@@ -572,7 +578,7 @@
           ],
           "body": [
             "Dottie just ordered dessert to stay.",
-            "The diner added a two-hour pie to the menu."
+            "The bodega cat now charges by the minute to sit on the bread."
           ],
           "effect": {
             "jump": 0.23
@@ -812,8 +818,9 @@
       "id": "coin_listed",
       "weight": 1,
       "targets": {
-        "kinds": [
-          "crypto"
+        "classes": [
+          "alt_coin",
+          "meme_coin"
         ]
       },
       "cooldown_days": 6,
@@ -822,7 +829,7 @@
       "steps": {
         "bell": {
           "headline": [
-            "Big exchange Vault Mall lists {SYMBOL}",
+            "Vault Mall puts {SYMBOL} on the big board by the pretzel stand",
             "{NAME} makes the front page at Vault Mall"
           ],
           "body": [
@@ -1075,7 +1082,7 @@
           ],
           "body": [
             "The first investor bought a truck before the announcement ended.",
-            "The founders\u2019 parking lot is suddenly full of for-sale signs."
+            "The founders’ parking lot is suddenly full of for-sale signs."
           ],
           "effect": {
             "jump": -0.26
@@ -1098,7 +1105,7 @@
         "tips": {
           "headline": [
             "Barbers put {SYMBOL} on the tip screen",
-            "{NAME} catches on at the chair"
+            "{NAME} becomes the official currency of the barbershop"
           ],
           "body": [
             "The default tip is now a very bold 35%.",
@@ -1124,7 +1131,7 @@
       "steps": {
         "lag": {
           "headline": [
-            "{SYMBOL} payments stuck on pending",
+            "{SYMBOL} stuck on pending longer than your cousin's \"I got you\"",
             "{NAME} slows to one transfer per lunch break"
           ],
           "body": [
@@ -1153,15 +1160,15 @@
       "steps": {
         "sell": {
           "headline": [
-            "One fat thumb knocks 94% off {SYMBOL}",
-            "{NAME} loses 94% in one accidental sale"
+            "One fat thumb knocks 80% off {SYMBOL}",
+            "{NAME} loses 80% in one accidental sale"
           ],
           "body": [
             "The seller meant to clear a notification.",
             "That phone is getting a much thicker case."
           ],
           "effect": {
-            "jump": -0.94
+            "jump": -0.8
           },
           "next": [
             {
@@ -1185,11 +1192,11 @@
             "{SYMBOL} claws back some ground"
           ],
           "body": [
-            "Yesterday\u2019s big buyers still need binoculars to see break-even.",
+            "Yesterday’s big buyers still need binoculars to see break-even.",
             "Everybody loves a clearance rack."
           ],
           "effect": {
-            "jump": 5
+            "jump": 3.5
           }
         },
         "floor": {
@@ -1202,7 +1209,7 @@
             "The last bid came from a pocket dial."
           ],
           "effect": {
-            "jump": -0.46
+            "jump": -0.4
           }
         }
       }

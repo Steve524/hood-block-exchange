@@ -91,8 +91,8 @@
             "Coins rally as the block starts buying before breakfast"
           ],
           "body": [
-            "The diner switched its specials board to live prices.",
-            "The morning crowd is ordering extra bacon."
+            "The corner store switched its lotto screen to live prices.",
+            "The barbershop is taking appointments in coin."
           ],
           "effect": {
             "jump": 0.15,
@@ -122,7 +122,7 @@
             "Coin rally spreads to the night shift"
           ],
           "body": [
-            "The diner is out of bacon.",
+            "The corner store is out of scratch-offs and hot chips.",
             "The last bus home is full of people comparing wallets."
           ],
           "effect": {
@@ -304,7 +304,7 @@
       "steps": {
         "due": {
           "headline": [
-            "Tax deadline sends traders digging for cash",
+            "Tax deadline has the whole block digging in the couch cushions",
             "Both markets dip as the tax line hits the sidewalk"
           ],
           "body": [
@@ -332,7 +332,7 @@
       "steps": {
         "peak": {
           "headline": [
-            "Everybody\u2019s grandma bought crypto and the clip went viral",
+            "Everybody’s grandma bought crypto and the clip went viral",
             "Grandmas ring the crypto peak with a group selfie"
           ],
           "body": [
@@ -347,8 +347,12 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 1,
+                  "chance": 0.7,
                   "step": "out"
+                },
+                {
+                  "chance": 0.3,
+                  "step": "hold"
                 }
               ]
             }
@@ -365,6 +369,18 @@
           ],
           "effect": {
             "jump": -0.19
+          }
+        },
+        "hold": {
+          "headline": [
+            "Grandmas refuse to sell, crypto keeps climbing",
+            "Grandma says she's holding till the grandkids graduate"
+          ],
+          "body": [
+            "She turned off price alerts and went to bingo."
+          ],
+          "effect": {
+            "jump": 0.08
           }
         }
       }
