@@ -159,6 +159,7 @@ signal news(item: Dictionary)          # {"day": int, "headline": String, "body"
 signal asset_changed(symbol: String)    # rug, relaunch, halt start/end
 
 func setup(content: Dictionary, seed: int = 0) -> void
+func set_speed(vol_mult: float, event_mult: float) -> void # runtime only; never changes a checkpoint
 func tick(ticks_per_day: int) -> void       # advance one tick: events, prices, history
 func new_day(day: int) -> void              # day rollover bookkeeping (event timers, rugs, relaunches)
 func assets() -> Array[Dictionary]          # live view: {symbol, name, kind, class, price, open, change_pct, halted, dead, ...}
@@ -225,6 +226,7 @@ func day_pnl() -> float                         # portfolio P/L since the day st
 func news_feed() -> Array[Dictionary]           # newest first, max 50
 func day() -> int
 func can_play() -> bool                         # client becomes ready after the host snapshot arrives
+func setting(key: String) -> Variant             # local machine preference; see Settings card
 signal trade_result(result: Dictionary)         # async client trade completion; includes request_id and op
 ```
 

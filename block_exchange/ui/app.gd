@@ -21,6 +21,7 @@ var _body: VBoxContainer
 var _feedback: Label
 var _connected := false
 var _can_play := false
+var _degen_mode := true
 var _pending_trades: Dictionary = {}
 var _news_rows: Dictionary = {}
 var _holding_rows: Dictionary = {}
@@ -123,6 +124,7 @@ func _render() -> void:
 		return
 	_pending_trades.clear()
 	_can_play = bool(_ctx.can_play())
+	_degen_mode = bool(_ctx.setting("degen_mode"))
 	_updates.clear()
 	_news_rows.clear()
 	_holding_rows.clear()
@@ -156,7 +158,7 @@ func _refresh() -> void:
 	if not is_instance_valid(_page):
 		_disconnect()
 		return
-	if _can_play != bool(_ctx.can_play()):
+	if _can_play != bool(_ctx.can_play()) or _degen_mode != bool(_ctx.setting("degen_mode")):
 		_render()
 		return
 	for update: Callable in _updates:
@@ -364,7 +366,8 @@ func _asset() -> void:
 	_feedback = _line("", 13, GOLD)
 	_feedback.visible = false
 	_line(_t("FEES: %s, MIN $1") % ("1.5%" if asset.get("kind") == "crypto" else "0.5%"), 12, DIM)
-	_degen.build_asset(self)
+	if _degen_mode:
+		_degen.build_asset(self)
 	_line(String(asset.get("tagline", "")), 15)
 	_line(String(asset.get("bio", "")), 14, DIM)
 	_rule()

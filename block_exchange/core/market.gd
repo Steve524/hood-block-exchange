@@ -28,6 +28,13 @@ var _assets: Array[Dictionary] = []
 var _by_symbol: Dictionary = {}
 var _arcs: Array = []
 var _time := 0.0
+var _vol_mult := 1.0
+
+
+## Runtime preferences only: never change content, RNG or checkpoint state.
+func set_speed(vol_mult: float, event_mult: float) -> void:
+	_vol_mult = maxf(0.0, vol_mult) if is_finite(vol_mult) else 1.0
+	_events.set_speed(event_mult)
 
 
 func setup(content: Dictionary, seed: int = 0) -> void:
@@ -81,7 +88,7 @@ func tick(ticks_per_day: int) -> void:
 
 func _move(data: Dictionary, dt: float) -> void:
 	var drift := float(data.drift)
-	var vol := float(data.volatility)
+	var vol := float(data.volatility) * _vol_mult
 	for effect in data._effects:
 		drift += float(effect.get("drift", 0.0))
 		vol *= float(effect.get("vol_mult", 1.0))

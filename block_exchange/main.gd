@@ -11,6 +11,10 @@ const Store := preload("core/store.gd")
 const ExchangeNet := preload("net.gd")
 const TICK_SECONDS := 4.0
 const TOAST_SECONDS := 30.0
+const SETTINGS_PATH := "user://block_exchange/settings.cfg"
+const SETTINGS_DEFAULTS := {"news_toasts": true, "tip_toasts": true, "trophy_toasts": true,
+	"degen_mode": true, "market_speed": "normal"}
+const MARKET_SPEEDS := {"chill": 0.6, "normal": 1.0, "wild": 1.5}
 
 var hood
 var market
@@ -39,6 +43,8 @@ var _client_pnl := 0.0
 var _host_account := ""
 var _active_account := ""
 var _accounts: Dictionary = {}
+var _settings: Dictionary = SETTINGS_DEFAULTS.duplicate()
+var _toast_setting := ""
 # Today's P/L = value now - value at day start - money put in today + money taken out today.
 var _day_start_value := 0.0
 var _day_flows := 0.0
@@ -46,6 +52,7 @@ var _day_flows := 0.0
 
 func _mod_init(api, mod) -> void:
 	hood = api
+	_load_settings()
 	_mod_id = String(mod.get("id", "block_exchange"))
 	_base_dir = String(mod.get("dir", "res://mods/block_exchange"))
 	_state = hood.get_autoload("GameState")
@@ -89,6 +96,82 @@ func _mod_init(api, mod) -> void:
 	_connect(net, "session_ended", _on_session_ended)
 	hood.world.on_ready(_on_world_ready)
 	hood.log_info("Block Exchange ready; solo uses cash then bank, co-op uses each player's pockets.", _mod_id)
+
+
+func setting(key: String) -> Variant:
+	return _settings.get(key, SETTINGS_DEFAULTS.get(key))
+
+
+func _load_settings(path: String = SETTINGS_PATH) -> void:
+	_settings = SETTINGS_DEFAULTS.duplicate()
+	var cfg := ConfigFile.new()
+	if cfg.load(path) == OK:
+		for key: String in SETTINGS_DEFAULTS:
+			var value: Variant = cfg.get_value("settings", key, SETTINGS_DEFAULTS[key])
+			if _valid_setting(key, value): _settings[key] = value
+	_apply_market_speed()
+
+
+func _valid_setting(key: String, value: Variant) -> bool:
+	if key == "market_speed": return value is String and MARKET_SPEEDS.has(value)
+	return SETTINGS_DEFAULTS.has(key) and value is bool
+
+
+func _set_setting(key: String, value: Variant, path: String = SETTINGS_PATH) -> void:
+	if not _valid_setting(key, value): return
+	_settings[key] = value
+	var cfg := ConfigFile.new()
+	for saved_key: String in SETTINGS_DEFAULTS:
+		cfg.set_value("settings", saved_key, setting(saved_key))
+	var err := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if err == OK: err = cfg.save(path)
+	if err != OK: _error("Could not save Block Exchange settings: " + error_string(err))
+	_apply_market_speed()
+	_emit_ticked()
+
+
+func _apply_market_speed() -> void:
+	# A client only renders the host's quotes. Its local speed never simulates.
+	if _is_client() or not is_instance_valid(market): return
+	var mult := float(MARKET_SPEEDS.get(setting("market_speed"), 1.0))
+	market.set_speed(mult, mult)
+
+
+func _mod_settings(box: VBoxContainer, api) -> void:
+	box.add_child(api.ui.text(hood.t("Changes apply now. Settings stay on this machine."), true))
+	_setting_toggle(box, api, "news_toasts", hood.t("NEWS TOASTS"), hood.t("Headlines about assets you hold."))
+	_setting_toggle(box, api, "tip_toasts", hood.t("STREET TIP TOASTS"), hood.t("A heads-up when a new tip arrives."))
+	_setting_toggle(box, api, "trophy_toasts", hood.t("TROPHY TOASTS"), hood.t("Celebrate new trophies. Progress always counts."))
+	_setting_toggle(box, api, "degen_mode", hood.t("DEGEN MODE"), hood.t("Show leverage controls. Close existing positions in Portfolio."))
+	box.add_child(api.ui.rule())
+	var speed: Button = api.ui.button("", func(): pass)
+	var refresh := func():
+		var label := String(hood.t("NORMAL"))
+		match String(setting("market_speed")):
+			"chill": label = String(hood.t("CHILL"))
+			"wild": label = String(hood.t("WILD"))
+		speed.text = String(hood.t("MARKET SPEED: %s")) % label
+	speed.pressed.connect(func():
+		var options := ["chill", "normal", "wild"]
+		_set_setting("market_speed", options[(options.find(setting("market_speed")) + 1) % options.size()])
+		refresh.call())
+	refresh.call()
+	box.add_child(speed)
+	box.add_child(api.ui.text(hood.t("Chill 0.6x / Normal 1x / Wild 1.5x swings and storylines. Host rules in co-op."), true))
+
+
+func _setting_toggle(box: VBoxContainer, api, key: String, label: String, help: String) -> void:
+	var row := HBoxContainer.new()
+	var caption: Label = api.ui.text(label)
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	var button: Button = api.ui.button(hood.t("ON") if bool(setting(key)) else hood.t("OFF"), func(): pass)
+	button.pressed.connect(func():
+		_set_setting(key, not bool(setting(key)))
+		button.text = hood.t("ON") if bool(setting(key)) else hood.t("OFF"))
+	row.add_child(button)
+	box.add_child(row)
+	box.add_child(api.ui.text(help, true))
 
 
 func cash_available() -> int:
@@ -311,6 +394,7 @@ func _on_world_ready(world: Node) -> void:
 			_reset_market()
 	if not restored:
 		_call(market, "new_day", [day()])
+	_apply_market_speed()
 	# Apply any dead state before the app can trade a loaded position.
 	_sync_roster()
 	_sweep_dead()
@@ -430,6 +514,7 @@ func _reset_market() -> void:
 	_connect(market, "news", _on_news)
 	_connect(market, "asset_changed", _on_asset_changed)
 	_call(market, "setup", [_content, int(Time.get_unix_time_from_system()) ^ Time.get_ticks_usec()])
+	_apply_market_speed()
 
 
 func _on_news(item: Variant) -> void:
@@ -453,16 +538,23 @@ func _on_news(item: Variant) -> void:
 
 
 func _notify_news(copy: Dictionary) -> void:
+	if not can_play(): return
+	if copy.get("tone") == "tip":
+		if copy.get("tip_status", "pending") == "pending":
+			_setting_toast(String(copy["headline"]), "tip_toasts")
+		return
+	# Remote preferences are evaluated on the receiving machine.
+	if _active_account == _host_account and not bool(setting("news_toasts")): return
 	var now := float(Time.get_ticks_msec()) / 1000.0
-	if not can_play() or now - _last_toast < TOAST_SECONDS:
+	if now - _last_toast < TOAST_SECONDS:
 		return
 	var symbols: Variant = copy.get("symbols", [])
 	if not symbols is Array:
 		return
-	for row: Dictionary in portfolio.holdings():
+	for row: Dictionary in portfolio.holdings() + portfolio.lev_positions():
 		if symbols.has(row["symbol"]):
 			_last_toast = now
-			_owner_toast(String(copy["headline"]), 2 if copy.get("tone") == "bad" else 0)
+			_setting_toast(String(copy["headline"]), "news_toasts", 2 if copy.get("tone") == "bad" else 0)
 			break
 
 
@@ -575,7 +667,7 @@ func _achievement_event(kind: String, data: Dictionary) -> void:
 			# Translate the pieces, not the filled string, so lang files can match them.
 			var template := String(hood.t("TROPHY: %s"))
 			if not template.contains("%s"): template = "TROPHY: %s"  # a lang file dropped the slot
-			_owner_toast(template % String(hood.t(str(row.title))), 0)
+			_setting_toast(template % String(hood.t(str(row.title))), "trophy_toasts")
 
 
 func _is_client() -> bool:
@@ -695,12 +787,22 @@ func _flush_pending() -> void:
 		row.earned = 0
 
 
+func _setting_toast(message: String, key: String, kind: int = 0) -> void:
+	if _active_account == _host_account or _active_account == "":
+		if not bool(setting(key)): return
+	var previous := _toast_setting
+	_toast_setting = key
+	_owner_toast(message, kind)
+	_toast_setting = previous
+
+
 func _owner_toast(message: String, kind: int = 0) -> void:
 	if _active_account == _host_account or _active_account == "":
 		hood.ui.toast(hood.t(message), kind, 5.0)
 		return
 	var peer := _peer_for(_active_account)
-	if peer > 0: _exchange_net.send(peer, {"type": "toast", "message": message, "kind": kind})
+	if peer > 0:
+		_exchange_net.send(peer, {"type": "toast", "message": message, "kind": kind, "setting": _toast_setting})
 
 
 func _emit_ticked() -> void:
@@ -763,6 +865,9 @@ func _net_apply(packet: Dictionary) -> void:
 		_feed.push_front(item)
 		if _feed.size() > 50: _feed.resize(50)
 		news_posted.emit(item)
-	if kind == "toast": hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
+	if kind == "toast":
+		var preference := str(packet.get("setting", ""))
+		if preference.is_empty() or bool(setting(preference)):
+			hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
 	if kind == "result" and packet.get("result") is Dictionary: trade_result.emit(packet.result)
 	_emit_ticked()

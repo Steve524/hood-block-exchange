@@ -253,3 +253,61 @@ func test_mooning_flag(t) -> void:
 	t.check(not m.mooning(meme), "not mooning at start")
 	m.apply_effect(meme, {"drift": 1.0, "days": 0.25, "_moon": true})
 	t.check(m.mooning(meme), "mooning while a moon effect is active")
+
+
+func test_speed_scales_noise_without_changing_drift_or_save(t) -> void:
+	var normal = _market()
+	var wild = _market()
+	var checkpoint: Dictionary = normal.to_save()
+	wild.set_speed(1.5, 1.5)
+	t.check(wild.to_save() == checkpoint, "switching speed does not touch prices, content, events or RNG")
+	normal.tick(120)
+	wild.tick(120)
+	var vol := float(normal.asset("WNGZ").volatility)
+	var drift := float(normal.asset("WNGZ").drift)
+	var noise := log(normal.price("WNGZ") / 100.0) - (drift - 0.5 * vol * vol) / 120.0
+	var expected := 100.0 * exp((drift - 0.5 * pow(vol * 1.5, 2)) / 120.0 + noise * 1.5)
+	t.near(wild.price("WNGZ"), expected, 0.000001, "wild multiplies per-tick volatility exactly")
+	var restored = _market()
+	restored.set_speed(0.6, 0.6)
+	restored.from_save(wild.to_save())
+	t.near(restored._vol_mult, 0.6, 0.000001, "loading a wild market keeps local runtime preference")
+	t.check(restored.to_save() == wild.to_save(), "speed never enters the checkpoint")
+	wild.set_speed(0.6, 0.6)
+	for i in 240:
+		wild.tick(120)
+		restored.tick(120)
+	t.check(wild.to_save() == restored.to_save(), "saved market has identical future after speed is reapplied")
+
+
+func test_storyline_speed_changes_starts_not_followup_timing(t) -> void:
+	var data := {"assets": [{"symbol": "TEST", "name": "Test", "kind": "stock", "class": "growth", "price": 100.0}],
+		"arcs": [{"id": "story", "targets": {"symbols": ["TEST"]}, "start": "first", "steps": {
+			"first": {"headline": "First", "next": [{"after_days": 0.5, "options": [{"chance": 1.0, "step": "last"}]}]},
+			"last": {"headline": "Last"}}}]}
+	var slow = Market.new()
+	slow.setup(data, 123)
+	slow.set_speed(1.0, 0.0)
+	var posted: Array = []
+	slow.news.connect(func(item): posted.append(item))
+	for i in 240: slow.tick(120)
+	t.check(posted.is_empty(), "zero storyline multiplier prevents new starts")
+	slow._events._try_start("stock")
+	slow.set_speed(1.0, 1000000.0)
+	for i in 59: slow.tick(120)
+	t.check(posted.size() == 1, "new speed cannot accelerate an existing story")
+	slow.tick(120)
+	t.check(posted.size() == 2 and posted[1].headline == "Last", "follow-up still arrives half a market day later")
+	var counts := []
+	for speed in [0.6, 1.5]:
+		var market = Market.new()
+		var instant: Dictionary = data.duplicate(true)
+		instant.arcs[0].steps.first.erase("next")
+		instant.arcs[0].cooldown_days = 0
+		market.setup(instant, 71)
+		market.set_speed(1.0, speed)
+		var starts: Array = []
+		market.news.connect(func(item): starts.append(item))
+		for i in 12000: market.tick(120)
+		counts.append(starts.size())
+	t.check(counts[1] > counts[0] * 1.5, "wild starts more storylines than chill over a seeded long run")
