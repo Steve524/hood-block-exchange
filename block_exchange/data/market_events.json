@@ -33,11 +33,11 @@
               "after_days": 2,
               "options": [
                 {
-                  "chance": 0.65,
+                  "chance": 0.5,
                   "step": "thaw"
                 },
                 {
-                  "chance": 0.35,
+                  "chance": 0.5,
                   "step": "frost"
                 }
               ]
@@ -173,6 +173,13 @@
             "days": 2
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Loan guy told me to lock my rate NOW. Stocks and coins gon feel it."
+        ],
+        "lead_days": 0.35,
+        "accuracy": 0.8
       }
     },
     {
@@ -204,6 +211,13 @@
             "days": 1
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Mail lady said everybody eating today. Watch the whole board go green."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.78
       }
     },
     {
@@ -238,8 +252,12 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 1,
+                  "chance": 0.5,
                   "step": "power"
+                },
+                {
+                  "step": "grill",
+                  "chance": 0.5
                 }
               ]
             }
@@ -256,6 +274,13 @@
           ],
           "effect": {
             "jump": 0.074
+          }
+        },
+        "grill": {
+          "headline": "Second grill trips backup breaker at crypto server farm",
+          "body": "The electrician asked for a plate before he even got out of the van.",
+          "effect": {
+            "jump": -0.074
           }
         }
       }
@@ -347,11 +372,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.7,
+                  "chance": 0.3,
                   "step": "out"
                 },
                 {
-                  "chance": 0.3,
+                  "chance": 0.7,
                   "step": "hold"
                 }
               ]
@@ -482,6 +507,13 @@
             "jump": -0.043
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Still waiting on my order. I'd lay off local stocks for a minute."
+        ],
+        "lead_days": 0.15,
+        "accuracy": 0.75
       }
     },
     {
@@ -537,6 +569,110 @@
           ],
           "effect": {
             "jump": 0.065
+          }
+        }
+      }
+    },
+    {
+      "id": "market_roundup",
+      "weight": 0.7,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock",
+          "crypto"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Corner stores start rounding up spare change into stocks and coins",
+          "body": "Every loose penny on the block just got a job.",
+          "effect": {
+            "jump": 0.06
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "Gas stations join the roundup, whole market climbs",
+          "body": "One driver stopped at four pumps to spread it around.",
+          "effect": {
+            "jump": 0.07
+          }
+        },
+        "slide": {
+          "headline": "Shoppers spot a dollar fee on every roundup, cash out across the board",
+          "body": "Miss Pat brought a shoebox full of receipts and a folding stool.",
+          "effect": {
+            "jump": -0.07
+          }
+        }
+      }
+    },
+    {
+      "id": "market_boot",
+      "weight": 0.7,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock",
+          "crypto"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Tow crews hit the block at dawn, traders sell stocks and coins for boot fees",
+          "body": "Half the block woke up to matching yellow rims.",
+          "effect": {
+            "jump": -0.065
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "City refunds boot fees, cash pours back into the market",
+          "body": "The crew was on East 8th. The paperwork said West.",
+          "effect": {
+            "jump": 0.08
+          }
+        },
+        "slide": {
+          "headline": "Impound lot goes cash only, selloff spreads across the board",
+          "body": "The ATM by the gate just ran out of twenties.",
+          "effect": {
+            "jump": -0.08
           }
         }
       }

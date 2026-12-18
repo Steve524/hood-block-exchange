@@ -66,6 +66,13 @@
             "jump": 0.21
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Sal just asked how much cash I keep on hand. Go easy on {SYMBOL}."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.82
       }
     },
     {
@@ -97,11 +104,11 @@
               "after_days": 0.75,
               "options": [
                 {
-                  "chance": 0.55,
+                  "chance": 0.35,
                   "step": "pay"
                 },
                 {
-                  "chance": 0.45,
+                  "chance": 0.65,
                   "step": "error"
                 }
               ]
@@ -134,6 +141,13 @@
             "jump": -0.09
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Lady at the register took one look at {SYMBOL} and put my eggs back."
+        ],
+        "lead_days": 0.2,
+        "accuracy": 0.79
       }
     },
     {
@@ -166,11 +180,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.65,
+                  "chance": 0.47,
                   "step": "open"
                 },
                 {
-                  "chance": 0.35,
+                  "chance": 0.53,
                   "step": "short"
                 }
               ]
@@ -203,6 +217,13 @@
             "jump": -0.34
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Get your cash outta {SYMBOL} while the sun's still up."
+        ],
+        "lead_days": 0.15,
+        "accuracy": 0.71
       }
     },
     {
@@ -234,8 +255,12 @@
               "after_days": 0.25,
               "options": [
                 {
-                  "chance": 1,
+                  "chance": 0.4,
                   "step": "sink"
+                },
+                {
+                  "step": "charter",
+                  "chance": 0.6
                 }
               ]
             }
@@ -258,11 +283,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.6,
+                  "chance": 0.28,
                   "step": "claim"
                 },
                 {
-                  "chance": 0.4,
+                  "chance": 0.72,
                   "step": "denied"
                 }
               ]
@@ -294,7 +319,21 @@
           "effect": {
             "jump": -0.19
           }
+        },
+        "charter": {
+          "headline": "{SYMBOL} yacht sells out its first week of harbor tours",
+          "body": "Kev charges extra to stand where he stood in the video.",
+          "effect": {
+            "jump": 0.21
+          }
         }
+      },
+      "tip": {
+        "text": [
+          "Kev got a whole camera crew down here. {SYMBOL} about to pop."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.7
       }
     },
     {
@@ -326,8 +365,12 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 1,
+                  "chance": 0.5,
                   "step": "alive"
+                },
+                {
+                  "step": "tribute",
+                  "chance": 0.5
                 }
               ]
             }
@@ -350,11 +393,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.55,
+                  "chance": 0.25,
                   "step": "hit"
                 },
                 {
-                  "chance": 0.45,
+                  "chance": 0.75,
                   "step": "refund"
                 }
               ]
@@ -385,6 +428,13 @@
           ],
           "effect": {
             "jump": -0.21
+          }
+        },
+        "tribute": {
+          "headline": "DJs pack the park for a {SYMBOL} tribute set",
+          "body": "Every car on the block plays the same bass line. One loses a mirror.",
+          "effect": {
+            "jump": 0.09
           }
         }
       }
@@ -421,11 +471,11 @@
               "after_days": 0.25,
               "options": [
                 {
-                  "chance": 0.4,
+                  "chance": 0.32,
                   "step": "deal"
                 },
                 {
-                  "chance": 0.6,
+                  "chance": 0.68,
                   "step": "fake"
                 }
               ]
@@ -458,6 +508,13 @@
             "jump": -0.64
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Put a lil bread on {SYMBOL}. I got eyes on the roof."
+        ],
+        "lead_days": 0.12,
+        "accuracy": 0.5
       }
     },
     {
@@ -492,11 +549,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.45,
+                  "chance": 0.37,
                   "step": "fare"
                 },
                 {
-                  "chance": 0.55,
+                  "chance": 0.63,
                   "step": "loop"
                 }
               ]
@@ -529,6 +586,13 @@
             "jump": -0.53
           }
         }
+      },
+      "tip": {
+        "text": [
+          "My driver just bought {SYMBOL} at a red light. I'm riding with him."
+        ],
+        "lead_days": 0.18,
+        "accuracy": 0.54
       }
     },
     {
@@ -597,6 +661,13 @@
             "jump": -0.31
           }
         }
+      },
+      "tip": {
+        "text": [
+          "City hall folks buying {SYMBOL} on lunch break. Do what you do."
+        ],
+        "lead_days": 0.3,
+        "accuracy": 0.85
       }
     },
     {
@@ -655,8 +726,12 @@
               "after_days": 0.125,
               "options": [
                 {
-                  "chance": 1,
+                  "chance": 0.5,
                   "step": "slam"
+                },
+                {
+                  "step": "second",
+                  "chance": 0.5
                 }
               ]
             }
@@ -673,6 +748,13 @@
           ],
           "effect": {
             "jump": -0.98
+          }
+        },
+        "second": {
+          "headline": "{SYMBOL} nearly doubles again as the night shift clocks out",
+          "body": "The break room microwave still has 38 seconds on it.",
+          "effect": {
+            "jump": 0.98
           }
         }
       }
@@ -707,11 +789,11 @@
               "after_days": 0.25,
               "options": [
                 {
-                  "chance": 0.75,
+                  "chance": 0.25,
                   "step": "dump"
                 },
                 {
-                  "chance": 0.25,
+                  "chance": 0.75,
                   "step": "hold"
                 }
               ]
@@ -775,11 +857,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.45,
+                  "chance": 0.62,
                   "step": "ad"
                 },
                 {
-                  "chance": 0.55,
+                  "chance": 0.38,
                   "step": "typo"
                 }
               ]
@@ -871,11 +953,11 @@
               "after_days": 0.75,
               "options": [
                 {
-                  "chance": 0.55,
+                  "chance": 0.3,
                   "step": "recover"
                 },
                 {
-                  "chance": 0.45,
+                  "chance": 0.7,
                   "step": "lost"
                 }
               ]
@@ -908,6 +990,13 @@
             "jump": -0.12
           }
         }
+      },
+      "tip": {
+        "text": [
+          "My guy fixes phones. Says stay clear of {SYMBOL} today."
+        ],
+        "lead_days": 0.1,
+        "accuracy": 0.64
       }
     },
     {
@@ -995,11 +1084,11 @@
               "after_days": 0.5,
               "options": [
                 {
-                  "chance": 0.6,
+                  "chance": 0.28,
                   "step": "free"
                 },
                 {
-                  "chance": 0.4,
+                  "chance": 0.72,
                   "step": "bail"
                 }
               ]
@@ -1115,6 +1204,13 @@
             "jump": 0.12
           }
         }
+      },
+      "tip": {
+        "text": [
+          "Three chairs in here and all three talking up {SYMBOL}."
+        ],
+        "lead_days": 0.2,
+        "accuracy": 0.65
       }
     },
     {
@@ -1175,11 +1271,11 @@
               "after_days": 0.25,
               "options": [
                 {
-                  "chance": 0.6,
+                  "chance": 0.1,
                   "step": "bounce"
                 },
                 {
-                  "chance": 0.4,
+                  "chance": 0.9,
                   "step": "floor"
                 }
               ]
@@ -1292,6 +1388,309 @@
           ],
           "effect": {
             "jump": 0.14
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_live_lessons",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Leverage coach Ten Stack gets wiped live on a 10x {SYMBOL} long",
+          "body": "He was halfway through saying \"Now watch how easy this is.\"",
+          "effect": {
+            "jump": -0.16
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.4,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.6,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "Viewers buy the {SYMBOL} dip while Ten Stack looks for the mute button",
+          "body": "His mom topped the leaderboard under her real name.",
+          "effect": {
+            "jump": 0.24
+          }
+        },
+        "slide": {
+          "headline": "Ten Stack tries again, takes another chunk out of {SYMBOL}",
+          "body": "The replay and the live feed look exactly alike.",
+          "effect": {
+            "jump": -0.16
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_number_go_up",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Robed {SYMBOL} buyers chant \"NUMBER GO UP\" outside the check casher",
+          "body": "You get the robe free on your third deposit.",
+          "effect": {
+            "jump": 0.48
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.4,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.6,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "Second chapter of the {SYMBOL} cult opens across the street",
+          "body": "They got a fog machine and a much better parking lot.",
+          "effect": {
+            "jump": 0.9
+          }
+        },
+        "slide": {
+          "headline": "{SYMBOL} cult leader caught rotating a red chart sideways",
+          "body": "Half the congregation heads for the exit. The other half turns sideways.",
+          "effect": {
+            "jump": -0.6
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_crust_short",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "BCRST"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Whale opens a monster short on {SYMBOL} from the booth by the oven",
+          "body": "Sal says the guy bet against the whole pie and still asked for a slice.",
+          "effect": {
+            "jump": -0.09
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.4,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.6,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "{SYMBOL} buyers squeeze whale out of his short",
+          "body": "He closed the trade and asked Sal if they needed drivers.",
+          "effect": {
+            "jump": 0.15
+          }
+        },
+        "slide": {
+          "headline": "Whale doubles down as {SYMBOL} cracks",
+          "body": "Sal just put a RESERVED sign on that booth.",
+          "effect": {
+            "jump": -0.1
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_spin_cycle",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Everybody at the laundromat gets a free {SYMBOL} airdrop",
+          "body": "Even the kid who came in to get change for the bus cashed out.",
+          "effect": {
+            "jump": -0.32
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.4,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.6,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "Dryers take {SYMBOL} now, line spills into the street",
+          "body": "Six loads of denim just cleared the sell orders.",
+          "effect": {
+            "jump": 0.72
+          }
+        },
+        "slide": {
+          "headline": "Laundromat hands out more {SYMBOL} with every rinse",
+          "body": "One man has washed the same sock eleven times.",
+          "effect": {
+            "jump": -0.48
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_deli_short",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ],
+        "sectors": [
+          "cats"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "Deli cat naps on SELL, opens a short on {SYMBOL}",
+          "body": "Clerk says Tax has been bearish since they switched tuna brands.",
+          "effect": {
+            "jump": -0.37
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "{SYMBOL} jumps as Tax rolls over and closes his short",
+          "body": "A slice of turkey did what three managers could not.",
+          "effect": {
+            "jump": 0.55
+          }
+        },
+        "slide": {
+          "headline": "Copycat traders pile into the {SYMBOL} short",
+          "body": "The deli now has a velvet rope around the keyboard.",
+          "effect": {
+            "jump": -0.55
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_aux",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "BSSDR"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "news",
+      "steps": {
+        "news": {
+          "headline": "DJ lets highest {SYMBOL} bidder pick the next song at the skating rink",
+          "body": "Two birthday parties just got into a bidding war.",
+          "effect": {
+            "jump": 0.18
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "rally"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "slide"
+                }
+              ]
+            }
+          ]
+        },
+        "rally": {
+          "headline": "Slow jam brings record {SYMBOL} bids at couples skate",
+          "body": "Somebody paid triple to run it back and work up the nerve.",
+          "effect": {
+            "jump": 0.22
+          }
+        },
+        "slide": {
+          "headline": "Rink refunds {SYMBOL} after one guy buys the next 40 songs",
+          "body": "It was his demo. All forty times.",
+          "effect": {
+            "jump": -0.22
           }
         }
       }
