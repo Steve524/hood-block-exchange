@@ -1,0 +1,31 @@
+extends RefCounted
+## Content packs reject broken entries without losing valid neighbors.
+
+const Content = preload("../block_exchange/core/content.gd")
+
+
+func test_defaults_and_variants(t) -> void:
+	var data := Content.load_dir("res://tests/fixtures/engine_valid")
+	t.check(data.errors.is_empty(), "valid fixture: " + str(data.errors))
+	t.check(data.assets.size() == 3 and data.arcs.size() == 1, "loads assets and arcs")
+	t.near(float(data.assets[0].drift), 0.006, 0.000001, "fills growth drift")
+	t.near(float(data.assets[1].volatility), 0.07, 0.000001, "fills crypto volatility")
+
+
+func test_bad_entries_are_skipped(t) -> void:
+	var data := Content.load_dir("res://tests/fixtures/engine_invalid")
+	t.check(data.assets.size() == 1 and data.arcs.is_empty(), "only valid entries survive")
+	t.check(data.errors.size() == 10, "all invalid entries and malformed file reported: " + str(data.errors))
+	var errors := " ".join(data.errors)
+	t.check("missing step" in errors and "placeholder" in errors and "sum to 1" in errors, "clear reference, placeholder, and chance errors")
+	t.check(not Content.load_dir("res://tests/fixtures/no_such_content").errors.is_empty(), "missing directory is reported")
+
+
+func test_real_content(t) -> void:
+	var folder := DirAccess.open("res://block_exchange/data")
+	if folder == null or folder.get_files().is_empty():
+		print("  NOTE real content not present yet; fixture validation covered")
+		return
+	var data := Content.load_dir("res://block_exchange/data")
+	t.check(data.errors.is_empty(), "real content errors: " + str(data.errors))
+	t.check(not data.assets.is_empty(), "real roster exists")
