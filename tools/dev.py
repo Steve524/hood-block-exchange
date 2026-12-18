@@ -2,7 +2,8 @@
 
   python tools/dev.py deploy        copy block_exchange/ into the game's mods folder
   python tools/dev.py log           show mods_log.txt and the end of godot.log
-  python tools/dev.py unit          run the headless unit tests (needs Godot 4.7: set GODOT=<path to godot exe>)
+  python tools/dev.py unit [name]   run the headless unit tests, or only tests/test_<name>.gd
+                                    (needs Godot 4.7: set GODOT=<path to godot exe>)
   python tools/dev.py test [--shots N] [--every S] [--visible]
         deploy + approve, start a no-save solo world in an off-screen window,
         screenshot it into test_output/, print the logs, close the game
@@ -17,7 +18,7 @@ so parallel runs wait their turn instead of fighting over the game.
 import hashlib, json, os, re, shutil, subprocess, sys, time, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MOD_DIR = ROOT / "block_exchange"
+MOD_DIR = pathlib.Path(os.environ.get("BLOCKX_MOD_DIR") or ROOT / "block_exchange")  # override to test a scratch copy
 OUT = ROOT / "test_output"
 USERDATA = pathlib.Path(os.environ.get("APPDATA", "")) / "Godot" / "app_userdata" / "HOOD"
 GAME_MODS = USERDATA / "mods"
@@ -136,11 +137,11 @@ def approve(dest):
     print(f"approved {i}")
 
 
-def unit():
+def unit(names=()):
     godot = os.environ.get("GODOT") or shutil.which("godot")
     if not godot:
         sys.exit("set GODOT to a Godot 4.7 executable (the _console.exe on Windows)")
-    r = subprocess.run([godot, "--headless", "--path", str(ROOT), "-s", "res://tests/run.gd"])
+    r = subprocess.run([godot, "--headless", "--path", str(ROOT), "-s", "res://tests/run.gd", "--", *names])
     sys.exit(r.returncode)
 
 
@@ -254,6 +255,6 @@ if __name__ == "__main__":
     cmd = a[0] if a else ""
     if cmd == "deploy": deploy(); print("Restart HOOD to pick up changes.")
     elif cmd == "log": log()
-    elif cmd == "unit": unit()
+    elif cmd == "unit": unit(a[1:])
     elif cmd == "test": test(a[1:])
     else: print(__doc__)

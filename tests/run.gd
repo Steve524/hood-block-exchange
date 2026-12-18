@@ -27,8 +27,11 @@ func near(a: float, b: float, eps: float, msg: String) -> void:
 
 func _initialize() -> void:
 	var dir := DirAccess.open("res://tests")
+	var only := OS.get_cmdline_user_args()
 	var files: Array[String] = []
 	for f in dir.get_files():
+		if only.size() > 0 and not only.has(f.trim_prefix("test_").trim_suffix(".gd")):
+			continue
 		if f.begins_with("test_") and f.ends_with(".gd"):
 			files.append(f)
 	files.sort()
