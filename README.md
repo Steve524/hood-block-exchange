@@ -22,7 +22,7 @@ Open **BLOCKX** on your phone in [HOOD](https://store.steampowered.com/app/51653
 
 ## Install
 
-Steam Workshop: not published yet. Install by hand below.
+**Workshop**: [subscribe](https://steamcommunity.com/sharedfiles/filedetails/?id=3858152943), then turn it on in the game's MODS window and approve it once.
 
 **By hand**
 
