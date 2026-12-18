@@ -1,0 +1,11 @@
+{
+  "id": "block_exchange",
+  "name": "Block Exchange",
+  "version": "0.1.0",
+  "author": "steve524",
+  "description": "A stock and crypto market on your phone. Dividend stocks that grow slow, hype stocks that swing on wild news, meme coins that moon or rug. Buy with your cash, watch the headlines, sell before the CEO gets caught.",
+  "entry": "main.gd",
+  "kind": "gameplay",
+  "mod_api": 1,
+  "game_version": "0.14.38"
+}

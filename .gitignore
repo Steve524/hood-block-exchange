@@ -1,0 +1,7 @@
+test_output/
+*.tmp
+.claude/settings.local.json
+reference/
+.godot/
+__pycache__/
+*.import
