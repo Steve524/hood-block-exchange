@@ -1,0 +1,47 @@
+[h1]The laundromat just paid your rent.[/h1]
+Now explain why you put it all into a coin backed by one very busy pigeon.
+
+Open [b]BLOCKX[/b] on your HOOD phone. Buy a piece of the neighborhood, watch the charts and decide whether that street tip is worth your last $100. All the money is in-game. All the companies and coins are fictional.
+
+[h1]What's on the phone[/h1]
+[list]
+[*][b]18 stocks.[/b] Collect daily dividends from Wingz N Thingz, sit on growth stocks, trade volatile stocks on breaking news or take a chance on penny stocks.
+[*][b]12 coins.[/b] Start with majors like BitCrust, try the wilder altcoins or buy Curb Crumbs. That's the pigeon one.
+[*][b]Meme coin rugs.[/b] A coin can hit zero in one tick. Your holding gets wiped out. When the coin relaunches with a new name, you start from scratch.
+[*][b]News and street tips.[/b] A dryer spits out rent money. A CEO gets spotted with a spy. Stories branch over several days. Tips can get you in early, if the story even happens.
+[*][b]Portfolio.[/b] Check your profits, dividends and best and worst trades. Unlock 14 trophies, including one for getting liquidated.
+[/list]
+
+[h1]Where the money goes[/h1]
+Stocks and crypto trade around the clock while the world runs. Buy fractions of a share or coin. Each buy and sale costs [b]0.5% for stocks or 1.5% for crypto, $1 minimum[/b].
+
+[list]
+[*][b]Solo[/b] spends pocket cash first, then bank money. Payouts go to the bank.
+[*][b]Co-op[/b] uses each player's own pocket cash, even for the host. The crew bank stays untouched. If your pockets fill up, check the ground at your feet.
+[/list]
+
+[h1]Degen Mode[/h1]
+Go long if you think the price will rise or short if you think it'll fall. Pick [b]2x, 5x or 10x[/b]. Meme coins can jump straight to zero, so leverage is off the table for those.
+
+Opening and closing fees use the full trade size (margin times leverage). The opening fee comes out of your deposit. Each game day the vig takes another 0.5% of the current trade size out of your margin.
+
+At 10x, that's 5% of your remaining margin per day just to stand still. If your position falls to 10% of your remaining margin or less, it closes for $0. Enjoy the trophy.
+
+[h1]Play with your crew[/h1]
+Everyone needs the same version of this gameplay mod enabled. The host runs one market and saves a separate portfolio for each player. If you leave, payouts wait for you. Prices, vig and liquidations keep going while the host plays.
+
+On LAN, HOOD trusts the account ID a guest gives it. Play with people you trust. Tested with two instances on one PC. Internet play is untested.
+
+[h1]Get started[/h1]
+Subscribe, enable [b]Block Exchange[/b] in MODS and approve it once. Load your world and open [b]BLOCKX[/b] on your phone.
+
+In [b]MODS → Block Exchange → SETTINGS[/b], turn news, street tip and trophy alerts on or off. Hide Degen Mode and you can still close existing positions. All four switches start on.
+
+Market speed changes price swings and how often stories start. Pick Chill (0.6x), Normal (default) or Wild (1.5x). The host picks in co-op. Settings apply right away across saves on this machine.
+
+[b]Moving your save?[/b] Back up and restore the block_exchange folder in HOOD's user data alongside your game saves. It holds the matching market, portfolios, trophies and last 50 news items. A missing or mismatched file starts a fresh exchange. In co-op the host handles this.
+
+Built for HOOD 0.14.38, mod API 1. No script patches.
+
+Made by steve524 with AI assistance. MIT license.
+Fan-made, not affiliated with AOZ or HOOD's developers.

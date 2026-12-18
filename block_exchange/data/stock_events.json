@@ -19,7 +19,7 @@
           ],
           "body": [
             "A roll of twenties came through on delicate.",
-            "Somebody just had a very good laundry day."
+            "The lint trap kept a little something for itself."
           ],
           "effect": {
             "jump": 0.006
@@ -80,7 +80,7 @@
         "loss": {
           "headline": [
             "{NAME} pays out twice on identical socks",
-            "Double trouble in the lost cash line"
+            "Two matching socks, two payouts, one empty drawer"
           ],
           "body": [
             "Turns out the corner store sells those socks in packs of six.",
@@ -183,7 +183,7 @@
           ],
           "body": [
             "The best score went to the celery.",
-            "The night cook just got two more weeks of paid leave."
+            "The night cook just named a new salary."
           ],
           "effect": {
             "jump": -0.02
@@ -291,7 +291,7 @@
       },
       "tip": {
         "text": [
-          "Little man came home on foot. Everybody wants a ride on {SYMBOL} today."
+          "Every scooter on the block is booked. I'm grabbing {SYMBOL}."
         ],
         "lead_days": 0.3,
         "accuracy": 0.73
@@ -338,7 +338,7 @@
         "turn": {
           "headline": [
             "{NAME} board screens restaurant footage",
-            "{CEO} says the code was for dessert"
+            "{CEO} says the six-digit code was for dessert"
           ],
           "body": [
             "A tiny camera in the parmesan shaker caught the handoff.",
@@ -392,7 +392,7 @@
       },
       "tip": {
         "text": [
-          "I park cars. I know who got out the other side. I'd duck {SYMBOL}."
+          "I parked that car. Passenger had three passports. I'd duck {SYMBOL}."
         ],
         "lead_days": 0.2,
         "accuracy": 0.63
@@ -478,7 +478,7 @@
         "loss": {
           "headline": [
             "{NAME} gets bill for sixteen windows",
-            "Bass demo buries mayor's car in roof snow"
+            "Bass demo dumps a roof's worth of snow on the mayor's car"
           ],
           "body": [
             "The warranty excludes acts of funk.",
@@ -491,7 +491,7 @@
       },
       "tip": {
         "text": [
-          "City just asked how many {SYMBOL} can install by Friday. We eatin'."
+          "City wants bass in every plow by Friday. I'm loading up on {SYMBOL}."
         ],
         "lead_days": 0.25,
         "accuracy": 0.75
@@ -542,8 +542,8 @@
             "{NAME} drinker opens sealed envelope on air"
           ],
           "body": [
-            "The card says a pigeon will land on the host at noon.",
-            "Everyone in the studio is looking up."
+            "The card says the host's chair will break at noon.",
+            "The host just read his chair's expiration time on live TV. Noon."
           ],
           "effect": {
             "jump": 0.03
@@ -566,12 +566,12 @@
         },
         "win": {
           "headline": [
-            "Pigeon nails the landing, {SYMBOL} takes flight",
+            "Chair folds right on cue, {SYMBOL} takes off",
             "{NAME} cleared for sale with spoiler warning"
           ],
           "body": [
-            "At noon sharp the host got a new cohost.",
-            "The bird's agent is asking for a cut of future sales."
+            "At noon sharp, the host went from prime time to floor seats.",
+            "The host finished the show standing up."
           ],
           "effect": {
             "jump": 0.49
@@ -579,11 +579,11 @@
         },
         "loss": {
           "headline": [
-            "Fishing line spotted on studio pigeon",
-            "{NAME} loses distribution over fake bird stunt"
+            "Stagehand caught loosening bolts on the host's chair",
+            "{NAME} loses distribution over rigged chair stunt"
           ],
           "body": [
-            "A stagehand just wheeled out a suitcase full of spare pigeons.",
+            "Slow motion caught a wrench sliding out of his sleeve.",
             "The forecast now calls for refunds."
           ],
           "effect": {
@@ -736,7 +736,7 @@
         "turn": {
           "headline": [
             "Mustards fail first squeak test",
-            "{NAME} orders second opinion on silent sneakers"
+            "{NAME} calls in a second ref after a suspect squeak"
           ],
           "body": [
             "The left shoe made a noise like a tired duck.",
@@ -807,7 +807,7 @@
             "One crooked pickle links forty delivery menus"
           ],
           "body": [
-            "A customer lined up forty spears like a police lineup.",
+            "A customer put forty pickle spears in a police lineup.",
             "The sushi order came with the same pickle as the pancakes."
           ],
           "effect": {
@@ -964,7 +964,7 @@
         },
         "loss": {
           "headline": [
-            "Mel hits send on resignation during speed test",
+            "Mel types his resignation during the speed test",
             "{NAME} loses entire computing department"
           ],
           "body": [
@@ -1147,7 +1147,7 @@
           ],
           "body": [
             "The crowd wants a matching set of four.",
-            "The spotter just got promoted to pit boss."
+            "The spotter just got promoted to pit crew chief."
           ],
           "effect": {
             "jump": 0.59,
@@ -1184,7 +1184,7 @@
       "steps": {
         "break": {
           "headline": [
-            "{NAME} offers a pay-what-you-owe weekend",
+            "{NAME} gives the block one weekend to settle old tabs",
             "{CEO} opens the old tab book"
           ],
           "body": [
@@ -1256,7 +1256,7 @@
             "Surprise inspection at the {NAME} break room"
           ],
           "body": [
-            "Somebody put a date on the mop.",
+            "Somebody slapped a freshness label on the mop.",
             "The fridge is humming in a minor key."
           ],
           "effect": {
@@ -1284,7 +1284,7 @@
             "Inspector asks {CEO} for cleaning tips"
           ],
           "body": [
-            "Even the dustpan passed the white glove test.",
+            "Even the dustpan passed the white-glove test.",
             "The inspector ate lunch right off the counter."
           ],
           "effect": {
@@ -1298,7 +1298,7 @@
           ],
           "body": [
             "One container had a pension plan.",
-            "Nobody volunteered to tell the soup."
+            "The soup was old enough to sign for the fine."
           ],
           "effect": {
             "jump": -0.012
@@ -1331,8 +1331,8 @@
             "{CEO} plugs in a piece of block history"
           ],
           "body": [
-            "Three generations showed up for the switch flip.",
-            "The old sign guy came out of retirement for one last buzz."
+            "Three generations showed up to flip one switch.",
+            "The guy who wired it the first time brought his own ladder."
           ],
           "effect": {
             "jump": 0.003
@@ -1382,7 +1382,7 @@
       },
       "tip": {
         "text": [
-          "Your pops gonna love what they're bringing back at {NAME}. Buy a little."
+          "That old neon's coming back at {NAME}. Buy a little."
         ],
         "lead_days": 0.4,
         "accuracy": 0.84
@@ -1431,7 +1431,7 @@
         "win": {
           "headline": [
             "{NAME} beats estimates by a tidy stack",
-            "{SYMBOL} posts another profitable quarter above plan"
+            "{SYMBOL} beats the forecast by a stack of bills"
           ],
           "body": [
             "The back row started a slow clap.",
@@ -1448,7 +1448,7 @@
           ],
           "body": [
             "Nobody budgeted for the new parking meters.",
-            "The cake next quarter will be sheet only."
+            "Next quarter everybody brings their own cake."
           ],
           "effect": {
             "jump": -0.017
@@ -1471,11 +1471,13 @@
         "break": {
           "headline": [
             "Merger talk follows {CEO} into a diner",
-            "{CEO} spotted splitting a plate with the competition"
+            "{CEO} spotted splitting a plate with the competition",
+            "{NAME} in merger talks over a short stack"
           ],
           "body": [
-            "Two bosses, one check and a folder marked confidential.",
-            "A waitress saw them sketch a new logo in syrup."
+            "The waitress brought a kids' menu so they could borrow the crayons.",
+            "At the next booth, two lawyers are pretending to read the same paper.",
+            "The server keeps coming back with fresh pens."
           ],
           "effect": {
             "jump": 0.05
@@ -1499,11 +1501,13 @@
         "win": {
           "headline": [
             "{NAME} seals deal on a napkin",
-            "Two {SECTOR} rivals agree to join forces"
+            "Two {SECTOR} rivals agree to join forces",
+            "{CEO} gets a merger signed before the breakfast rush ends"
           ],
           "body": [
             "Both boards signed just above the coffee ring.",
-            "The diner gets a lifetime supply of business lunches."
+            "The diner gets a lifetime supply of business lunches.",
+            "The diner just put a brass plaque on booth six."
           ],
           "effect": {
             "jump": 0.12
@@ -1512,11 +1516,13 @@
         "loss": {
           "headline": [
             "Merger talks collapse over top job",
-            "{NAME} walks away from diner deal"
+            "{NAME} walks away from diner deal",
+            "{NAME} merger falls apart before the plates get cleared"
           ],
           "body": [
             "Both bosses wanted the big chair.",
-            "The napkin went through the wash."
+            "The napkin went through the wash.",
+            "Both sides asked for separate checks."
           ],
           "effect": {
             "jump": -0.1
@@ -1546,11 +1552,13 @@
         "break": {
           "headline": [
             "{NAME} delays earnings, says the numbers are still cooking",
-            "{SYMBOL} asks for one more night with the numbers"
+            "{SYMBOL} asks for one more night with the numbers",
+            "{SYMBOL} keeps investors waiting on the earnings report"
           ],
           "body": [
             "The accountant just ordered a second dinner.",
-            "There's a sticky note over the last zero."
+            "There's a sticky note over the last zero.",
+            "The bookkeeper just asked how late the copy shop stays open."
           ],
           "effect": {
             "jump": -0.03
@@ -1574,11 +1582,13 @@
         "win": {
           "headline": [
             "{SYMBOL} finds a whole month of extra sales",
-            "{NAME} beats the street after recount"
+            "{NAME} beats estimates after a recount",
+            "Late sales put {NAME} ahead of estimates"
           ],
           "body": [
             "The missing receipts were in the good shoebox.",
-            "A second register had been quietly carrying the team."
+            "A second register had been quietly carrying the team.",
+            "The accountant gets a bonus and a brand-new filing cabinet."
           ],
           "effect": {
             "jump": 0.15
@@ -1587,11 +1597,13 @@
         "loss": {
           "headline": [
             "{NAME} counted one big order twice",
-            "{SYMBOL} cuts forecast after math slip"
+            "{SYMBOL} cuts forecast after math slip",
+            "{NAME} cuts forecast after booking the same sale twice"
           ],
           "body": [
             "The carbon copy looked awfully convincing.",
-            "The accountant has retired the lucky pencil."
+            "The accountant has retired the lucky pencil.",
+            "The receipt said DUPLICATE in letters big enough to see from the bus."
           ],
           "effect": {
             "jump": -0.11
@@ -1621,11 +1633,13 @@
         "break": {
           "headline": [
             "Neighbor sues {NAME} over a noisy loading dock",
-            "{CEO} summoned over 4 AM deliveries"
+            "{CEO} summoned over 4 AM deliveries",
+            "{NAME} heads to court over a noisy delivery route"
           ],
           "body": [
             "The complaint includes a remarkably good impression of a truck.",
-            "The plaintiff brought a pillow to court."
+            "The plaintiff brought a pillow to court.",
+            "The neighbors filed in wearing matching sleep masks."
           ],
           "effect": {
             "jump": -0.04
@@ -1649,11 +1663,13 @@
         "win": {
           "headline": [
             "Judge clears {NAME} after sound check",
-            "{SYMBOL} wins loading dock suit"
+            "{SYMBOL} wins loading dock suit",
+            "Judge lets {NAME} keep the early delivery slot"
           ],
           "body": [
             "The beeping came from a smoke alarm next door.",
-            "The plaintiff left with a fresh battery."
+            "The plaintiff left with a fresh battery.",
+            "Turns out the noise was coming from inside the house."
           ],
           "effect": {
             "jump": 0.16
@@ -1662,11 +1678,13 @@
         "loss": {
           "headline": [
             "{NAME} ordered to soundproof loading dock",
-            "Court puts {NAME} on the hook for lost sleep"
+            "Court puts {NAME} on the hook for lost sleep",
+            "{NAME} loses noise case, has to quiet the dock"
           ],
           "body": [
             "The judge awarded damages and a new mattress.",
-            "The next shipment is six tons of foam."
+            "The next shipment is six tons of foam.",
+            "The construction crew starts at four in the morning."
           ],
           "effect": {
             "jump": -0.12
@@ -1675,7 +1693,7 @@
       },
       "tip": {
         "text": [
-          "That lady downstairs got a lawyer now. Wouldn't wanna be {CEO}."
+          "My neighbor's got a lawyer and a recording. I wouldn't touch {SYMBOL}."
         ],
         "lead_days": 0.3,
         "accuracy": 0.76
@@ -1696,11 +1714,13 @@
         "break": {
           "headline": [
             "{NAME} eyes an empty mall for expansion",
-            "{CEO} tours a two-story bargain"
+            "{CEO} tours a two-story bargain",
+            "{NAME} scouts a mall where even the echo moved out"
           ],
           "body": [
             "The fountain still has money in it.",
-            "Rent includes a train that goes around the food court."
+            "Rent includes a train that goes around the food court.",
+            "The leasing agent turned on both lights for the tour."
           ],
           "effect": {
             "jump": 0.04
@@ -1724,11 +1744,13 @@
         "win": {
           "headline": [
             "{NAME} signs lease for pennies on the dollar",
-            "New {NAME} site draws line before opening"
+            "New {NAME} site draws line before opening",
+            "{CEO} gets the keys to a whole mall for corner store rent"
           ],
           "body": [
             "The train now takes employees to work.",
-            "The first tenant in years gets the whole marquee."
+            "The first tenant in years gets the whole marquee.",
+            "The janitor finally gets to take down the FOR LEASE sign."
           ],
           "effect": {
             "jump": 0.11
@@ -1737,11 +1759,13 @@
         "loss": {
           "headline": [
             "Mall roof caves in on {NAME} plans",
-            "{NAME} loses deposit on soggy new site"
+            "{NAME} loses deposit on soggy new site",
+            "A bad roof sinks the {NAME} mall deal"
           ],
           "body": [
             "The fountain is upstairs now.",
-            "The lease calls indoor rain a water feature."
+            "The lease calls indoor rain a water feature.",
+            "The directory lists a pool nobody remembers building."
           ],
           "effect": {
             "jump": -0.12
@@ -1750,7 +1774,7 @@
       },
       "tip": {
         "text": [
-          "Guess who's hiring on BOTH sides of town? {SYMBOL}. Get in early."
+          "Saw the mall keys on the table. Might get in on {SYMBOL} early."
         ],
         "lead_days": 0.38,
         "accuracy": 0.71
@@ -1870,7 +1894,7 @@
             "Commuters make {SYMBOL} the talk of the town"
           ],
           "body": [
-            "The hold music is the same jingle and people stay on.",
+            "Folks are staying on hold just to hear the jingle.",
             "The sales desk just hired a night shift."
           ],
           "effect": {
@@ -1907,11 +1931,13 @@
         "break": {
           "headline": [
             "{CEO} goes on a podcast with no publicist",
-            "{NAME} boss sits down for a six-hour live show"
+            "{NAME} boss sits down for a six-hour live show",
+            "{CEO} takes live questions on the block's messiest podcast"
           ],
           "body": [
             "The host opens with 'So who lied?'",
-            "Legal is in the chat typing in all caps."
+            "Legal is in the chat typing in all caps.",
+            "The producer just slid the host a second page of names."
           ],
           "effect": {
             "jump": -0.1,
@@ -1937,11 +1963,13 @@
         "win": {
           "headline": [
             "{CEO} brings receipts, wins the room",
-            "{SYMBOL} soars as full interview clears the air"
+            "{SYMBOL} soars as full interview clears the air",
+            "{CEO} settles the beef on air with paperwork"
           ],
           "body": [
             "Even the host bought in during the ad break.",
-            "The apology episode already has a sponsor."
+            "The apology episode already has a sponsor.",
+            "The fact checker stood up and shook hands."
           ],
           "effect": {
             "jump": 0.4
@@ -1949,12 +1977,14 @@
         },
         "loss": {
           "headline": [
-            "Hot mic catches {CEO} capping on a podcast",
-            "{NAME} sponsors flee after podcast confession"
+            "Hot mic catches {CEO} making up numbers on air",
+            "Sponsors ditch {NAME} after podcast lie",
+            "{NAME} boss caught in a lie on a live podcast"
           ],
           "body": [
             "The host left the little red light on.",
-            "Legal has changed the company password."
+            "Legal has changed the company password.",
+            "The producer clipped it before the lawyers could call."
           ],
           "effect": {
             "jump": -0.34
@@ -1980,7 +2010,7 @@
             "{NAME} board checks casino floor for its boss"
           ],
           "body": [
-            "The only clue is a valet ticket and a cold shrimp.",
+            "Two clues so far. A valet ticket and one cold shrimp.",
             "The last text said 'one more hand.'"
           ],
           "effect": {
@@ -2048,11 +2078,13 @@
         "break": {
           "headline": [
             "Short seller says {NAME} is all cap",
-            "Trader betting against {SYMBOL} alleges fake sales"
+            "Trader betting against {SYMBOL} alleges fake sales",
+            "Short seller calls the {NAME} sales numbers fiction"
           ],
           "body": [
             "Page one says 'follow the receipts.'",
-            "The author rented a billboard across from headquarters."
+            "The author rented a billboard across from headquarters.",
+            "The report comes with a map and a dare to go look."
           ],
           "effect": {
             "jump": -0.1,
@@ -2077,12 +2109,14 @@
         },
         "win": {
           "headline": [
-            "Short seller was capping: investigated the wrong company",
-            "{NAME} clears its books in one screenshot"
+            "Short seller spent six months digging into the wrong company",
+            "{NAME} clears its name with one screenshot",
+            "Wrong ticker sinks the case against {NAME}"
           ],
           "body": [
             "The report was off by one letter.",
-            "The billboard now says 'my bad.'"
+            "The billboard now says 'my bad.'",
+            "Somebody owes the accounting department a fruit basket."
           ],
           "effect": {
             "jump": 0.4
@@ -2091,11 +2125,13 @@
         "loss": {
           "headline": [
             "Auditor confirms phantom sales at {NAME}",
-            "{SYMBOL} freezes as fake invoices pile up"
+            "{SYMBOL} freezes as fake invoices pile up",
+            "{NAME} sales scandal checks out, trading stops"
           ],
           "body": [
             "The biggest customer is an empty lot.",
-            "One buyer signed every invoice with a paw print."
+            "One buyer signed every invoice with a paw print.",
+            "The auditor drove to the top client's address and found a mailbox in a field."
           ],
           "effect": {
             "jump": -0.37,
@@ -2119,11 +2155,13 @@
         "break": {
           "headline": [
             "{NAME} dance challenge takes over the block",
-            "Everybody's doing the {SYMBOL} shuffle"
+            "Everybody's doing the {SYMBOL} shuffle",
+            "{SYMBOL} shuffle has the whole block moving"
           ],
           "body": [
             "Step one is a shoulder roll. Step two is under review.",
-            "The crossing guard has traffic moving in rhythm."
+            "The crossing guard has traffic moving in rhythm.",
+            "The folks upstairs have been practicing since 6 AM."
           ],
           "effect": {
             "jump": 0.24,
@@ -2149,11 +2187,13 @@
         "win": {
           "headline": [
             "Dance craze turns into sales for {NAME}",
-            "{CEO} signs original dancer to national deal"
+            "{CEO} signs original dancer to national deal",
+            "{NAME} turns a dance craze into a payday"
           ],
           "body": [
             "Every tutorial now ends with a checkout link.",
-            "The first royalty check paid off the dancer's house."
+            "The first royalty check paid off the dancer's house.",
+            "The first check cleared before the beat dropped."
           ],
           "effect": {
             "jump": 0.39
@@ -2162,11 +2202,13 @@
         "loss": {
           "headline": [
             "{NAME} loses rights to its own dance",
-            "Choreographer pulls plug on {SYMBOL} shuffle"
+            "Choreographer pulls plug on {SYMBOL} shuffle",
+            "Old workout video costs {NAME} the rights to the shuffle"
           ],
           "body": [
             "The signature move came from a copyrighted workout tape.",
-            "Even the crossing guard got a letter."
+            "Even the crossing guard got a letter.",
+            "The lawyer hit play and the whole room knew the steps."
           ],
           "effect": {
             "jump": -0.48,
@@ -2190,11 +2232,13 @@
         "break": {
           "headline": [
             "{NAME} signs streamer with ten million fans",
-            "{CEO} puts ad budget behind one big livestream"
+            "{CEO} puts ad budget behind one big livestream",
+            "{NAME} hires a livestream star with a stadium-sized audience"
           ],
           "body": [
             "The fee includes a gold chair and two fog machines.",
-            "The comment section is moving faster than the ticker."
+            "The comment section is moving faster than the ticker.",
+            "The camera crew gets a trailer. The accountants get a prayer."
           ],
           "effect": {
             "jump": 0.2,
@@ -2220,11 +2264,13 @@
         "win": {
           "headline": [
             "Streamer sells out {NAME} promo in seconds",
-            "{SYMBOL} racks up a year's worth of orders on air"
+            "{SYMBOL} racks up a year's worth of orders on air",
+            "{NAME} clears a warehouse in one livestream"
           ],
           "body": [
-            "The checkout counter ran out of digits.",
-            "The streamer never even got to the discount code."
+            "The order counter ran out of digits.",
+            "The streamer never even got to the discount code.",
+            "Shipping just called everybody back from lunch."
           ],
           "effect": {
             "jump": 0.36
@@ -2233,11 +2279,13 @@
         "loss": {
           "headline": [
             "Ten million fans turn out to be rented bots",
-            "{NAME} pulls sponsorship after zero sales"
+            "{NAME} pulls sponsorship after zero sales",
+            "{NAME} paid for ten million fans and got a server rack"
           ],
           "body": [
             "Every viewer wished the host happy birthday at once.",
-            "The only real comment was from the chair rental guy."
+            "The only real comment was from the chair rental guy.",
+            "The viewers all logged off in alphabetical order."
           ],
           "effect": {
             "jump": -0.45,
@@ -2335,7 +2383,7 @@
             "Big money moves into tiny {NAME}"
           ],
           "body": [
-            "The order came through just before lunch.",
+            "The buyer asked if the rest came in a bundle.",
             "The entire {SECTOR} chat is trying to guess the name."
           ],
           "effect": {
@@ -2366,7 +2414,7 @@
           ],
           "body": [
             "The first check covers five years of rent.",
-            "The new partner showed up with a briefcase full of plans."
+            "The new partner paid the light bill on the way in."
           ],
           "effect": {
             "jump": 0.45
@@ -2375,7 +2423,7 @@
         "loss": {
           "headline": [
             "Buyer meant to order thirty shares of {SYMBOL}",
-            "Fat thumb sends {NAME} stake back on sale"
+            "Extra zeros put a huge chunk of {NAME} back on the market"
           ],
           "body": [
             "The buyer fell asleep on the zero key.",
@@ -2472,7 +2520,7 @@
       "start": "break",
       "steps": {
         "win": {
-          "headline": "{NAME} plays court tape of the same boom from 1986",
+          "headline": "{NAME} beats royalty claim with a trunk recording from 1986",
           "body": "That's the judge's first car. He still owes for the speakers.",
           "effect": {
             "jump": 0.13
@@ -2530,7 +2578,7 @@
         },
         "loss": {
           "headline": "{NAME} sends a tray of all middles",
-          "body": "One auntie drew the missing corners on a napkin and passed it around the pews.",
+          "body": "One auntie drew the missing corners on a napkin and passed it down the picnic table.",
           "effect": {
             "jump": -0.15
           }
@@ -2573,7 +2621,7 @@
       "steps": {
         "win": {
           "headline": "{NAME} gets every client to court early",
-          "body": "Two made jury duty by mistake.",
+          "body": "Two got there so early they helped the judge find parking.",
           "effect": {
             "jump": 0.018
           }
@@ -2694,7 +2742,7 @@
           ]
         },
         "receipt": {
-          "headline": "Second photo shows a slice missing",
+          "headline": "Second photo reveals a slice missing from the satellite dish",
           "body": "Peach cobbler. Excellent reception at the cookout."
         }
       }
@@ -2735,7 +2783,7 @@
         },
         "receipt": {
           "headline": "Mayor hands {NAME} four feet of cardboard worth 89 cents",
-          "body": "Turns out the city owed {NAME} for a bag of chips since 2011. Late fees go to committee."
+          "body": "The mayor finally paid for that bag of chips from 2011. Late fees go to committee."
         }
       }
     },
@@ -2814,7 +2862,7 @@
           ]
         },
         "receipt": {
-          "headline": "Full {NAME} invoice says golden brown hash patties",
+          "headline": "Full {NAME} invoice reads 'golden brown hash patties'",
           "body": "The kiosk shares a fax machine with the diner."
         }
       }

@@ -37,7 +37,9 @@ func _initialize() -> void:
 	files.sort()
 	for f in files:
 		var script: GDScript = load("res://tests/" + f)
-		if script == null:
+		# A script that failed to parse still loads but can't be instantiated:
+		# calling new() on it hangs the run, so fail the file instead.
+		if script == null or not script.can_instantiate():
 			failures += 1
 			printerr("FAIL could not load %s" % f)
 			continue

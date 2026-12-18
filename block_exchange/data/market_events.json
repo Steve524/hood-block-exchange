@@ -50,7 +50,7 @@
             "Coin buyers come out of hibernation"
           ],
           "body": [
-            "The chat is loud again.",
+            "Everybody who went quiet is suddenly back with a price target.",
             "Somebody took the blankets off the trading desk."
           ],
           "effect": {
@@ -60,7 +60,7 @@
         "frost": {
           "headline": [
             "Another cold front rolls through coin prices",
-            "Crypto winter gets an extra helping"
+            "Crypto winter signs on for another month"
           ],
           "body": [
             "Even the dip buyers are saving up for gloves.",
@@ -160,8 +160,8 @@
       "steps": {
         "raise": {
           "headline": [
-            "Federal Reserve-a-Seat hikes rates again",
-            "Reserve-a-Seat chair makes borrowing more expensive"
+            "Porch bankers vote to raise interest rates again",
+            "Porch bank hikes the cost of borrowing"
           ],
           "body": [
             "The chair broke the news from a plastic throne on the porch.",
@@ -235,7 +235,7 @@
       "steps": {
         "dark": {
           "headline": [
-            "Server farm loses power during a cookout",
+            "Crypto server farm loses power during a cookout",
             "One extension cord takes down the crypto server farm"
           ],
           "body": [
@@ -357,11 +357,11 @@
       "steps": {
         "peak": {
           "headline": [
-            "Everybody’s grandma bought crypto and the clip went viral",
-            "Grandmas ring the crypto peak with a group selfie"
+            "Grandmas go viral with a group buy at the crypto peak",
+            "Grandmas mark a new crypto high with a group selfie"
           ],
           "body": [
-            "The caption says we got in early. The comments disagree.",
+            "The caption says 'We got in early.' The comments disagree.",
             "They printed the chart and stuck it to the fridge."
           ],
           "effect": {
@@ -402,7 +402,7 @@
             "Grandma says she's holding till the grandkids graduate"
           ],
           "body": [
-            "She turned off price alerts and went to bingo."
+            "Price alerts are off. Bingo's about to start."
           ],
           "effect": {
             "jump": 0.08
@@ -487,7 +487,7 @@
             "Freight starts moving after somebody lets air out of the tires"
           ],
           "body": [
-            "The guy with the bike pump got the key to the city.",
+            "The guy who let the air out got a standing ovation at the tire shop.",
             "The clearance sign is back where it belongs."
           ],
           "effect": {
@@ -560,8 +560,8 @@
       "steps": {
         "ease": {
           "headline": [
-            "Federal Reserve-a-Seat cuts rates by a cushion",
-            "Reserve-a-Seat makes cheap loans the talk of the block"
+            "Porch bankers cut interest rates by a cushion",
+            "Porch bank makes cheap loans the talk of the block"
           ],
           "body": [
             "The chair says the economy needs a little room to recline.",
@@ -588,7 +588,7 @@
       "start": "news",
       "steps": {
         "news": {
-          "headline": "Corner stores start rounding up spare change into stocks and coins",
+          "headline": "Corner stores round up purchases and invest the change in stocks and coins",
           "body": "Every loose penny on the block just got a job.",
           "effect": {
             "jump": 0.06
@@ -618,7 +618,7 @@
         },
         "slide": {
           "headline": "Shoppers spot a dollar fee on every roundup, cash out across the board",
-          "body": "Miss Pat brought a shoebox full of receipts and a folding stool.",
+          "body": "Miss Pat brought a receipt for every penny and a stool for the wait.",
           "effect": {
             "jump": -0.07
           }

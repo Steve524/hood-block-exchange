@@ -88,9 +88,18 @@ def mod_sha(folder):
 def deploy():
     GAME_MODS.mkdir(parents=True, exist_ok=True)
     dest = GAME_MODS / mod_id()
+    # Publishing writes workshop_id into the deployed manifest only: keep it.
+    kept = None
+    if (dest / "mod.json").exists():
+        kept = json.loads((dest / "mod.json").read_text(encoding="utf-8")).get("workshop_id")
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(MOD_DIR, dest, ignore=SKIP)
+    manifest = json.loads((dest / "mod.json").read_text(encoding="utf-8"))
+    if kept and not manifest.get("workshop_id"):
+        manifest["workshop_id"] = kept
+        (dest / "mod.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        print(f"kept workshop_id {kept}; copy it into block_exchange/mod.json and commit it")
     print(f"deployed -> {dest}")
     return dest
 

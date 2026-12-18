@@ -12,6 +12,11 @@ var _arcs: Dictionary = {}
 var _active: Array = []
 var _cooldowns: Dictionary = {}
 var _time := 0.0
+var _start_mult := 1.0
+
+
+func set_speed(event_mult: float) -> void:
+	_start_mult = maxf(0.0, event_mult) if is_finite(event_mult) else 1.0
 
 
 func setup(market, arcs: Array, rng: RandomNumberGenerator) -> void:
@@ -46,7 +51,7 @@ func tick(delta_days: float) -> void:
 			_active.remove_at(index)
 	for kind in ["stock", "crypto", "market"]:
 		var rate: float = {"stock": STOCK_STARTS_PER_DAY, "crypto": CRYPTO_STARTS_PER_DAY, "market": MARKET_STARTS_PER_DAY}[kind]
-		if _rng.randf() < 1.0 - exp(-rate * delta_days):
+		if _rng.randf() < 1.0 - exp(-rate * _start_mult * delta_days):
 			_try_start(kind)
 
 

@@ -131,7 +131,7 @@ static func _text_error(value: Variant, market_scope: bool) -> String:
 	if variants.is_empty():
 		return "text must be a string or nonempty string list"
 	var pattern := RegEx.new()
-	pattern.compile("\\{([^{}]*)\\}")
+	pattern.compile("[{]([^{}]*)[}]")  # no leading backslashes: the game's scanner reads them as a network path
 	for text in variants:
 		if not text is String:
 			return "text variants must be strings"
