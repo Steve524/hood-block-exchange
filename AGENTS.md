@@ -33,3 +33,13 @@ The game ships its scripts inside `HOOD.pck`. Extract them to a git-ignored `ref
 - Workshop publishing is public. The maintainer does it from the in-game MODS window. Ask before publishing or updating.
 - Follow the HOOD community modding policy: credit others, no paywalled content, no "official" claims.
 - When the game updates: re-extract the scripts, re-check the files above, bump `game_version` in `mod.json`.
+
+## Saving
+
+- `core/store.gd` writes JSON under `user://block_exchange/`, keyed by the active `SaveGame.path` and the host's stable account ID. Market, portfolio, dividend carry, last dividend day, and the latest 50 news items restore together.
+- The game has no general mod-data save API. `SaveGame._capture_live()` rebuilds its snapshot, so adding extra game-save fields would lose them. We never modify game files or game-owned save data.
+- `main.gd` loads the matching checkpoint from `hood.world.on_ready`, after the game loads its slot. It writes only on `SaveGame.saved`, including manual saves, autosaves and normal quit saves. Trades and ticks stay in memory until the game saves, so reloading also rolls back the ledger with the player's money.
+- Autosaves announce before their disk worker finishes. Store reads `SaveGame._snapshot` **read-only** to fingerprint the captured `saved_at`, household and players, and retains two checkpoints. On restart it compares with the actual slot file. An interrupted autosave can therefore use the preceding matching checkpoint. This private property is the one compatibility point to re-check after game updates.
+- A missing/deleted household slot starts fresh even if an old sidecar exists. `SaveGame.household_wiped` resets the live market, ledger and news. `SaveGame.enabled == false` (`--no-save`) or no selected slot means no mod writes. Clients do not load or write a portfolio.
+- Back up or restore the sidecar folder **with** the game's saves. A missing/mismatched sidecar starts a fresh exchange; it never applies holdings to unrelated money. A game save and its sidecar are separate atomic file replacements, not a cross-file transaction; retain both when moving saves.
+- Money boundary: `core/wallet.gd` spends pocket cash first, then the bank, and pays into the bank. Cash is a physical inventory item and `add_money` can drop overflow, whereas bank payouts cannot spill. `cash_available()` therefore means combined spendable funds. Sales count only positive profit as earned; returned principal and refunds do not. All dividends count as earned.

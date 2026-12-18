@@ -1,0 +1,545 @@
+{
+  "arcs": [
+    {
+      "id": "market_winter",
+      "weight": 0.6,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 2,
+      "start": "ice",
+      "steps": {
+        "ice": {
+          "headline": [
+            "Crypto winter hits the block in short-sleeve weather",
+            "Coin buyers go missing as crypto winter sets in"
+          ],
+          "body": [
+            "The mining rigs are heating apartments for free.",
+            "The loudest guy in the chat just went private."
+          ],
+          "effect": {
+            "jump": -0.14,
+            "drift": -0.025,
+            "vol_mult": 1.3,
+            "days": 2
+          },
+          "next": [
+            {
+              "after_days": 2,
+              "options": [
+                {
+                  "chance": 0.65,
+                  "step": "thaw"
+                },
+                {
+                  "chance": 0.35,
+                  "step": "frost"
+                }
+              ]
+            }
+          ]
+        },
+        "thaw": {
+          "headline": [
+            "First green shoots poke through crypto winter",
+            "Coin buyers come out of hibernation"
+          ],
+          "body": [
+            "The chat is loud again.",
+            "Somebody took the blankets off the trading desk."
+          ],
+          "effect": {
+            "jump": 0.17
+          }
+        },
+        "frost": {
+          "headline": [
+            "Another cold front rolls through coin prices",
+            "Crypto winter gets an extra helping"
+          ],
+          "body": [
+            "Even the dip buyers are saving up for gloves.",
+            "The only hot wallet in town is on a radiator."
+          ],
+          "effect": {
+            "jump": -0.09
+          }
+        }
+      }
+    },
+    {
+      "id": "market_bull",
+      "weight": 0.6,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 2,
+      "start": "run",
+      "steps": {
+        "run": {
+          "headline": [
+            "Crypto bulls take both lanes of the boulevard",
+            "Coins rally as the block starts buying before breakfast"
+          ],
+          "body": [
+            "The corner store switched its lotto screen to live prices.",
+            "The barbershop is taking appointments in coin."
+          ],
+          "effect": {
+            "jump": 0.15,
+            "drift": 0.022,
+            "vol_mult": 1.2,
+            "days": 2
+          },
+          "next": [
+            {
+              "after_days": 2,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "lap"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "sell"
+                }
+              ]
+            }
+          ]
+        },
+        "lap": {
+          "headline": [
+            "Crypto bulls take a victory lap",
+            "Coin rally spreads to the night shift"
+          ],
+          "body": [
+            "The corner store is out of scratch-offs and hot chips.",
+            "The last bus home is full of people comparing wallets."
+          ],
+          "effect": {
+            "jump": 0.12
+          }
+        },
+        "sell": {
+          "headline": [
+            "Early crypto buyers cash out at the same time",
+            "Coin rally runs into a wall of sell orders"
+          ],
+          "body": [
+            "Turns out everybody had the same exit plan.",
+            "The line at the cash machine wraps past the diner."
+          ],
+          "effect": {
+            "jump": -0.17
+          }
+        }
+      }
+    },
+    {
+      "id": "market_rates",
+      "weight": 0.7,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock",
+          "crypto"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "raise",
+      "steps": {
+        "raise": {
+          "headline": [
+            "Federal Reserve-a-Seat hikes rates again",
+            "Reserve-a-Seat chair makes borrowing more expensive"
+          ],
+          "body": [
+            "The chair broke the news from a plastic throne on the porch.",
+            "Even borrowing a cup of sugar costs a spoonful extra."
+          ],
+          "effect": {
+            "jump": -0.067,
+            "drift": -0.008,
+            "days": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "market_checks",
+      "weight": 0.7,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock",
+          "crypto"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "mail",
+      "steps": {
+        "mail": {
+          "headline": [
+            "Stimulus checks land on the block",
+            "Direct deposits hit, both markets light up"
+          ],
+          "body": [
+            "The check-cashing place brought out the velvet rope.",
+            "The mail carrier got a standing ovation on every floor."
+          ],
+          "effect": {
+            "jump": 0.083,
+            "drift": 0.006,
+            "days": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "market_farm",
+      "weight": 0.65,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 7,
+      "min_day": 0,
+      "start": "dark",
+      "steps": {
+        "dark": {
+          "headline": [
+            "Server farm loses power during a cookout",
+            "One extension cord takes down the crypto server farm"
+          ],
+          "body": [
+            "The electric grill and six racks of servers shared a power strip.",
+            "The last burger came out medium rare. The outlet came out well done."
+          ],
+          "effect": {
+            "jump": -0.085,
+            "vol_mult": 1.5,
+            "days": 1
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "power"
+                }
+              ]
+            }
+          ]
+        },
+        "power": {
+          "headline": [
+            "Crypto servers back up on a dedicated outlet",
+            "Server farm gets its own circuit at last"
+          ],
+          "body": [
+            "The grill has been moved across the street.",
+            "The electrician got paid in cash and a plate to go."
+          ],
+          "effect": {
+            "jump": 0.074
+          }
+        }
+      }
+    },
+    {
+      "id": "market_blackout",
+      "weight": 0.48,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 9,
+      "min_day": 0,
+      "start": "halt",
+      "steps": {
+        "halt": {
+          "headline": [
+            "Block-wide blackout halts all crypto trading",
+            "Lights out across the block, coin trading frozen"
+          ],
+          "body": [
+            "Stock traders still have a landline at the barbershop.",
+            "Somebody is reading the last prices out loud by flashlight."
+          ],
+          "effect": {
+            "halt_ticks": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "market_tax",
+      "weight": 0.7,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock",
+          "crypto"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "due",
+      "steps": {
+        "due": {
+          "headline": [
+            "Tax deadline has the whole block digging in the couch cushions",
+            "Both markets dip as the tax line hits the sidewalk"
+          ],
+          "body": [
+            "A shoebox full of receipts just split open on the bus.",
+            "The tax office put a take-a-number machine outside the take-a-number line."
+          ],
+          "effect": {
+            "jump": -0.061
+          }
+        }
+      }
+    },
+    {
+      "id": "market_grandma",
+      "weight": 0.65,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 9,
+      "min_day": 0,
+      "start": "peak",
+      "steps": {
+        "peak": {
+          "headline": [
+            "Everybody’s grandma bought crypto and the clip went viral",
+            "Grandmas ring the crypto peak with a group selfie"
+          ],
+          "body": [
+            "The caption says we got in early. The comments disagree.",
+            "They printed the chart and stuck it to the fridge."
+          ],
+          "effect": {
+            "jump": 0.105
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.7,
+                  "step": "out"
+                },
+                {
+                  "chance": 0.3,
+                  "step": "hold"
+                }
+              ]
+            }
+          ]
+        },
+        "out": {
+          "headline": [
+            "Grandmas sell the top, leave the group chat on read",
+            "Crypto tumbles as the grandmas book a cruise"
+          ],
+          "body": [
+            "They got the rooms with balconies.",
+            "The grandkids are still explaining how to open a wallet."
+          ],
+          "effect": {
+            "jump": -0.19
+          }
+        },
+        "hold": {
+          "headline": [
+            "Grandmas refuse to sell, crypto keeps climbing",
+            "Grandma says she's holding till the grandkids graduate"
+          ],
+          "body": [
+            "She turned off price alerts and went to bingo."
+          ],
+          "effect": {
+            "jump": 0.08
+          }
+        }
+      }
+    },
+    {
+      "id": "market_contracts",
+      "weight": 0.9,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock"
+        ]
+      },
+      "cooldown_days": 7,
+      "min_day": 0,
+      "start": "award",
+      "steps": {
+        "award": {
+          "headline": [
+            "City awards every repair contract to local shops",
+            "Block businesses win a summer of city work"
+          ],
+          "body": [
+            "The same pothole has already hired three contractors.",
+            "The first order is for a thousand orange cones."
+          ],
+          "effect": {
+            "jump": 0.055,
+            "drift": 0.009,
+            "days": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "market_freight",
+      "weight": 0.85,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock"
+        ]
+      },
+      "cooldown_days": 7,
+      "min_day": 0,
+      "start": "jam",
+      "steps": {
+        "jam": {
+          "headline": [
+            "Truck wedged under the bridge holds up local deliveries",
+            "Stock prices slip as freight backs up to the county line"
+          ],
+          "body": [
+            "The driver says the bridge looked taller last week.",
+            "The clearance sign is riding on top of the trailer."
+          ],
+          "effect": {
+            "jump": -0.052
+          },
+          "next": [
+            {
+              "after_days": 0.75,
+              "options": [
+                {
+                  "chance": 0.7,
+                  "step": "clear"
+                },
+                {
+                  "chance": 0.3,
+                  "step": "long"
+                }
+              ]
+            }
+          ]
+        },
+        "clear": {
+          "headline": [
+            "Truck rolls free, local shops restock",
+            "Freight starts moving after somebody lets air out of the tires"
+          ],
+          "body": [
+            "The guy with the bike pump got the key to the city.",
+            "The clearance sign is back where it belongs."
+          ],
+          "effect": {
+            "jump": 0.064
+          }
+        },
+        "long": {
+          "headline": [
+            "Second truck gets stuck on the detour",
+            "Freight delay doubles at the next bridge"
+          ],
+          "body": [
+            "Both drivers used the same shortcut.",
+            "The city is ordering bigger numbers for the signs."
+          ],
+          "effect": {
+            "jump": -0.043
+          }
+        }
+      }
+    },
+    {
+      "id": "market_festival",
+      "weight": 0.85,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock"
+        ]
+      },
+      "cooldown_days": 7,
+      "min_day": 0,
+      "start": "fest",
+      "steps": {
+        "fest": {
+          "headline": [
+            "Block party sells out every vendor booth",
+            "Local stocks jump as street fair adds a second weekend"
+          ],
+          "body": [
+            "The folding table rental place just hired a night shift.",
+            "The line for lemonade has its own lemonade stand."
+          ],
+          "effect": {
+            "jump": 0.061
+          }
+        }
+      }
+    },
+    {
+      "id": "market_cut",
+      "weight": 0.7,
+      "targets": {
+        "scope": "market",
+        "kinds": [
+          "stock",
+          "crypto"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "ease",
+      "steps": {
+        "ease": {
+          "headline": [
+            "Federal Reserve-a-Seat cuts rates by a cushion",
+            "Reserve-a-Seat makes cheap loans the talk of the block"
+          ],
+          "body": [
+            "The chair says the economy needs a little room to recline.",
+            "Three cousins just called about opening a car wash together."
+          ],
+          "effect": {
+            "jump": 0.065
+          }
+        }
+      }
+    }
+  ]
+}

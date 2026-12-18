@@ -1,0 +1,572 @@
+extends RefCounted
+## All game state comes through ctx. Rebuild only when navigating.
+
+const Chart := preload("chart.gd")
+const UP := Color(0.36, 0.86, 0.46)
+const DOWN := Color(1.0, 0.37, 0.36)
+const GOLD := Color(0.98, 0.8, 0.16)
+const DIM := Color(0.55, 0.55, 0.48)
+
+var _page: VBoxContainer
+var _ui
+var _ctx
+var _route := "home"
+var _symbol := ""
+var _kind := "stock"
+var _days := false
+var _stack: Array[Dictionary] = []
+var _updates: Array[Callable] = []
+var _body: VBoxContainer
+var _feedback: Label
+var _connected := false
+var _news_rows: Dictionary = {}
+var _holding_rows: Dictionary = {}
+var _max_armed_until := 0.0
+var _max_armed_symbol := ""
+const MAX_CONFIRM_SECONDS := 3.0
+
+
+func build(page: VBoxContainer, ui, ctx) -> void:
+	_disconnect()
+	_page = page
+	_ui = ui
+	_ctx = ctx
+	_route = "home"
+	_stack.clear()
+	_page.add_theme_constant_override("separation", 3)
+	_page.visibility_changed.connect(_visibility_changed)
+	_page.tree_exiting.connect(_disconnect)
+	if _ui.phone.has_signal("closed") and not _ui.phone.closed.is_connected(_disconnect):
+		_ui.phone.closed.connect(_disconnect)
+	_render()
+	_visibility_changed()
+
+
+func on_open(_unused_page = null, _phone = null) -> void:
+	_connect()
+	_refresh()
+
+
+func on_close(_unused_page = null, _phone = null) -> void:
+	_disconnect()
+
+
+func on_back(_unused_page = null, _phone = null) -> bool:
+	if _stack.is_empty():
+		return false
+	var previous: Dictionary = _stack.pop_back()
+	_route = previous.route
+	_kind = previous.kind
+	_symbol = previous.symbol
+	_render()
+	return true
+
+
+func _visibility_changed() -> void:
+	if is_instance_valid(_page) and _page.is_visible_in_tree():
+		on_open()
+	else:
+		_disconnect()
+
+
+func _connect() -> void:
+	if _connected or not is_instance_valid(_ctx):
+		return
+	_ctx.ticked.connect(_refresh)
+	_ctx.news_posted.connect(_on_news)
+	_connected = true
+
+
+func _disconnect() -> void:
+	if _connected and is_instance_valid(_ctx):
+		if _ctx.ticked.is_connected(_refresh):
+			_ctx.ticked.disconnect(_refresh)
+		if _ctx.news_posted.is_connected(_on_news):
+			_ctx.news_posted.disconnect(_on_news)
+	_connected = false
+
+
+func _on_news(_item: Dictionary) -> void:
+	_refresh()
+
+
+func _go(route: String, value: String = "") -> void:
+	_stack.append({"route": _route, "kind": _kind, "symbol": _symbol})
+	_route = route
+	if route == "market":
+		_kind = value
+	elif route == "asset":
+		_symbol = value
+		_days = false
+	_render()
+
+
+func _render() -> void:
+	if not is_instance_valid(_page):
+		return
+	_updates.clear()
+	_news_rows.clear()
+	_holding_rows.clear()
+	_feedback = null
+	for child: Node in _page.get_children():
+		_page.remove_child(child)
+		child.queue_free()
+	var title := _t("BLOCKX / LIVE")
+	match _route:
+		"market": title = _t("BLOCKX / STOCKS") if _kind == "stock" else _t("BLOCKX / CRYPTO")
+		"asset": title = _t("BLOCKX / %s") % _symbol
+		"news": title = _t("BLOCKX / THE WIRE")
+		"portfolio": title = _t("BLOCKX / YOUR BAG")
+	_page.add_child(_ui.title(title))
+	_body = _ui.list(_page)
+	_body.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 5)
+	match _route:
+		"home": _home()
+		"market": _market()
+		"asset": _asset()
+		"news": _news()
+		"portfolio": _portfolio()
+	var hint: Control = _ui.back_hint()
+	hint.size_flags_vertical = Control.SIZE_SHRINK_END
+	_page.add_child(hint)
+	_refresh()
+
+
+func _refresh() -> void:
+	if not is_instance_valid(_page):
+		_disconnect()
+		return
+	for update: Callable in _updates:
+		update.call()
+
+
+func _t(text: String) -> String:
+	return String(_ctx.hood.t(text))
+
+
+func _label(text: String = "", size: int = 16, color: Color = Color(0.92, 0.92, 0.86)) -> Label:
+	var label: Label = _ui.label(_t(text), size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _line(text: String, size: int = 16, color: Color = Color(0.92, 0.92, 0.86)) -> Label:
+	var label := _label(text, size, color)
+	_body.add_child(label)
+	return label
+
+
+func _button(text: String, action: Callable, size: int = 16) -> Button:
+	var button: Button = _ui.button(_t(text), action)
+	button.add_theme_font_size_override("font_size", size)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_compact_button(button)
+	button.mouse_entered.connect(_compact_button.bind(button))
+	button.mouse_exited.connect(_compact_button.bind(button))
+	button.custom_minimum_size.y = 30
+	return button
+
+
+func _compact_button(button: Button) -> void:
+	# Keep the native outline and hover, with tighter margins for phone controls.
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := button.get_theme_stylebox(state).duplicate() as StyleBox
+		style.content_margin_left = 6
+		style.content_margin_right = 6
+		style.content_margin_top = 5
+		style.content_margin_bottom = 5
+		button.add_theme_stylebox_override(state, style)
+
+
+func _row(parent: Node) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	parent.add_child(row)
+	return row
+
+
+func _rule() -> void:
+	var rule := ColorRect.new()
+	rule.color = Color(1, 1, 1, 0.18)
+	rule.custom_minimum_size.y = 1
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.add_child(rule)
+
+
+func _home() -> void:
+	_line("YOUR BLOCK. YOUR BAG.", 13, DIM)
+	var value := _line("", 28)
+	var daily := _line("", 15)
+	var cash := _line("", 14, DIM)
+	_updates.append(func():
+		value.text = _money(float(_ctx.portfolio.value(_ctx.market)))
+		var change := _day_profit()
+		daily.text = _t("TODAY %s") % _signed_money(change)
+		daily.add_theme_color_override("font_color", _ink(change))
+		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()])
+	var first := _row(_body)
+	first.add_child(_button("STOCKS", func(): _go("market", "stock")))
+	first.add_child(_button("CRYPTO", func(): _go("market", "crypto")))
+	var second := _row(_body)
+	second.add_child(_button("NEWS", func(): _go("news")))
+	second.add_child(_button("PORTFOLIO", func(): _go("portfolio")))
+	_rule()
+	_line("ON THE MOVE", 13, DIM)
+	# Three reusable slots: the leaders can change without rebuilding rows.
+	var movers := {"list": []}
+	_updates.append(func():
+		var live: Array = _ctx.market.assets().filter(func(a): return not bool(a.get("dead", false)))
+		live.sort_custom(func(a, b): return absf(float(a.get("change_pct", 0))) > absf(float(b.get("change_pct", 0))))
+		movers.list = live)
+	for index: int in range(3):
+		var slot := {"symbol": ""}
+		var button := _button("", func():
+			if not String(slot.symbol).is_empty(): _go("asset", slot.symbol))
+		_body.add_child(button)
+		_updates.append(func():
+			var assets: Array = movers.list
+			button.visible = index < assets.size()
+			if index < assets.size():
+				var asset: Dictionary = assets[index]
+				slot.symbol = asset.symbol
+				button.text = "%s  %s  %s" % [asset.symbol, _money(float(asset.price)), _percent(float(asset.get("change_pct", 0)))]
+				button.add_theme_color_override("font_color", _ink(float(asset.get("change_pct", 0)))))
+	_rule()
+	_line("FRESH OFF THE CURB", 13, DIM)
+	var headline := _line("No news. Suspiciously quiet.", 15)
+	_updates.append(func():
+		var feed: Array = _ctx.news_feed()
+		headline.text = _t(String(feed[0].get("headline", ""))) if not feed.is_empty() else _t("No news. Suspiciously quiet."))
+	_host_note()
+
+
+func _market() -> void:
+	_line("EVERY DAY IS MARKET DAY.", 13, DIM)
+	for asset: Dictionary in _ctx.market.assets():
+		if String(asset.get("kind", "stock")) == _kind:
+			_asset_row(String(asset.symbol), _body)
+	_host_note()
+
+
+func _asset_row(symbol: String, parent: VBoxContainer) -> Dictionary:
+	var live_asset: Dictionary = _ctx.market.asset(symbol)
+	var button := _button("", func(): _go("asset", String(live_asset.get("symbol", symbol))))
+	button.custom_minimum_size.y = 58
+	parent.add_child(button)
+	var padding: MarginContainer = _ui.padded(HBoxContainer.new(), 9, 6, 9, 6)
+	padding.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(padding)
+	var row := padding.get_child(0) as HBoxContainer
+	row.add_theme_constant_override("separation", 4)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	row.add_child(info)
+	var symbol_label := _label(symbol, 17)
+	info.add_child(symbol_label)
+	var detail := _label("", 12, DIM)
+	info.add_child(detail)
+	var chart := Chart.new()
+	chart.sparkline = true
+	chart.custom_minimum_size = Vector2(44, 32)
+	row.add_child(chart)
+	var prices := VBoxContainer.new()
+	prices.custom_minimum_size.x = 112
+	prices.add_theme_constant_override("separation", 1)
+	row.add_child(prices)
+	var price := _label("", 16)
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	prices.add_child(price)
+	var change := _label("", 13)
+	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	prices.add_child(change)
+	_ignore_mouse(padding)
+	button.mouse_entered.connect(func(): padding.modulate = Color.BLACK)
+	button.mouse_exited.connect(func(): padding.modulate = Color.WHITE)
+	_updates.append(func():
+		var current_symbol := String(live_asset.get("symbol", symbol))
+		var asset: Dictionary = _ctx.market.asset(current_symbol)
+		if asset.is_empty(): return
+		var pct := float(asset.get("change_pct", 0))
+		symbol_label.text = String(asset.get("symbol", symbol))
+		detail.text = _badge(asset)
+		if detail.text.is_empty(): detail.text = _t(String(asset.get("class", "")).replace("_", " ").to_upper())
+		detail.add_theme_color_override("font_color", GOLD if not _badge(asset).is_empty() else DIM)
+		price.text = _money(float(asset.price))
+		price.add_theme_font_size_override("font_size", 14 if price.text.length() > 10 else 16)
+		change.text = _percent(pct)
+		change.add_theme_color_override("font_color", _ink(pct))
+		chart.set_prices(_ctx.market.history(current_symbol, 35)))
+	return {"button": button, "detail": detail, "change": change}
+
+
+func _asset() -> void:
+	var asset: Dictionary = _ctx.market.asset(_symbol)
+	if asset.is_empty():
+		_line("This ticker left the block.")
+		return
+	var live_asset := asset
+	_line(String(asset.get("name", _symbol)), 20)
+	var price := _line("", 28)
+	var change := _line("", 14)
+	var chart := Chart.new()
+	chart.custom_minimum_size.y = 89
+	chart.label_font = price.get_theme_font("font")
+	_body.add_child(chart)
+	var ranges := _row(_body)
+	var today := _button("TODAY", func(): _days = false; _refresh(), 13)
+	var days := _button("60 DAYS", func(): _days = true; _refresh(), 13)
+	ranges.add_child(today)
+	ranges.add_child(days)
+	var position := _line("", 13, DIM)
+	var trade_buttons: Array[Button] = []
+	if _ctx.can_play():
+		var buys := _row(_body)
+		for amount: int in [100, 1000, 10000, -1]:
+			var title := {100: "$100", 1000: "$1K", 10000: "$10K", -1: "MAX"}
+			var button := _button(_t("BUY %s") % title[amount], _buy.bind(amount), 12)
+			buys.add_child(button)
+			trade_buttons.append(button)
+		var sells := _row(_body)
+		for fraction: float in [0.25, 0.5, 1.0]:
+			var title := "ALL" if fraction == 1.0 else "%d%%" % int(fraction * 100)
+			var button := _button(_t("SELL %s") % _t(title), _sell.bind(fraction), 13)
+			sells.add_child(button)
+			trade_buttons.append(button)
+	else:
+		_host_note()
+	_feedback = _line("", 13, GOLD)
+	_feedback.visible = false
+	_line(_t("FEES: %s, MIN $1") % ("1.5%" if asset.get("kind") == "crypto" else "0.5%"), 12, DIM)
+	_line(String(asset.get("tagline", "")), 15)
+	_line(String(asset.get("bio", "")), 14, DIM)
+	_rule()
+	_line("WORD ON THE STREET", 13, DIM)
+	var news := VBoxContainer.new()
+	news.add_theme_constant_override("separation", 7)
+	_body.add_child(news)
+	_updates.append(func():
+		# A relaunch renames the coin in place; follow it to its new ticker.
+		var renamed := String(live_asset.get("symbol", _symbol))
+		if renamed != _symbol:
+			_symbol = renamed
+			_render.call_deferred()
+			return
+		var current: Dictionary = _ctx.market.asset(_symbol)
+		if current.is_empty(): return
+		price.text = _money(float(current.price))
+		var pct := float(current.get("change_pct", 0))
+		change.text = "%s  %s" % [_percent(pct), _badge(current)]
+		change.add_theme_color_override("font_color", GOLD if not _badge(current).is_empty() else _ink(pct))
+		chart.set_prices(_ctx.market.day_history(_symbol) if _days else _ctx.market.history(_symbol))
+		today.text = _t("TODAY") if _days else "> %s <" % _t("TODAY")
+		days.text = "> %s <" % _t("60 DAYS") if _days else _t("60 DAYS")
+		var holding := _holding(_symbol)
+		var count := float(holding.get("shares", 0))
+		position.text = _t("YOU: %s SHARES / %s") % [_shares(count), _money(count * float(current.price))]
+		for i: int in range(trade_buttons.size()):
+			var disabled: bool = not _ctx.market.can_trade(_symbol) or not _ctx.can_play()
+			if i < 4:
+				var required: int = [100, 1000, 10000, 2][i]
+				disabled = disabled or _ctx.cash_available() < required
+			else:
+				disabled = disabled or count <= 0
+			trade_buttons[i].disabled = disabled
+		_sync_news(news, _symbol, 4))
+
+
+func _buy(amount: int) -> void:
+	if amount < 0:
+		var now := Time.get_ticks_msec() / 1000.0
+		if now > _max_armed_until or _max_armed_symbol != _symbol:
+			# MAX spends cash AND bank: make it a deliberate second tap.
+			_max_armed_until = now + MAX_CONFIRM_SECONDS
+			_max_armed_symbol = _symbol
+			if is_instance_valid(_feedback):
+				_feedback.text = _t("Tap MAX again to spend %s (cash + bank).") % _money(_ctx.cash_available(), false)
+				_feedback.visible = true
+			return
+		_max_armed_until = 0.0
+	var dollars := int(_ctx.cash_available()) if amount < 0 else amount
+	_result(_ctx.buy(_symbol, dollars), true)
+
+
+func _sell(fraction: float) -> void:
+	_result(_ctx.sell(_symbol, float(_holding(_symbol).get("shares", 0)) * fraction), false)
+
+
+func _result(result: Dictionary, buying: bool) -> void:
+	var message := _t(String(result.get("error", "Trade failed.")))
+	if bool(result.get("ok", false)):
+		message = (_t("Bought %s shares. Fee %s.") % [_shares(float(result.get("shares", 0))), _money(float(result.get("fee", 0)))]) if buying else (_t("Sold. Received %s. Fee %s.") % [_money(float(result.get("proceeds", 0))), _money(float(result.get("fee", 0)))])
+	if is_instance_valid(_feedback):
+		_feedback.text = message
+		_feedback.visible = true
+	_refresh()
+
+
+func _news() -> void:
+	_line("RUMORS MOVE MONEY.", 13, DIM)
+	_updates.append(_sync_news.bind(_body, "", 50))
+
+
+func _sync_news(parent: VBoxContainer, symbol: String, limit: int) -> void:
+	var keep: Dictionary = {}
+	var index := 0
+	for item: Dictionary in _ctx.news_feed():
+		var symbols: Array = Array(item.get("symbols", []))
+		if not symbol.is_empty() and not symbols.has(symbol): continue
+		if index >= limit: break
+		var key := "%s/%s/%s" % [item.get("day", 0), item.get("headline", ""), str(symbols)]
+		keep[key] = true
+		if not _news_rows.has(key):
+			var card := VBoxContainer.new()
+			card.add_theme_constant_override("separation", 3)
+			var tone := String(item.get("tone", "wild"))
+			var caption := _label(_t("DAY %d / %s") % [int(item.get("day", 0)), " · ".join(symbols) if not symbols.is_empty() else _t("THE BLOCK")], 12, DOWN if tone == "bad" else (UP if tone == "good" else GOLD))
+			card.add_child(caption)
+			card.add_child(_label(String(item.get("headline", "")), 16))
+			var body := String(item.get("body", ""))
+			if not body.is_empty(): card.add_child(_label(body, 13, DIM))
+			if symbol.is_empty() and not symbols.is_empty():
+				var target := String(symbols[0])
+				card.add_child(_button(_t("OPEN %s") % target, func(): _go("asset", target), 13))
+				for child: Node in card.get_children():
+					if child is Control and not child is BaseButton: _ignore_mouse(child)
+				card.mouse_filter = Control.MOUSE_FILTER_STOP
+				card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				card.gui_input.connect(func(event: InputEvent):
+					if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+						_go("asset", target))
+			parent.add_child(card)
+			_news_rows[key] = card
+		parent.move_child(_news_rows[key], index + (1 if parent == _body and _route == "news" else 0))
+		index += 1
+	for key: String in _news_rows.keys():
+		if key == "empty" and index == 0: continue
+		if not keep.has(key):
+			var old: Node = _news_rows[key]
+			old.get_parent().remove_child(old)
+			old.queue_free()
+			_news_rows.erase(key)
+	if not _news_rows.has("empty") and index == 0:
+		var empty := _label("No news. Suspiciously quiet.", 14, DIM)
+		parent.add_child(empty)
+		_news_rows["empty"] = empty
+
+
+func _portfolio() -> void:
+	_line("YOUR BAG", 13, DIM)
+	var value := _line("", 28)
+	var daily := _line("", 14)
+	var stats := _line("", 14, DIM)
+	_rule()
+	_line("HOLDINGS / UNREALIZED P&L", 12, DIM)
+	var holdings := VBoxContainer.new()
+	holdings.add_theme_constant_override("separation", 5)
+	_body.add_child(holdings)
+	var empty := _line("Your bag is empty. Start small.", 15, DIM)
+	_updates.append(func():
+		value.text = _money(float(_ctx.portfolio.value(_ctx.market)))
+		var change := _day_profit()
+		daily.text = _t("TODAY %s") % _signed_money(change)
+		daily.add_theme_color_override("font_color", _ink(change))
+		var summary: Dictionary = _ctx.portfolio.stats()
+		stats.text = _t("REALIZED %s\nDIVIDENDS %s\nBEST %s / WORST %s") % [_signed_money(_stat_amount(summary.get("realized_profit", 0))), _money(_stat_amount(summary.get("dividends_earned", 0))), _signed_money(_stat_amount(summary.get("best_trade", 0))), _signed_money(_stat_amount(summary.get("worst_trade", 0)))]
+		var keep: Dictionary = {}
+		for holding: Dictionary in _ctx.portfolio.holdings():
+			var symbol := String(holding.symbol)
+			keep[symbol] = true
+			if not _holding_rows.has(symbol):
+				var button := _button("", func(): _go("asset", symbol), 15)
+				button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				holdings.add_child(button)
+				_holding_rows[symbol] = button
+			var button: Button = _holding_rows[symbol]
+			var worth := float(holding.shares) * float(_ctx.market.price(symbol))
+			var profit := worth - float(holding.get("cost_basis", 0))
+			button.text = "%s  %s\n%s  /  %s" % [symbol, _money(worth), _signed_money(profit), _t("%s shares") % _shares(float(holding.shares))]
+			button.add_theme_color_override("font_color", _ink(profit))
+		for symbol: String in _holding_rows.keys():
+			if not keep.has(symbol):
+				var old: Node = _holding_rows[symbol]
+				holdings.remove_child(old)
+				old.queue_free()
+				_holding_rows.erase(symbol)
+		empty.visible = keep.is_empty())
+	_host_note()
+
+
+func _holding(symbol: String) -> Dictionary:
+	for item: Dictionary in _ctx.portfolio.holdings():
+		if String(item.symbol) == symbol: return item
+	return {}
+
+
+func _day_profit() -> float:
+	# Main tracks today's buys and sells, so fresh buys don't count as gains.
+	return float(_ctx.day_pnl())
+
+
+func _host_note() -> void:
+	if not _ctx.can_play():
+		_line("Trading is host only for now.", 14, GOLD)
+
+
+func _badge(asset: Dictionary) -> String:
+	if bool(asset.get("dead", false)): return _t("RUGGED")
+	if bool(asset.get("halted", false)): return _t("HALTED")
+	if float(asset.get("change_pct", 0)) >= 25.0: return _t("MOONING")
+	return ""
+
+
+func _ink(value: float) -> Color:
+	return UP if value >= 0 else DOWN
+
+
+func _percent(value: float) -> String:
+	if not is_finite(value): return "--"
+	value = snappedf(value, 0.1)
+	if is_zero_approx(value): value = 0.0
+	return ("+" if value >= 0 else "") + ("%.1f%%" % value)
+
+
+func _signed_money(value: float) -> String:
+	if not is_finite(value): return "--"
+	value = snappedf(value, 0.01)
+	return ("+" if value >= 0 else "-") + _money(absf(value))
+
+
+func _money(value: float, cents: bool = true) -> String:
+	if not is_finite(value): return "--"
+	var magnitude := absf(value)
+	var digits := 2 if cents else 0
+	if magnitude > 0 and magnitude < 0.01: digits = 6
+	if magnitude > 0 and magnitude < 0.000001: digits = 9
+	var pieces := (str("%.*f" % [digits, magnitude])).split(".")
+	var whole := String(pieces[0])
+	var grouped := ""
+	for i: int in range(whole.length()):
+		if i > 0 and (whole.length() - i) % 3 == 0: grouped += ","
+		grouped += whole[i]
+	var fraction := String(pieces[1]) if pieces.size() > 1 else ""
+	if digits > 2:
+		while fraction.ends_with("0"): fraction = fraction.trim_suffix("0")
+	return ("-" if value < 0 else "") + "$" + grouped + (("." + fraction) if not fraction.is_empty() else "")
+
+
+func _shares(value: float) -> String:
+	if value > 0 and value < 0.0001: return "%.8f" % value
+	return ("%.4f" % value).trim_suffix("0000").trim_suffix("000").trim_suffix("00").trim_suffix("0").trim_suffix(".")
+
+
+func _stat_amount(value: Variant) -> float:
+	if value is Dictionary: return float(value.get("profit", 0))
+	return float(value)
+
+
+func _ignore_mouse(node: Control) -> void:
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child: Node in node.get_children():
+		if child is Control: _ignore_mouse(child)

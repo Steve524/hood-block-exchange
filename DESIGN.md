@@ -87,7 +87,7 @@ Top level: `{"assets": [ ... ]}`.
 - `kind`: `stock` or `crypto`. `class`: one of the classes above (matches `kind`).
 - `drift`, `volatility`, `dividend` are optional; missing ones come from the class defaults below. `dividend` = fraction of price paid per share per day (only `dividend` class, others 0).
 - `ceo` (stocks) or `founder` (crypto): used by `{CEO}` in event text.
-- Meme coins only: optional `rug_chance` and `moon_chance` (per day), `relaunch_names` (list of `{"symbol","name"}` used when it relaunches after a rug).
+- Meme coins only: optional `rug_chance` and `moon_chance` (per day), `relaunch_names` (list of `{"symbol","name"}` used when it relaunches after a rug). A relaunch symbol must not match any asset's own symbol (restores would collide).
 
 Class defaults (per market day; engine owns the final numbers in `core/market.gd`):
 
@@ -95,7 +95,7 @@ Class defaults (per market day; engine owns the final numbers in `core/market.gd
 | --- | --- | --- | --- |
 | dividend | +0.3% | 1.5% | dividend 0.15-0.3%/day |
 | growth | +0.6% | 4% | |
-| volatile | +0.2% | 10% | event magnet |
+| volatile | +0.5% | 10% | event magnet; offsets volatility drag for a roughly flat median |
 | penny | 0% | 18% | floor at $0.01 |
 | major_coin | +0.8% | 7% | |
 | alt_coin | +0.5% | 14% | |
@@ -132,7 +132,7 @@ Top level: `{"arcs": [ ... ]}`.
 ```
 
 - `targets` picks the asset when the arc starts. One of:
-  - `{"symbols": ["WNGZ"]}`: a specific company's storyline.
+  - `{"symbols": ["WNGZ"]}`: a specific company's storyline. Only for stocks and non-meme coins: a rugged meme coin relaunches under a new symbol, so target meme coins by `sectors`/`tags` instead.
   - `{"classes": [...]}` and/or `{"kinds": [...]}` and/or `{"sectors": [...]}` / `{"tags": [...]}`: a **template** that can hit any matching asset. Templates are how one script gets many variants.
   - `{"scope": "market", "kinds": ["crypto"]}` (market events only): hits every matching asset at once.
 - Placeholders in `headline` and `body`: `{SYMBOL}`, `{NAME}`, `{CEO}` (falls back to founder), `{SECTOR}`. Market-scope arcs use none.
@@ -168,14 +168,17 @@ func history(symbol: String, points: int = 120) -> PackedFloat32Array   # oldest
 func day_history(symbol: String) -> PackedFloat32Array                  # closing price per day, capped at 60
 func can_trade(symbol: String) -> bool      # false while halted or dead
 func to_save() -> Dictionary                # JSON-safe
-func from_save(data: Dictionary) -> void
+func from_save(data: Dictionary) -> bool     # call after setup(); true when matching saved state restored
 ```
 
-`core/events.gd` is owned by Market (Market creates it and calls it); others don't call it directly.
+`core/events.gd` is owned by Market (Market creates it and calls it); others don't call it directly. Its `forget_symbol(symbol: String) -> void` detaches a rugged identity from active arcs, preventing old follow-ups from hitting a reused ticker.
+
+Market saves contain only moving state keyed by each asset's original symbol, plus event progress and RNG state. Loading overlays that state onto the current content: added assets start fresh, removed assets/arcs disappear, and updated text/defaults take effect. Relaunched memes retain their current symbol and name. The JSON-safe compressed snapshot keeps prices/RNG exact and chart histories at their public float32 precision. Skipped days simulate one rollover at the destination day; overdue relaunches still use absolute game days.
 
 ### `core/portfolio.gd`
 
 ```gdscript
+func setup(assets: Array) -> void          # content.assets; tells stocks from crypto for fees
 func buy(symbol: String, dollars: int, price: float) -> Dictionary    # -> {"ok", "shares", "fee", "error"}
 func sell(symbol: String, shares: float, price: float) -> Dictionary  # -> {"ok", "proceeds", "fee", "profit", "error"}
 func holdings() -> Array[Dictionary]       # {symbol, shares, cost_basis, avg_price}
@@ -191,12 +194,14 @@ Fees: stocks 0.5%, crypto 1.5%, minimum $1. Keeps flipping from being free money
 
 ### `core/wallet.gd`
 
-The only code that moves game money. Uses `GameState` (`cash_count`, `try_spend`, `add_money(amount, player, earned)`, `bank_balance`, `bank_try_spend`, `bank_add`). Host/solo only; see co-op below.
+The only code that moves game money. Uses `GameState` (`cash_count`, `try_spend`, `bank_balance`, `bank_try_spend`, `bank_add`, `note_earned`). Buys spend pocket cash, then bank. Payouts go to the bank (cash is a physical item and can spill). Host/solo only; see co-op below.
 
 ```gdscript
+func ready() -> bool      # can take money (host + live local player)
+func can_pay() -> bool    # can pay into the bank (host; no player body needed)
 func available() -> int
 func take(amount: int) -> bool
-func give(amount: int) -> void      # trading profits count as earned money
+func give(amount: int, earned_amount: int = -1) -> void   # -1 = all earned (dividends); sales pass floor(max(profit, 0))
 ```
 
 ### `ui/app.gd`
@@ -216,6 +221,7 @@ var portfolio                                   # core/portfolio.gd
 func cash_available() -> int
 func buy(symbol: String, dollars: int) -> Dictionary     # -> {"ok", "shares", "fee", "error"}; moves money
 func sell(symbol: String, shares: float) -> Dictionary   # -> {"ok", "proceeds", "fee", "profit", "error"}; moves money
+func day_pnl() -> float                         # portfolio P/L since the day started or the save was loaded (counts today's buys/sells)
 func news_feed() -> Array[Dictionary]           # newest first, max 50
 func day() -> int
 func can_play() -> bool                         # false on a co-op client (show the "host only for now" note)

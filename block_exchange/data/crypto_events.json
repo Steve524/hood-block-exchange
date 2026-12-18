@@ -1,0 +1,1300 @@
+{
+  "arcs": [
+    {
+      "id": "coin_old_oven",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "BCRST"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "wake",
+      "steps": {
+        "wake": {
+          "headline": [
+            "Oldest {SYMBOL} wallet wakes up after a decade",
+            "First-ever {NAME} wallet moves one cent"
+          ],
+          "body": [
+            "Somebody just plugged in the computer above the pizza oven.",
+            "Sal says the fan still smells like garlic."
+          ],
+          "effect": {
+            "jump": -0.07
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.45,
+                  "step": "sale"
+                },
+                {
+                  "chance": 0.55,
+                  "step": "vault"
+                }
+              ]
+            }
+          ]
+        },
+        "sale": {
+          "headline": [
+            "{NAME} whale cashes out for a row of storefronts",
+            "Original {SYMBOL} stash hits the market"
+          ],
+          "body": [
+            "The kid who built the wallet just raised Sal’s rent.",
+            "A handwritten sign in the window says NO MORE LANDLORD DISCOUNT."
+          ],
+          "effect": {
+            "jump": -0.16
+          }
+        },
+        "vault": {
+          "headline": [
+            "{SYMBOL} whale locks stash for ten more years",
+            "Old {NAME} wallet goes back to sleep"
+          ],
+          "body": [
+            "The new password is under a tile in the kitchen.",
+            "Sal laid fresh grout over the recovery phrase himself."
+          ],
+          "effect": {
+            "jump": 0.21
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_tabs",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "BLKLD"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "audit",
+      "steps": {
+        "audit": {
+          "headline": [
+            "{NAME} turns up a six-figure corner store tab",
+            "One customer owes $108,000 in {SYMBOL} receipts"
+          ],
+          "body": [
+            "The account is listed under My Man.",
+            "The owner remembers the face. That narrows it down to half the block."
+          ],
+          "effect": {
+            "jump": -0.05
+          },
+          "next": [
+            {
+              "after_days": 0.75,
+              "options": [
+                {
+                  "chance": 0.55,
+                  "step": "pay"
+                },
+                {
+                  "chance": 0.45,
+                  "step": "error"
+                }
+              ]
+            }
+          ]
+        },
+        "pay": {
+          "headline": [
+            "Mystery regular pays the entire {SYMBOL} tab",
+            "{NAME} collects on the biggest tab in town"
+          ],
+          "body": [
+            "He made the clerk count it twice for the security camera.",
+            "The clerk printed a receipt long enough to rope off the store."
+          ],
+          "effect": {
+            "jump": 0.18
+          }
+        },
+        "error": {
+          "headline": [
+            "{NAME} counted every My Man as one guy",
+            "Clerk admits {SYMBOL} mixed up 800 customers"
+          ],
+          "body": [
+            "Everybody got their own bill this morning.",
+            "The new system requires at least one detail about your shoes."
+          ],
+          "effect": {
+            "jump": -0.09
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_stoop",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "STPX"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "freeze",
+      "steps": {
+        "freeze": {
+          "headline": [
+            "{NAME} pauses withdrawals for chair repairs",
+            "{CEO} folds up the chair, freezes {SYMBOL} payouts"
+          ],
+          "body": [
+            "Deposits still work from either armrest.",
+            "There’s a line down the steps and around the building."
+          ],
+          "effect": {
+            "jump": -0.19,
+            "halt_ticks": 6
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.65,
+                  "step": "open"
+                },
+                {
+                  "chance": 0.35,
+                  "step": "short"
+                }
+              ]
+            }
+          ]
+        },
+        "open": {
+          "headline": [
+            "New lawn chair arrives, {NAME} payouts resume",
+            "{SYMBOL} customers finally get their cash"
+          ],
+          "body": [
+            "Len bought the one with lumbar support.",
+            "The line cleared before the seat cushion warmed up."
+          ],
+          "effect": {
+            "jump": 0.38
+          }
+        },
+        "short": {
+          "headline": [
+            "{NAME} reserves turn out to be store credit",
+            "{SYMBOL} vault holds one furniture gift card"
+          ],
+          "body": [
+            "The balance won’t cover a matching footrest.",
+            "Len offered everyone a seat while he figures this out."
+          ],
+          "effect": {
+            "jump": -0.34
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_yacht",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "SKFFR"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "live",
+      "steps": {
+        "live": {
+          "headline": [
+            "{CEO} streams a tour of the {SYMBOL} yacht",
+            "{NAME} boss goes live from the sun deck"
+          ],
+          "body": [
+            "Fans spot a hot tub where the lifeboat goes.",
+            "Kev calls it a floating investor meeting."
+          ],
+          "effect": {
+            "jump": 0.17
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "sink"
+                }
+              ]
+            }
+          ]
+        },
+        "sink": {
+          "headline": [
+            "{SYMBOL} yacht sinks during the live tour",
+            "{NAME} stream continues underwater"
+          ],
+          "body": [
+            "Everybody made it to the dock. The comments are still rolling in.",
+            "Kev swam the last six feet with the phone above his head."
+          ],
+          "effect": {
+            "jump": -0.32
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.6,
+                  "step": "claim"
+                },
+                {
+                  "chance": 0.4,
+                  "step": "denied"
+                }
+              ]
+            }
+          ]
+        },
+        "claim": {
+          "headline": [
+            "{NAME} insurance check buys two ferries",
+            "{SYMBOL} finally gets a working fleet"
+          ],
+          "body": [
+            "Both boats come with a strict hot tub ban.",
+            "First sailing sold out before Kev got his shoes dry."
+          ],
+          "effect": {
+            "jump": 0.48
+          }
+        },
+        "denied": {
+          "headline": [
+            "{NAME} yacht policy only covered the stereo",
+            "Insurer mails {CEO} a waterproof radio"
+          ],
+          "body": [
+            "Kev is taking requests from the pier.",
+            "The bass still hits all the way across the river."
+          ],
+          "effect": {
+            "jump": -0.19
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_funeral",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "BSSDR"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "gone",
+      "steps": {
+        "gone": {
+          "headline": [
+            "{NAME} posts memorial mix for {CEO}",
+            "{SYMBOL} fans gather for a candlelight set"
+          ],
+          "body": [
+            "Track eight is a voicemail asking for the deposit back.",
+            "The family requests bass in lieu of flowers."
+          ],
+          "effect": {
+            "jump": -0.18
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "alive"
+                }
+              ]
+            }
+          ]
+        },
+        "alive": {
+          "headline": [
+            "{CEO} caught DJing his own memorial",
+            "{NAME} founder admits he faked his death"
+          ],
+          "body": [
+            "Nobody else knew where the drop went.",
+            "He wore a fake mustache but used his regular air horn."
+          ],
+          "effect": {
+            "jump": -0.09
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.55,
+                  "step": "hit"
+                },
+                {
+                  "chance": 0.45,
+                  "step": "refund"
+                }
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "headline": [
+            "Memorial mix puts {SYMBOL} on top of the charts",
+            "{CEO} sells out the Still Here tour"
+          ],
+          "body": [
+            "The crowd knows every word of the voicemail.",
+            "Front row tickets come with a little battery candle."
+          ],
+          "effect": {
+            "jump": 0.62
+          }
+        },
+        "refund": {
+          "headline": [
+            "{NAME} ordered to refund every memorial ticket",
+            "Promoters drop {CEO} from all future lineups"
+          ],
+          "body": [
+            "Even the fog machine guy wants cash up front.",
+            "The judge asked him to turn the echo off."
+          ],
+          "effect": {
+            "jump": -0.21
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_lou",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ],
+        "sectors": [
+          "birds"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "clip",
+      "steps": {
+        "clip": {
+          "headline": [
+            "{NAME} pigeon goes viral for riding the escalator",
+            "Lou the {SYMBOL} pigeon takes the stairs on easy mode"
+          ],
+          "body": [
+            "He hops off at the bakery and walks straight past the line.",
+            "The clip hit a million views before Lou hit the second floor."
+          ],
+          "effect": {
+            "jump": 0.76
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.4,
+                  "step": "deal"
+                },
+                {
+                  "chance": 0.6,
+                  "step": "fake"
+                }
+              ]
+            }
+          ]
+        },
+        "deal": {
+          "headline": [
+            "{SYMBOL} mascot lands a bakery deal",
+            "Lou gets his own loaf, {NAME} takes off"
+          ],
+          "body": [
+            "Bev negotiated a cut of every end piece.",
+            "The first hundred bags come with a tiny footprint."
+          ],
+          "effect": {
+            "jump": 1.35
+          }
+        },
+        "fake": {
+          "headline": [
+            "Fans spot fishing line on the {SYMBOL} escalator",
+            "{NAME} pigeon clip exposed as a puppet show"
+          ],
+          "body": [
+            "The real Lou was across town fighting a bagel.",
+            "Bev says the stunt double was covered by union rules."
+          ],
+          "effect": {
+            "jump": -0.64
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_bus",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ],
+        "sectors": [
+          "transit"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "arrive",
+      "steps": {
+        "arrive": {
+          "headline": [
+            "Bus finally arrives for {CEO}",
+            "{NAME} founder boards the crosstown after all these years"
+          ],
+          "body": [
+            "The whole bench stood up and clapped.",
+            "Reggie asked the driver if he could bring the bench."
+          ],
+          "effect": {
+            "jump": 0.38
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.45,
+                  "step": "fare"
+                },
+                {
+                  "chance": 0.55,
+                  "step": "loop"
+                }
+              ]
+            }
+          ]
+        },
+        "fare": {
+          "headline": [
+            "Driver takes {SYMBOL} for the return trip",
+            "{NAME} buys a ride across town"
+          ],
+          "body": [
+            "The transfer is good until somebody remembers to stamp it.",
+            "Reggie got a window seat and a round of applause."
+          ],
+          "effect": {
+            "jump": 0.92
+          }
+        },
+        "loop": {
+          "headline": [
+            "{CEO} gets off at the exact same stop",
+            "{NAME} founder spent the whole trip in a parked bus"
+          ],
+          "body": [
+            "The driver was eating lunch.",
+            "The bench kept his spot warm."
+          ],
+          "effect": {
+            "jump": -0.53
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_meter",
+      "weight": 1,
+      "targets": {
+        "symbols": [
+          "MTRMN"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "test",
+      "steps": {
+        "test": {
+          "headline": [
+            "City tests {SYMBOL} on the busiest block downtown",
+            "{NAME} gets a shot at every meter on Main"
+          ],
+          "body": [
+            "Dottie ordered a second slice of pie to celebrate.",
+            "Parking officers are circling the diner in pairs."
+          ],
+          "effect": {
+            "jump": 0.12
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "renew"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "tow"
+                }
+              ]
+            }
+          ]
+        },
+        "renew": {
+          "headline": [
+            "City renews {NAME} deal for every district",
+            "{SYMBOL} parking spreads to both sides of town"
+          ],
+          "body": [
+            "Dottie just ordered dessert to stay.",
+            "The bodega cat now charges by the minute to sit on the bread."
+          ],
+          "effect": {
+            "jump": 0.23
+          }
+        },
+        "tow": {
+          "headline": [
+            "City tows the entire {NAME} test fleet",
+            "{SYMBOL} meters gave everyone time in the wrong zone"
+          ],
+          "body": [
+            "The clocks were set to the other coast.",
+            "Dottie finished her pie in the tow truck."
+          ],
+          "effect": {
+            "jump": -0.31
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_rug",
+      "weight": 0.38,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 10,
+      "min_day": 2,
+      "start": "vanish",
+      "steps": {
+        "vanish": {
+          "headline": [
+            "{CEO} drains {NAME} and leaves the chat",
+            "{SYMBOL} gets rugged before the meeting starts"
+          ],
+          "body": [
+            "The office is empty except for four little dents in the carpet.",
+            "The goodbye post was scheduled last week."
+          ],
+          "effect": {
+            "rug": true
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_moon",
+      "weight": 0.24,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 12,
+      "min_day": 2,
+      "start": "orbit",
+      "steps": {
+        "orbit": {
+          "headline": [
+            "{SYMBOL} goes 50x in a single tick",
+            "{NAME} jumps fiftyfold while the chat is on mute"
+          ],
+          "body": [
+            "A guy with three dollars in it just called a boat dealer.",
+            "Screenshots are flying faster than sell orders."
+          ],
+          "effect": {
+            "jump": 49
+          },
+          "next": [
+            {
+              "after_days": 0.125,
+              "options": [
+                {
+                  "chance": 1,
+                  "step": "slam"
+                }
+              ]
+            }
+          ]
+        },
+        "slam": {
+          "headline": [
+            "{SYMBOL} gives back the whole moon run",
+            "{NAME} falls 98% before the victory party"
+          ],
+          "body": [
+            "The boat dealer has stopped picking up.",
+            "The cake still says WE MADE IT."
+          ],
+          "effect": {
+            "jump": -0.98
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_pump",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "pump",
+      "steps": {
+        "pump": {
+          "headline": [
+            "Private chat picks {SYMBOL} for a group buy",
+            "{NAME} climbs as matching avatars flood the feed"
+          ],
+          "body": [
+            "All 400 members swear they got in early.",
+            "The admin keeps typing HOLD in bigger letters."
+          ],
+          "effect": {
+            "jump": 0.58
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.75,
+                  "step": "dump"
+                },
+                {
+                  "chance": 0.25,
+                  "step": "hold"
+                }
+              ]
+            }
+          ]
+        },
+        "dump": {
+          "headline": [
+            "{SYMBOL} chat admin sells first, pins apology",
+            "{NAME} group buy ends in a group goodbye"
+          ],
+          "body": [
+            "Replies have been disabled for community wellness.",
+            "The only member left is the welcome bot."
+          ],
+          "effect": {
+            "jump": -0.53
+          }
+        },
+        "hold": {
+          "headline": [
+            "Late buyers keep {NAME} rolling",
+            "{SYMBOL} outlives the group chat"
+          ],
+          "body": [
+            "The admin sold too early and wants back in.",
+            "Nobody invited the welcome bot to the new chat."
+          ],
+          "effect": {
+            "jump": 0.18
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_post",
+      "weight": 1,
+      "targets": {
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "post",
+      "steps": {
+        "post": {
+          "headline": [
+            "Pop star Lil Layaway posts three letters from {SYMBOL}",
+            "Lil Layaway tags {NAME} on a blurry breakfast pic"
+          ],
+          "body": [
+            "Fans are zooming in on a spoon for clues.",
+            "The fan club treasury moved first."
+          ],
+          "effect": {
+            "jump": 0.16
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.45,
+                  "step": "ad"
+                },
+                {
+                  "chance": 0.55,
+                  "step": "typo"
+                }
+              ]
+            }
+          ]
+        },
+        "ad": {
+          "headline": [
+            "Lil Layaway takes tour deposits in {SYMBOL}",
+            "{NAME} lands a spot on the tour bus"
+          ],
+          "body": [
+            "Even the opening act gets a wallet.",
+            "Merch prices now change between songs."
+          ],
+          "effect": {
+            "jump": 0.13
+          }
+        },
+        "typo": {
+          "headline": [
+            "Lil Layaway meant to tag a diner, drops {NAME}",
+            "{SYMBOL} post disappears during brunch"
+          ],
+          "body": [
+            "His manager took the phone away until lunch.",
+            "The diner got six thousand new followers."
+          ],
+          "effect": {
+            "jump": -0.22
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_listed",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "bell",
+      "steps": {
+        "bell": {
+          "headline": [
+            "Vault Mall puts {SYMBOL} on the big board by the pretzel stand",
+            "{NAME} makes the front page at Vault Mall"
+          ],
+          "body": [
+            "They let {CEO} ring the opening bell on a market that never closes.",
+            "A clerk spent all night making room on the light board."
+          ],
+          "effect": {
+            "jump": 0.24
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_hack",
+      "weight": 1,
+      "targets": {
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "breach",
+      "steps": {
+        "breach": {
+          "headline": [
+            "Hackers raid a popular {SYMBOL} wallet app",
+            "{NAME} traders wake up to a wallet breach"
+          ],
+          "body": [
+            "Support is asking who else knew the password was password.",
+            "The help line has switched from hold music to deep breathing."
+          ],
+          "effect": {
+            "jump": -0.22
+          },
+          "next": [
+            {
+              "after_days": 0.75,
+              "options": [
+                {
+                  "chance": 0.55,
+                  "step": "recover"
+                },
+                {
+                  "chance": 0.45,
+                  "step": "lost"
+                }
+              ]
+            }
+          ]
+        },
+        "recover": {
+          "headline": [
+            "{SYMBOL} funds recovered at the cash-out desk",
+            "Wallet crew returns missing {NAME} deposits"
+          ],
+          "body": [
+            "The thief tried to use his rewards card.",
+            "The clerk recognized the guy from the fraud training video."
+          ],
+          "effect": {
+            "jump": 0.29
+          }
+        },
+        "lost": {
+          "headline": [
+            "{NAME} wallet insurer finds a loophole",
+            "{SYMBOL} wallet claims denied in bulk"
+          ],
+          "body": [
+            "Apparently theft only counts during office hours.",
+            "The fine print came with its own magnifying glass."
+          ],
+          "effect": {
+            "jump": -0.12
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_airdrop",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "drop",
+      "steps": {
+        "drop": {
+          "headline": [
+            "Free {SYMBOL} airdrop floods the market",
+            "{NAME} gives every mailbox on the block a wallet"
+          ],
+          "body": [
+            "Half the block hit sell before opening the instructions.",
+            "Somebody registered the same duplex as a 90-unit tower."
+          ],
+          "effect": {
+            "jump": -0.21
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_whale",
+      "weight": 1,
+      "targets": {
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "bid",
+      "steps": {
+        "bid": {
+          "headline": [
+            "Mystery whale sweeps up {SYMBOL}",
+            "Anonymous buyer fills a cart with {NAME}"
+          ],
+          "body": [
+            "The only clue is a memo that says keep the change.",
+            "The order came in eleven seconds after the bingo hall closed."
+          ],
+          "effect": {
+            "jump": 0.19
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_arrest",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "cuffs",
+      "steps": {
+        "cuffs": {
+          "headline": [
+            "{CEO} arrested at the {NAME} launch party",
+            "Police escort {CEO} off the {SYMBOL} stage"
+          ],
+          "body": [
+            "The DJ kept playing through the whole thing.",
+            "The crowd thought the cuffs were part of the act."
+          ],
+          "effect": {
+            "jump": -0.27
+          },
+          "next": [
+            {
+              "after_days": 0.5,
+              "options": [
+                {
+                  "chance": 0.6,
+                  "step": "free"
+                },
+                {
+                  "chance": 0.4,
+                  "step": "bail"
+                }
+              ]
+            }
+          ]
+        },
+        "free": {
+          "headline": [
+            "Police release {CEO} after a name mix-up",
+            "{NAME} founder cleared, gets a ride back"
+          ],
+          "body": [
+            "The other suspect spells it with two extra letters.",
+            "Officers offered to restart the entrance music."
+          ],
+          "effect": {
+            "jump": 0.39
+          }
+        },
+        "bail": {
+          "headline": [
+            "Judge turns down bail in {SYMBOL}",
+            "{CEO} has to post real cash"
+          ],
+          "body": [
+            "The judge already has enough exposure to {SECTOR}.",
+            "The clerk slid the phone right back under the glass."
+          ],
+          "effect": {
+            "jump": -0.15
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_burn",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "burn",
+      "steps": {
+        "burn": {
+          "headline": [
+            "{CEO} retires a quarter of the {SYMBOL} supply",
+            "{NAME} locks away one coin in four"
+          ],
+          "body": [
+            "The key went into a storm drain in front of witnesses.",
+            "Collectors immediately started counting what was left."
+          ],
+          "effect": {
+            "jump": 0.31
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_unlock",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "unlock",
+      "steps": {
+        "unlock": {
+          "headline": [
+            "Early {SYMBOL} backers finally allowed to sell",
+            "{NAME} insiders get their coins unlocked"
+          ],
+          "body": [
+            "The first investor bought a truck before the announcement ended.",
+            "The founders’ parking lot is suddenly full of for-sale signs."
+          ],
+          "effect": {
+            "jump": -0.26
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_tips",
+      "weight": 1,
+      "targets": {
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "tips",
+      "steps": {
+        "tips": {
+          "headline": [
+            "Barbers put {SYMBOL} on the tip screen",
+            "{NAME} becomes the official currency of the barbershop"
+          ],
+          "body": [
+            "The default tip is now a very bold 35%.",
+            "One good fade paid for a new set of clippers."
+          ],
+          "effect": {
+            "jump": 0.12
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_glitch",
+      "weight": 1,
+      "targets": {
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "lag",
+      "steps": {
+        "lag": {
+          "headline": [
+            "{SYMBOL} stuck on pending longer than your cousin's \"I got you\"",
+            "{NAME} slows to one transfer per lunch break"
+          ],
+          "body": [
+            "A cashier is holding a sandwich hostage until the payment clears.",
+            "The loading wheel is getting a full workout."
+          ],
+          "effect": {
+            "jump": -0.12,
+            "vol_mult": 1.45,
+            "days": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_flash",
+      "weight": 0.55,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "sell",
+      "steps": {
+        "sell": {
+          "headline": [
+            "One fat thumb knocks 80% off {SYMBOL}",
+            "{NAME} loses 80% in one accidental sale"
+          ],
+          "body": [
+            "The seller meant to clear a notification.",
+            "That phone is getting a much thicker case."
+          ],
+          "effect": {
+            "jump": -0.8
+          },
+          "next": [
+            {
+              "after_days": 0.25,
+              "options": [
+                {
+                  "chance": 0.6,
+                  "step": "bounce"
+                },
+                {
+                  "chance": 0.4,
+                  "step": "floor"
+                }
+              ]
+            }
+          ]
+        },
+        "bounce": {
+          "headline": [
+            "Bargain hunters pile into {NAME}",
+            "{SYMBOL} claws back some ground"
+          ],
+          "body": [
+            "Yesterday’s big buyers still need binoculars to see break-even.",
+            "Everybody loves a clearance rack."
+          ],
+          "effect": {
+            "jump": 3.5
+          }
+        },
+        "floor": {
+          "headline": [
+            "{NAME} finds a basement below the basement",
+            "Even bargain hunters pass on {SYMBOL}"
+          ],
+          "body": [
+            "The chat is mostly pictures of empty folding chairs.",
+            "The last bid came from a pocket dial."
+          ],
+          "effect": {
+            "jump": -0.4
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_mural",
+      "weight": 0.65,
+      "targets": {
+        "classes": [
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "paint",
+      "steps": {
+        "paint": {
+          "headline": [
+            "New {SYMBOL} mural draws a line around the block",
+            "{NAME} takes over a whole brick wall"
+          ],
+          "body": [
+            "The artist hid a wallet address in the clouds.",
+            "The landlord is charging admission to the alley."
+          ],
+          "effect": {
+            "jump": 1.1
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_fakeout",
+      "weight": 1,
+      "targets": {
+        "classes": [
+          "alt_coin",
+          "meme_coin"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "copy",
+      "steps": {
+        "copy": {
+          "headline": [
+            "Counterfeit {SYMBOL} merch outsells the real thing",
+            "{NAME} loses the streetwear war to a folding table"
+          ],
+          "body": [
+            "The knockoff hoodie has better pockets.",
+            "Even {CEO} asked if it came in a medium."
+          ],
+          "effect": {
+            "jump": -0.19
+          }
+        }
+      }
+    },
+    {
+      "id": "coin_rent",
+      "weight": 1,
+      "targets": {
+        "kinds": [
+          "crypto"
+        ]
+      },
+      "cooldown_days": 6,
+      "min_day": 0,
+      "start": "rent",
+      "steps": {
+        "rent": {
+          "headline": [
+            "Apartment manager starts taking {SYMBOL} for rent",
+            "{NAME} gets a foot in the door at the high-rise"
+          ],
+          "body": [
+            "Laundry still takes exact change.",
+            "The landlord checks the chart before answering the buzzer."
+          ],
+          "effect": {
+            "jump": 0.14
+          }
+        }
+      }
+    }
+  ]
+}
