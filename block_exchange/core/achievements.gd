@@ -54,11 +54,12 @@ func observe(kind: String, data: Dictionary, portfolio, market, now: float) -> A
 			if closed and float(_held[symbol].realized) > 0 and _held[symbol].drawdown: _unlock("diamond_hands")
 		var basis := float(data.get("proceeds", 0)) - profit
 		if closed and basis > 0 and float(data.get("proceeds", 0)) >= basis * 10.0: _unlock("moon_rider")
-		if market.asset(symbol).get("class") == "meme_coin": _sold[symbol] = now
+		# Only a full exit counts as dodging; a $1 trim while still holding does not.
+		if closed and market.asset(symbol).get("class") == "meme_coin": _sold[symbol] = now
 		if closed: _held.erase(symbol)
 	elif kind == "rug":
 		if _owns(portfolio, symbol): _unlock("rug_victim")
-		if _sold.has(symbol) and now >= float(_sold[symbol]) and now - float(_sold[symbol]) <= 1.0: _unlock("rug_dodger")
+		if not _owns(portfolio, symbol) and _sold.has(symbol) and now >= float(_sold[symbol]) and now - float(_sold[symbol]) <= 1.0: _unlock("rug_dodger")
 		_held.erase(symbol)
 		_sold.erase(symbol)
 	elif kind == "tip":
@@ -84,7 +85,8 @@ func observe(kind: String, data: Dictionary, portfolio, market, now: float) -> A
 		var worth := float(row.shares) * float(market.price(row.symbol))
 		var basis := float(row.cost_basis)
 		if basis <= 0: continue
-		if worth <= basis * 0.5 and _held.has(row.symbol): _held[row.symbol].drawdown = true
+		# Under $100 the $1 minimum fee alone looks like a drawdown: ignore tiny positions.
+		if basis >= 100.0 and worth <= basis * 0.5 and _held.has(row.symbol): _held[row.symbol].drawdown = true
 		if worth <= basis * 0.1: _unlock("bag_holder")
 	if float(portfolio.value(market)) > 1000000.0: _unlock("whale")
 	if float(portfolio.stats().get("dividends_earned", 0)) >= 10000.0: _unlock("dividend_king")
@@ -92,7 +94,9 @@ func observe(kind: String, data: Dictionary, portfolio, market, now: float) -> A
 	for sold_symbol in _sold.keys():
 		if now - float(_sold[sold_symbol]) > 1.0: _sold.erase(sold_symbol)
 	for id in _tips.keys():
-		if _tips[id].get("real", false) and now - float(_tips[id].time) > 0.25: _tips.erase(id)
+		var age := now - float(_tips[id].time)
+		# A tip whose coin rugged during the lead never resolves: drop it after 2 days.
+		if (_tips[id].get("real", false) and age > 0.25) or age > 2.0: _tips.erase(id)
 	return _fresh.duplicate()
 
 

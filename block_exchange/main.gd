@@ -564,9 +564,12 @@ func _achievement_event(kind: String, data: Dictionary) -> void:
 	else:
 		now = float(market.day) + fmod(float(market._time), 1.0)
 	var unlocked: Array[String] = achievements.observe(kind, data, portfolio, market, now)
+	if unlocked.is_empty() or not is_instance_valid(hood):
+		return
 	for row in achievements.entries():
-		if unlocked.has(row.id) and is_instance_valid(hood):
-			_owner_toast("TROPHY: %s" % str(row.title), 0)
+		if unlocked.has(row.id):
+			# Translate the pieces, not the filled string, so lang files can match them.
+			_owner_toast(String(hood.t("TROPHY: %s")) % String(hood.t(str(row.title))), 0)
 
 
 func _is_client() -> bool:
