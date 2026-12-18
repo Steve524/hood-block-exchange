@@ -7,6 +7,9 @@ var margin := 100
 
 func build_asset(app) -> void:
 	var symbol := String(app._symbol)
+	if app._ctx.market.asset(symbol).get("class") == "meme_coin":
+		app._body.add_child(app._label("NO LEVERAGE ON MEME COINS. SPOT ONLY.", 12, app.DIM))
+		return
 	var toggle: Button = app._button("DEGEN MODE", func(): pass, 13)
 	app._body.add_child(toggle)
 	var controls := VBoxContainer.new()

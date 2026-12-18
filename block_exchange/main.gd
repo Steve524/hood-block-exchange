@@ -155,7 +155,11 @@ func open_lev(symbol: String, margin: int, lev: int, side: int) -> Dictionary:
 		return _trade_error("Opening positions is paused until saving is available.")
 	if not bool(_call(market, "can_trade", [symbol], false)):
 		return _trade_error("This asset cannot trade right now.")
-	# A moon run is public news with a near-certain pump: leverage on it would be free money.
+	# Meme coins gap 50x up or 98% down in one tick. Losses stop at the margin, so
+	# leverage on them is free money. Spot only. (Also covers moon runs.)
+	var asset_row: Variant = _call(market, "asset", [symbol], {})
+	if asset_row is Dictionary and asset_row.get("class") == "meme_coin":
+		return _trade_error("No leverage on meme coins. Buy spot like everybody else.")
 	if bool(_call(market, "mooning", [symbol], false)):
 		return _trade_error("No leverage while it's mooning. Buy spot like everybody else.")
 	_sync_roster()
@@ -569,7 +573,9 @@ func _achievement_event(kind: String, data: Dictionary) -> void:
 	for row in achievements.entries():
 		if unlocked.has(row.id):
 			# Translate the pieces, not the filled string, so lang files can match them.
-			_owner_toast(String(hood.t("TROPHY: %s")) % String(hood.t(str(row.title))), 0)
+			var template := String(hood.t("TROPHY: %s"))
+			if not template.contains("%s"): template = "TROPHY: %s"  # a lang file dropped the slot
+			_owner_toast(template % String(hood.t(str(row.title))), 0)
 
 
 func _is_client() -> bool:

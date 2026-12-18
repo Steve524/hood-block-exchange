@@ -127,7 +127,7 @@ func _receive(peer: int, data: Variant) -> void:
 	if not op is String: return
 	if not _ctx.can_play():
 		# Answer trade requests so the client UI doesn't wait forever.
-		if op != "sync" and data.get("id") is int:
+		if op != "sync" and data.get("id") is int and allow(peer, "trade", 4, 1000):
 			send(peer, {"type": "result", "result": {"ok": false, "error": "The host is still loading. Try again.",
 				"request_id": data.id, "op": op}, "own": {}})
 		return

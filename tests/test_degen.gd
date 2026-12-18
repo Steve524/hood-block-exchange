@@ -11,6 +11,8 @@ class MarketStub extends RefCounted:
 	func price(_symbol: String) -> float:
 		return quote
 	func asset(symbol: String) -> Dictionary:
+		if symbol == "MEME":
+			return {"symbol": symbol, "price": quote, "halted": false, "dead": false, "kind": "crypto", "class": "meme_coin"}
 		return {"symbol": symbol, "price": quote, "halted": halted, "dead": dead, "kind": "stock"}
 	func assets() -> Array:
 		return [asset("TEST"), {"symbol": "COIN", "kind": "crypto"}]
@@ -18,7 +20,7 @@ class MarketStub extends RefCounted:
 		return false
 
 	func can_trade(symbol: String) -> bool:
-		return symbol in ["TEST", "COIN"] and not halted and not dead
+		return symbol in ["TEST", "COIN", "MEME"] and not halted and not dead
 
 class WalletStub extends RefCounted:
 	var funds := 5000
@@ -271,4 +273,13 @@ func test_pending_feedback_waits_for_matching_host_result(t) -> void:
 	feedback.tree_exiting.emit()
 	feedback.free()
 	t.check(ctx.get_signal_connection_list("trade_result").is_empty(), "leaving page disconnects result listener")
+	ctx.free()
+
+
+func test_ctx_refuses_meme_leverage(t) -> void:
+	var ctx = _exchange()
+	var funds: int = ctx._wallet.funds
+	var result: Dictionary = ctx.open_lev("MEME", 1000, 10, 1)
+	t.check(not result.ok and String(result.error).contains("meme"), "meme coins are spot only")
+	t.check(ctx._wallet.funds == funds and ctx.portfolio.lev_positions().is_empty(), "refused open moves no money")
 	ctx.free()
