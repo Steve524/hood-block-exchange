@@ -26,6 +26,7 @@ var _feed: Array[Dictionary] = []
 var _last_day := 0
 var _last_toast := -100000.0
 var _reported: Dictionary = {}
+var _saving_ok := true
 
 
 func _mod_init(api, mod) -> void:
@@ -81,6 +82,8 @@ func cash_available() -> int:
 func buy(symbol: String, dollars: int) -> Dictionary:
 	if not can_play() or _wallet == null or not _wallet.ready():
 		return _trade_error("Trading is available to the host in a loaded world.")
+	if not _saving_ok:
+		return _trade_error("Buying is off: this game version's saves can't keep your holdings. Selling still works.")
 	if not bool(_call(market, "can_trade", [symbol], false)):
 		return _trade_error("This asset cannot trade right now.")
 	_sync_roster()
@@ -146,16 +149,27 @@ func _on_world_ready(world: Node) -> void:
 	if is_instance_valid(_save) and _save.has_method("account_id_for"):
 		account = str(_save.call("account_id_for", hood.net.my_id()))
 	_store = Store.new(_save, account)
+	_saving_ok = _store.healthy()
+	if not _saving_ok:
+		_error("Saving looks different in this game version; buying is off until the mod updates.")
+		hood.ui.toast(hood.t("Block Exchange: buying is paused until the mod updates for this game version."), 2, 8.0)
 	var data: Dictionary = _store.open_slot()
 	if _store.last_error != "":
 		_error(_store.last_error)
+	var restored := false
 	if data.get("market") is Dictionary:
 		_call(market, "from_save", [data["market"]])
-		if data.get("portfolio") is Dictionary:
-			portfolio.from_save(data["portfolio"])
-		_restore_news(data.get("news", []))
-		_last_day = int(data.get("last_day", day()))
-	else:
+		var live: Variant = _call(market, "assets", [], [])
+		if live is Array and not live.is_empty():
+			restored = true
+			if data.get("portfolio") is Dictionary:
+				portfolio.from_save(data["portfolio"])
+			_restore_news(data.get("news", []))
+			_last_day = int(data.get("last_day", day()))
+		else:
+			_error("Saved market could not be restored; starting a fresh market.")
+			_reset_market()
+	if not restored:
 		_call(market, "new_day", [day()])
 	# Apply any dead state before the app can trade a loaded position.
 	_sync_roster()
@@ -207,7 +221,7 @@ func _ticks_per_day() -> int:
 
 
 func _on_day_changed(next_day: int) -> void:
-	if not can_play() or next_day <= _last_day or _wallet == null or not _wallet.ready():
+	if not can_play() or next_day <= _last_day or _wallet == null or not _wallet.can_pay():
 		return
 	_last_day = next_day
 	_call(market, "new_day", [next_day])

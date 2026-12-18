@@ -192,9 +192,11 @@ Fees: stocks 0.5%, crypto 1.5%, minimum $1. Keeps flipping from being free money
 
 ### `core/wallet.gd`
 
-The only code that moves game money. Uses `GameState` (`cash_count`, `try_spend`, `add_money(amount, player, earned)`, `bank_balance`, `bank_try_spend`, `bank_add`). Host/solo only; see co-op below.
+The only code that moves game money. Uses `GameState` (`cash_count`, `try_spend`, `bank_balance`, `bank_try_spend`, `bank_add`, `note_earned`). Buys spend pocket cash, then bank. Payouts go to the bank (cash is a physical item and can spill). Host/solo only; see co-op below.
 
 ```gdscript
+func ready() -> bool      # can take money (host + live local player)
+func can_pay() -> bool    # can pay into the bank (host; no player body needed)
 func available() -> int
 func take(amount: int) -> bool
 func give(amount: int, earned_amount: int = -1) -> void   # -1 = all earned (dividends); sales pass floor(max(profit, 0))

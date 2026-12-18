@@ -54,7 +54,10 @@ func sell(symbol: String, shares: float, price: float) -> Dictionary:
 		return _error("Invalid sale amount.")
 	var fee := _fee(symbol, gross)
 	if gross < fee:
-		return _error("Sale must cover the trading fee.")
+		# Dust: only a full close is allowed, and it pays nothing.
+		if shares < owned and not is_equal_approx(shares, owned):
+			return _error("Sale must cover the trading fee.")
+		fee = gross
 	var basis := float(row["cost_basis"]) * (shares / owned)
 	var proceeds := gross - fee
 	var profit := proceeds - basis

@@ -215,3 +215,30 @@ func _write_game(save) -> void:
 	var file := FileAccess.open(save.path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(save._snapshot))
 	file.close()
+
+
+func test_dust_position_can_close(t) -> void:
+	var p = _ledger()
+	p.buy("TEST", 100, 10.0)
+	var shares: float = p.holdings()[0].shares
+	t.check(not p.sell("TEST", shares / 2.0, 0.01).ok, "partial dust sale still refused")
+	var result: Dictionary = p.sell("TEST", shares, 0.01)
+	t.check(result.ok, "full dust close allowed")
+	t.near(result.proceeds, 0.0, 0.000001, "dust close pays nothing")
+	t.check(p.holdings().is_empty(), "dust position removed")
+
+
+func test_store_refuses_unknown_save_shape(t) -> void:
+	var save := SaveStub.new()
+	save.path = "user://blockx_portfolio_test_shape.json"
+	var store := Store.new(save, "shape_test")
+	t.check(store.healthy(), "normal save internals are healthy")
+	store.open_slot()
+	save._snapshot = {"renamed_at": 5, "family": {"bank": 1}}
+	_write_game(save)
+	t.check(not store.checkpoint({"day": 1}, {}, [], 1), "unknown shape is not checkpointed")
+	t.check(store.last_error != "", "unknown shape reports an error")
+	t.check(Store.new(save, "shape_test").open_slot().is_empty(), "unknown shape never matches a checkpoint")
+	save.slot_index = 0
+	t.check(not store.healthy(), "saving on without a slot is unhealthy")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save.path))

@@ -16,6 +16,14 @@ func _init(save_game: Object = null, account: String = "") -> void:
 	_account = account
 
 
+## False when saving is on but the game's save internals this relies on look
+## different (a game update). Trading new money in then would not persist.
+func healthy() -> bool:
+	if not is_instance_valid(_save) or not bool(_save.get("enabled")):
+		return true
+	return int(_save.get("slot_index")) > 0 and _save.get("_snapshot") is Dictionary and _save.get("path") is String
+
+
 func open_slot() -> Dictionary:
 	last_error = ""
 	_slot_path = ""
@@ -29,6 +37,9 @@ func open_slot() -> Dictionary:
 	if game.is_empty():
 		return {}
 	var stamp := _stamp(game)
+	if stamp == "":
+		last_error = "The game's save format changed; Block Exchange starts fresh."
+		return {}
 	var checkpoints: Variant = _read(_file_path).get("checkpoints", [])
 	if checkpoints is Array:
 		for row: Variant in checkpoints:
@@ -43,8 +54,10 @@ func checkpoint(market_data: Dictionary, portfolio_data: Dictionary, feed: Array
 		return false
 	var snapshot: Variant = _save.get("_snapshot")
 	if not snapshot is Dictionary or snapshot.is_empty():
-		return false
+		return _error("The game's save snapshot is missing; holdings were not saved.")
 	var stamp := _stamp(snapshot)
+	if stamp == "":
+		return _error("The game's save format changed; holdings were not saved.")
 	var news: Array = feed.slice(0, 50).duplicate(true)
 	var rows: Array = [{"stamp": stamp, "data": {"market": market_data,
 		"portfolio": portfolio_data, "news": news, "last_day": last_day}}]
@@ -72,6 +85,11 @@ func _enabled() -> bool:
 
 
 func _stamp(game: Dictionary) -> String:
+	# Without these the stamp would match every save in the slot: refuse instead.
+	var at: Variant = game.get("saved_at")
+	var household: Variant = game.get("household")
+	if not (at is float or at is int) or float(at) <= 0.0 or not household is Dictionary or household.is_empty():
+		return ""
 	# Sort keys and normalize numbers through JSON on both sides of a restart.
 	var economy := {"saved_at": game.get("saved_at"), "household": game.get("household", {}),
 		"players": game.get("players", {})}
