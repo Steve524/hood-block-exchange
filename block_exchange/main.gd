@@ -314,6 +314,9 @@ func _on_world_ready(world: Node) -> void:
 	if _timer != null and is_instance_valid(market):
 		_timer.start()
 	_emit_ticked()
+	# Clients that stayed connected through a host reload need the new state.
+	for peer: int in hood.net.peers():
+		_exchange_net.send(peer, _net_snapshot(peer))
 
 
 func _on_session_ended(_reason: String) -> void:
@@ -642,7 +645,8 @@ func _with_account(account: String, callback: Callable) -> Variant:
 	_select_account(account)
 	var result: Variant = callback.call()
 	_stash_account()
-	_select_account(previous)
+	if previous != "":
+		_select_account(previous)
 	return result
 
 

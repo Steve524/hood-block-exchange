@@ -75,7 +75,9 @@ func reset() -> void:
 	_last_ids.clear()
 	_private_hashes.clear()
 	_assembly.clear()
-	_next_id = 0
+	# Ids only go up, across reloads too: a fresh client world must not reuse
+	# ids the host already saw (it would be locked out as "already handled").
+	_next_id = int(Time.get_unix_time_from_system() * 1000.0)
 
 
 func request_sync() -> void:
@@ -120,9 +122,16 @@ func _receive(peer: int, data: Variant) -> void:
 		var packet := decode_part(data)
 		if not packet.is_empty(): _ctx._net_apply(packet)
 		return
-	if not _ctx.can_play() or not _api.peers().has(peer): return
-	if data.get("v") != VERSION: return
-	if data.get("op") == "sync":
+	if not _api.peers().has(peer) or not _version_ok(data.get("v")): return
+	var op: Variant = data.get("op")
+	if not op is String: return
+	if not _ctx.can_play():
+		# Answer trade requests so the client UI doesn't wait forever.
+		if op != "sync" and data.get("id") is int:
+			send(peer, {"type": "result", "result": {"ok": false, "error": "The host is still loading. Try again.",
+				"request_id": data.id, "op": op}, "own": {}})
+		return
+	if op == "sync":
 		if allow(peer, "sync", 1, 2000): send(peer, _ctx._net_snapshot(peer))
 		return
 	if not valid_request(data): return
@@ -150,7 +159,7 @@ func allow(peer: int, bucket: String, limit: int, interval: int, now: int = -1) 
 
 
 static func valid_request(data: Dictionary) -> bool:
-	if data.get("v") != VERSION or not data.get("id") is int or int(data.id) <= 0: return false
+	if not _version_ok(data.get("v")) or not data.get("id") is int or int(data.id) <= 0: return false
 	var args: Variant = data.get("args")
 	if not args is Array: return false
 	match data.get("op"):
@@ -159,6 +168,11 @@ static func valid_request(data: Dictionary) -> bool:
 		"open_lev": return args.size() == 4 and _symbol(args[0]) and args[1] is int and args[1] > 0 and args[1] <= 1000000000 and args[2] is int and args[2] in [2, 5, 10] and args[3] is int and args[3] in [-1, 1]
 		"close_lev": return args.size() == 1 and args[0] is String and args[0].length() > 0 and args[0].length() <= 64
 	return false
+
+
+## Type-checked first: comparing a String to an int is a script error.
+static func _version_ok(value: Variant) -> bool:
+	return value is int and value == VERSION
 
 
 static func _symbol(value: Variant) -> bool:
@@ -179,7 +193,7 @@ static func encode(packet: Dictionary, sequence: int = 1) -> Array[Dictionary]:
 
 
 func decode_part(part: Dictionary) -> Dictionary:
-	if part.get("v") != VERSION or not part.get("seq") is int or not part.get("index") is int or not part.get("total") is int or not part.get("bytes") is PackedByteArray: return {}
+	if not _version_ok(part.get("v")) or not part.get("seq") is int or not part.get("index") is int or not part.get("total") is int or not part.get("bytes") is PackedByteArray: return {}
 	var total := int(part.total)
 	var index := int(part.index)
 	if total < 1 or total > ceili(float(MAX_BYTES) / CHUNK_BYTES) or index < 0 or index >= total or part.bytes.size() > CHUNK_BYTES: return {}
