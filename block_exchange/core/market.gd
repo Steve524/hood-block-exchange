@@ -95,7 +95,10 @@ func _move(data: Dictionary, dt: float) -> void:
 	vol = clampf(vol, 0.0, 10.0)
 	if data["class"] != "meme_coin":
 		data._anchor = clampf(float(data._anchor) * exp(clampf(float(data.drift) * dt, -1.0, 1.0)), maxf(_floor(data), float(data._initial) * 0.01), minf(PRICE_CEILING, float(data._initial) * 100.0))
-		drift += ANCHOR_PULL * log(float(data._anchor) / float(data.price))
+		# Volatility drag (-vol^2/2) sets where prices settle below the anchor.
+		# Scaling the pull by the same speed factor squared keeps that level the
+		# same on every speed, so switching speed can't be traded.
+		drift += ANCHOR_PULL * maxf(_vol_mult * _vol_mult, 0.01) * log(float(data._anchor) / float(data.price))
 	var exponent := (drift - 0.5 * vol * vol) * dt + vol * sqrt(dt) * _rng.randfn()
 	data.price = clampf(float(data.price) * exp(clampf(exponent, -20.0, 20.0)), _floor(data), PRICE_CEILING)
 	if data["class"] != "meme_coin":
