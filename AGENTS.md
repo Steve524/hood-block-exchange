@@ -28,7 +28,8 @@ The game ships its scripts inside `HOOD.pck`. Extract them to a git-ignored `ref
 ## Release
 
 - Run `python tools/privacy_check.py` before release. It scans tracked file contents for user-profile paths, drive-letter Steam paths, and emails. Put private handles or other forbidden literals in the optional, git-ignored `.privacy-denylist` (one per line; case-insensitive; `#` comments allowed). Never commit that file. New files enter the scan after the maintainer stages them.
-- Run `python tools/strings.py` after text changes; commit the sorted `lang/template.json`. See `lang/README.md` for locale contributions; the template stays outside the shipped mod.
+- After the first Workshop publish, the game writes `workshop_id` into the *deployed* `mod.json` only. Copy it into `block_exchange/mod.json` and commit it, or the next publish creates a second item. (`dev.py deploy` also keeps a deployed `workshop_id` if the repo's manifest lacks one.)
+- Run `python tools/strings.py` after text changes (CI runs `--check`); commit the sorted `lang/template.json`. See `lang/README.md` for locale contributions; the template stays outside the shipped mod.
 - `.github/workflows/tests.yml` runs on pushes and PRs with Ubuntu and the pinned official Godot 4.7.2 Linux x86_64 build. It runs the privacy check and `python tools/dev.py unit`; non-zero exits and script/parse/compile errors fail the job.
 - Local equivalents (Python 3.10+): `python tools/privacy_check.py`, `python tools/strings.py`, then `python tools/dev.py unit` with `GODOT` set to the Godot executable. The workflow's download block also runs in Bash locally; replace `$RUNNER_TEMP` with a temporary directory and set `GODOT` to the extracted binary rather than writing `$GITHUB_ENV`.
 

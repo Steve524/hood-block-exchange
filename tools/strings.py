@@ -1,6 +1,6 @@
 """Regenerate the translator template: python tools/strings.py (no dependencies)."""
 import ast
-import json
+import json, sys
 from pathlib import Path
 import re
 
@@ -59,16 +59,26 @@ def data_strings(value, selected=False, flavor=False):
         yield value
 
 
+# Built at run time (app.gd upper-cases the asset class), so the scan can't see them.
+EXTRA = ["DIVIDEND", "GROWTH", "VOLATILE", "PENNY", "MAJOR COIN", "ALT COIN", "MEME COIN"]
+
+
 def main():
-    strings = set()
+    strings = set(EXTRA)
     for path in sorted(MOD.rglob("*.gd")):
         strings.update(script_strings(path.read_text(encoding="utf-8")))
     for path in sorted((MOD / "data").glob("*.json")):
         strings.update(data_strings(json.loads(path.read_text(encoding="utf-8")),
                                     flavor=path.name == "flavor.json"))
+    text = json.dumps(dict.fromkeys(sorted(strings), ""), ensure_ascii=False, indent=2) + "\n"
+    if "--check" in sys.argv:
+        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
+        if current.replace("\r\n", "\n") != text:
+            sys.exit("lang/template.json is stale: run python tools/strings.py and commit it")
+        print(f"lang/template.json is up to date ({len(strings)} strings)")
+        return
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(dict.fromkeys(sorted(strings), ""), ensure_ascii=False, indent=2)
-                      + "\n", encoding="utf-8", newline="\n")
+    OUTPUT.write_text(text, encoding="utf-8", newline="\n")
     print(f"Wrote {len(strings)} strings to {OUTPUT.relative_to(ROOT).as_posix()}")
 
 
