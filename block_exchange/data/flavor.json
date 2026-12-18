@@ -68,7 +68,7 @@
     {
       "id": "bag_holder",
       "title": "Heirloom",
-      "desc": "Hold a position through a 90% drop."
+      "desc": "Keep holding while a position is down 90%."
     }
   ],
   "tip_senders": [
@@ -98,29 +98,29 @@
     "Ray on Layaway"
   ],
   "liquidation": [
-    "The repo crew just picked up your bag.",
+    "The repo crew just picked up your {SYMBOL} bag.",
     "Margin called. You let it go to voicemail.",
     "You got folded like a lawn chair.",
     "That trade had a shorter run than the free trial.",
-    "That trade took your lunch money AND the little juice.",
+    "{SYMBOL} took your lunch money AND the little juice.",
     "Your stop was three exits back.",
-    "Somebody come get your cousin off the chart.",
-    "You got evicted from your position mid-scroll.",
+    "Somebody come peel you off the chart.",
+    "You got evicted from {SYMBOL} mid-scroll.",
     "Even the couch checked you for change.",
     "That position is with the missing socks now.",
     "The group chat saw it. Go ahead and mute it.",
-    "That was tuition. Class dismissed.",
+    "That was {SYMBOL} tuition. Class dismissed.",
     "All that leverage and you still needed a lift home.",
     "Your bag hit the curb before trash day.",
     "The barber turned your chair away from the mirror.",
-    "The market left you on read and on foot.",
+    "{SYMBOL} left you on read and on foot.",
     "Your balance pulled a magic trick. No encore.",
     "You got cooked. They asking who made the sides.",
     "Your money got off at the last stop.",
-    "Hope you took a screenshot. That was the whole trade.",
+    "That screenshot is all you own of {SYMBOL} now.",
     "The corner store just lowered your tab limit.",
     "Your position got towed. No pickup address.",
-    "You got sent home with an empty foil pan.",
+    "{SYMBOL} sent you home with an empty foil pan.",
     "You blinked. The house kept the change."
   ],
   "tip_busted": [

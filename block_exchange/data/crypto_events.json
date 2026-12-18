@@ -781,7 +781,7 @@
           "body": [
             "All 400 members swear they got in early.",
             "The admin keeps typing HOLD in bigger letters.",
-            "The invite says keep it quiet. My dentist just forwarded it."
+            "The invite says keep it quiet. Somebody's dentist forwarded it."
           ],
           "effect": {
             "jump": 0.58
@@ -959,7 +959,7 @@
           "body": [
             "Support wants to know who else knew the password was 'password.'",
             "The help line has switched from hold music to deep breathing.",
-            "The app sent everybody a push alert saying welcome to your new phone."
+            "Every user got an alert welcoming them to a phone they don't own."
           ],
           "effect": {
             "jump": -0.14
@@ -1269,8 +1269,8 @@
           ],
           "body": [
             "A cashier is holding a sandwich hostage until the payment clears.",
-            "The cashier put a wet floor sign under the ice cream.",
-            "The cashier just offered to put my sandwich on layaway."
+            "The ice cream melted before the payment cleared.",
+            "The line at the register now has its own line."
           ],
           "effect": {
             "jump": -0.12,
