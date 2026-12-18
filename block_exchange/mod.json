@@ -8,5 +8,9 @@
   "kind": "gameplay",
   "mod_api": 1,
   "game_version": "0.14.38",
-  "tags": ["UI", "Quality of Life"]
+  "tags": [
+    "UI",
+    "Quality of Life"
+  ],
+  "workshop_id": 3858152943
 }
