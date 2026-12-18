@@ -114,7 +114,7 @@
     "Your bag hit the curb before trash day.",
     "The barber turned your chair away from the mirror.",
     "{SYMBOL} left you on read and on foot.",
-    "Your balance just did a disappearing act.",
+    "Your balance pulled a magic trick. No encore.",
     "You got cooked. They asking who made the sides.",
     "Your money got off at the last stop.",
     "That screenshot is all you own of {SYMBOL} now.",
@@ -124,17 +124,20 @@
     "You blinked. The house kept the change."
   ],
   "tip_busted": [
-    "{FROM}: my bad, that {SYMBOL} screenshot was from last year",
-    "{FROM}: turns out my {SYMBOL} guy was asking ME",
-    "{FROM}: I owe you a plate for that {SYMBOL} call",
-    "{FROM}: scratch {SYMBOL}. wrong group chat",
-    "{FROM}: my source on {SYMBOL} just lost his phone privileges",
-    "{FROM}: forget {SYMBOL}. I heard half a conversation",
-    "{FROM}: that {SYMBOL} report was a flyer for a party",
-    "{FROM}: delete my {SYMBOL} text before you show Unc",
-    "{FROM}: bad read on {SYMBOL}. had the phone upside down",
-    "{FROM}: my cousin made up that {SYMBOL} story for a ride home",
-    "{FROM}: {SYMBOL} was a dream. she left that part out",
-    "{FROM}: nobody told me the {SYMBOL} clip was a skit"
+    "my bad, that {SYMBOL} screenshot was from last year",
+    "turns out my {SYMBOL} guy was asking ME",
+    "I owe you a plate for that {SYMBOL} call",
+    "scratch {SYMBOL}. wrong group chat",
+    "my source on {SYMBOL} just lost his phone privileges",
+    "forget {SYMBOL}. I heard half a conversation",
+    "that {SYMBOL} report was a flyer for a party",
+    "delete my {SYMBOL} text before you show Unc",
+    "bad read on {SYMBOL}. had the phone upside down",
+    "my cousin made up that {SYMBOL} story for a ride home",
+    "turns out my auntie dreamed that {SYMBOL} thing",
+    "nobody told me the {SYMBOL} clip was a skit",
+    "forget what I said. my loan guy was reading his horoscope",
+    "false alarm. that was last year's mail",
+    "my source hung up mid-sentence. stand down"
   ]
 }

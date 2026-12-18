@@ -172,7 +172,7 @@
             "There’s a line down the steps and around the building."
           ],
           "effect": {
-            "jump": -0.19,
+            "jump": -0.12,
             "halt_ticks": 6
           },
           "next": [
@@ -223,7 +223,7 @@
           "Get your cash outta {SYMBOL} while the sun's still up."
         ],
         "lead_days": 0.15,
-        "accuracy": 0.71
+        "accuracy": 0.6
       }
     },
     {
@@ -248,7 +248,7 @@
             "Kev calls it a floating investor meeting."
           ],
           "effect": {
-            "jump": 0.17
+            "jump": 0.11
           },
           "next": [
             {
@@ -333,7 +333,7 @@
           "Kev got a whole camera crew down here. {SYMBOL} about to pop."
         ],
         "lead_days": 0.25,
-        "accuracy": 0.7
+        "accuracy": 0.65
       }
     },
     {
@@ -464,7 +464,7 @@
             "The clip hit a million views before Lou hit the second floor."
           ],
           "effect": {
-            "jump": 0.76
+            "jump": 0.25
           },
           "next": [
             {
@@ -514,7 +514,7 @@
           "Put a lil bread on {SYMBOL}. I got eyes on the roof."
         ],
         "lead_days": 0.12,
-        "accuracy": 0.5
+        "accuracy": 0.3
       }
     },
     {
@@ -542,7 +542,7 @@
             "Reggie asked the driver if he could bring the bench."
           ],
           "effect": {
-            "jump": 0.38
+            "jump": 0.18
           },
           "next": [
             {
@@ -592,7 +592,7 @@
           "My driver just bought {SYMBOL} at a red light. I'm riding with him."
         ],
         "lead_days": 0.18,
-        "accuracy": 0.54
+        "accuracy": 0.4
       }
     },
     {
@@ -617,7 +617,7 @@
             "Parking officers are circling the diner in pairs."
           ],
           "effect": {
-            "jump": 0.12
+            "jump": 0.09
           },
           "next": [
             {
@@ -946,7 +946,7 @@
             "The help line has switched from hold music to deep breathing."
           ],
           "effect": {
-            "jump": -0.22
+            "jump": -0.14
           },
           "next": [
             {
@@ -996,7 +996,7 @@
           "My guy fixes phones. Says stay clear of {SYMBOL} today."
         ],
         "lead_days": 0.1,
-        "accuracy": 0.64
+        "accuracy": 0.55
       }
     },
     {
@@ -1455,8 +1455,8 @@
       "start": "news",
       "steps": {
         "news": {
-          "headline": "Robed {SYMBOL} buyers chant \"NUMBER GO UP\" outside the check casher",
-          "body": "You get the robe free on your third deposit.",
+          "headline": "Tracksuit {SYMBOL} buyers chant \"NUMBER GO UP\" outside the check casher",
+          "body": "You get the tracksuit free on your third deposit.",
           "effect": {
             "jump": 0.48
           },

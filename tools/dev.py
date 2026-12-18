@@ -141,7 +141,14 @@ def unit(names=()):
     godot = os.environ.get("GODOT") or shutil.which("godot")
     if not godot:
         sys.exit("set GODOT to a Godot 4.7 executable (the _console.exe on Windows)")
-    r = subprocess.run([godot, "--headless", "--path", str(ROOT), "-s", "res://tests/run.gd", "--", *names])
+    r = subprocess.run([godot, "--headless", "--path", str(ROOT), "-s", "res://tests/run.gd", "--", *names],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    out = r.stdout + r.stderr
+    print(out)
+    # A runtime script error inside a test doesn't fail it by itself: catch it here.
+    if re.search(r"SCRIPT ERROR|Parse Error|Compile Error", out):
+        print("FAILED: script errors in the test run (see above)")
+        sys.exit(1)
     sys.exit(r.returncode)
 
 
