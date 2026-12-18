@@ -47,7 +47,7 @@
           ],
           "body": [
             "The kid who built the wallet just raised Sal’s rent.",
-            "A handwritten sign in the window says NO MORE LANDLORD DISCOUNT."
+            "The new landlord still gets carded for the lunch special."
           ],
           "effect": {
             "jump": -0.16
@@ -93,7 +93,7 @@
             "One customer owes $108,000 in {SYMBOL} receipts"
           ],
           "body": [
-            "The account is listed under My Man.",
+            "The whole tab is under 'My Man.'",
             "The owner remembers the face. That narrows it down to half the block."
           ],
           "effect": {
@@ -130,7 +130,7 @@
         },
         "error": {
           "headline": [
-            "{NAME} counted every My Man as one guy",
+            "{NAME} counted every 'My Man' as one guy",
             "Clerk admits {SYMBOL} mixed up 800 customers"
           ],
           "body": [
@@ -411,7 +411,7 @@
           ],
           "body": [
             "The crowd knows every word of the voicemail.",
-            "Front row tickets come with a little battery candle."
+            "Front-row tickets come with a little battery candle."
           ],
           "effect": {
             "jump": 0.62
@@ -567,7 +567,7 @@
           ],
           "body": [
             "The transfer is good until somebody remembers to stamp it.",
-            "Reggie got a window seat and a round of applause."
+            "Reggie got a window seat. The bench can see him from here."
           ],
           "effect": {
             "jump": 0.92
@@ -641,8 +641,8 @@
             "{SYMBOL} parking spreads to both sides of town"
           ],
           "body": [
-            "Dottie just ordered dessert to stay.",
-            "The bodega cat now charges by the minute to sit on the bread."
+            "Dottie ordered a whole pie and another hour on the meter.",
+            "Parking enforcement just ordered walking shoes in bulk."
           ],
           "effect": {
             "jump": 0.23
@@ -654,7 +654,7 @@
             "{SYMBOL} meters gave everyone time in the wrong zone"
           ],
           "body": [
-            "The clocks were set to the other coast.",
+            "Every car on Main got credit for parking on Maple.",
             "Dottie finished her pie in the tow truck."
           ],
           "effect": {
@@ -743,7 +743,7 @@
             "{NAME} falls 98% before the victory party"
           ],
           "body": [
-            "The boat dealer has stopped picking up.",
+            "One boat dealer just put a canoe back in the window.",
             "The cake still says WE MADE IT."
           ],
           "effect": {
@@ -775,11 +775,13 @@
         "pump": {
           "headline": [
             "Private chat picks {SYMBOL} for a group buy",
-            "{NAME} climbs as matching avatars flood the feed"
+            "{NAME} climbs as matching avatars flood the feed",
+            "{SYMBOL} jumps as a private chat sets a buy time"
           ],
           "body": [
             "All 400 members swear they got in early.",
-            "The admin keeps typing HOLD in bigger letters."
+            "The admin keeps typing HOLD in bigger letters.",
+            "The invite says keep it quiet. My dentist just forwarded it."
           ],
           "effect": {
             "jump": 0.58
@@ -803,11 +805,13 @@
         "dump": {
           "headline": [
             "{SYMBOL} chat admin sells first, pins apology",
-            "{NAME} group buy ends in a group goodbye"
+            "{NAME} group buy ends in a group goodbye",
+            "{SYMBOL} organizer cashes out on the countdown"
           ],
           "body": [
             "Replies have been disabled for community wellness.",
-            "The only member left is the welcome bot."
+            "The only member left is the welcome bot.",
+            "The admin changed the chat name to a single sad face."
           ],
           "effect": {
             "jump": -0.53
@@ -816,11 +820,13 @@
         "hold": {
           "headline": [
             "Late buyers keep {NAME} rolling",
-            "{SYMBOL} outlives the group chat"
+            "{SYMBOL} outlives the group chat",
+            "{SYMBOL} keeps climbing without the original crew"
           ],
           "body": [
-            "The admin sold too early and wants back in.",
-            "Nobody invited the welcome bot to the new chat."
+            "The admin wants back in at yesterday's price.",
+            "Nobody invited the welcome bot to the new chat.",
+            "Folks who missed the invite got the last laugh."
           ],
           "effect": {
             "jump": 0.18
@@ -842,12 +848,14 @@
       "steps": {
         "post": {
           "headline": [
-            "Pop star Lil Layaway posts three letters from {SYMBOL}",
-            "Lil Layaway tags {NAME} on a blurry breakfast pic"
+            "Pop star posts a breakfast pic with {SYMBOL} in the caption",
+            "Tour headliner tags {NAME} in a blurry breakfast pic",
+            "Tour headliner slips {SYMBOL} into a breakfast post"
           ],
           "body": [
             "Fans are zooming in on a spoon for clues.",
-            "The fan club treasury moved first."
+            "The fan club treasury moved first.",
+            "By the second cup of coffee, fans had a whole investment plan."
           ],
           "effect": {
             "jump": 0.16
@@ -870,12 +878,14 @@
         },
         "ad": {
           "headline": [
-            "Lil Layaway takes tour deposits in {SYMBOL}",
-            "{NAME} lands a spot on the tour bus"
+            "Pop star takes tour deposits in {SYMBOL}",
+            "{NAME} lands a spot on the tour bus",
+            "{SYMBOL} gets top billing at the merch table"
           ],
           "body": [
             "Even the opening act gets a wallet.",
-            "Merch prices now change between songs."
+            "Merch prices now change between songs.",
+            "The tour accountant just got a seat on the bus."
           ],
           "effect": {
             "jump": 0.13
@@ -883,12 +893,14 @@
         },
         "typo": {
           "headline": [
-            "Lil Layaway meant to tag a diner, drops {NAME}",
-            "{SYMBOL} post disappears during brunch"
+            "Singer meant to tag a diner, drops {NAME}",
+            "{SYMBOL} post disappears during brunch",
+            "Singer fixes breakfast tag, {SYMBOL} gives back its gains"
           ],
           "body": [
-            "His manager took the phone away until lunch.",
-            "The diner got six thousand new followers."
+            "The manager took the phone away till lunch.",
+            "The diner got six thousand new followers.",
+            "The diner just added a blue check mark to the menu."
           ],
           "effect": {
             "jump": -0.22
@@ -911,12 +923,14 @@
       "steps": {
         "bell": {
           "headline": [
-            "Vault Mall puts {SYMBOL} on the big board by the pretzel stand",
-            "{NAME} makes the front page at Vault Mall"
+            "Mall exchange lists {SYMBOL} on the board by the pretzel stand",
+            "{NAME} makes the front page at the mall exchange",
+            "{SYMBOL} lands a listing at the mall exchange"
           ],
           "body": [
             "They let {CEO} ring the opening bell on a market that never closes.",
-            "A clerk spent all night making room on the light board."
+            "A clerk spent all night making room on the light board.",
+            "Security had to move the ribbon cutting off the escalator."
           ],
           "effect": {
             "jump": 0.24
@@ -939,11 +953,13 @@
         "breach": {
           "headline": [
             "Hackers raid a popular {SYMBOL} wallet app",
-            "{NAME} traders wake up to a wallet breach"
+            "{NAME} traders wake up to a wallet breach",
+            "Thieves clean out wallets at a major {SYMBOL} app"
           ],
           "body": [
-            "Support is asking who else knew the password was password.",
-            "The help line has switched from hold music to deep breathing."
+            "Support wants to know who else knew the password was 'password.'",
+            "The help line has switched from hold music to deep breathing.",
+            "The app sent everybody a push alert saying welcome to your new phone."
           ],
           "effect": {
             "jump": -0.14
@@ -967,11 +983,13 @@
         "recover": {
           "headline": [
             "{SYMBOL} funds recovered at the cash-out desk",
-            "Wallet crew returns missing {NAME} deposits"
+            "Wallet crew returns missing {NAME} deposits",
+            "Cashier stops the {SYMBOL} heist at checkout"
           ],
           "body": [
             "The thief tried to use his rewards card.",
-            "The clerk recognized the guy from the fraud training video."
+            "The clerk recognized the guy from the fraud training video.",
+            "Hard to lay low when you ask for the whole thing in singles."
           ],
           "effect": {
             "jump": 0.29
@@ -980,11 +998,13 @@
         "lost": {
           "headline": [
             "{NAME} wallet insurer finds a loophole",
-            "{SYMBOL} wallet claims denied in bulk"
+            "{SYMBOL} wallet claims denied in bulk",
+            "Insurer leaves {SYMBOL} holders to cover the loss"
           ],
           "body": [
             "Apparently theft only counts during office hours.",
-            "The fine print came with its own magnifying glass."
+            "The fine print came with its own magnifying glass.",
+            "The policy covers the phone case and wishes you the best."
           ],
           "effect": {
             "jump": -0.12
@@ -1015,11 +1035,13 @@
         "drop": {
           "headline": [
             "Free {SYMBOL} airdrop floods the market",
-            "{NAME} gives every mailbox on the block a wallet"
+            "{NAME} gives every mailbox on the block a wallet",
+            "{SYMBOL} slips as the whole block gets free coins"
           ],
           "body": [
             "Half the block hit sell before opening the instructions.",
-            "Somebody registered the same duplex as a 90-unit tower."
+            "Somebody registered the same duplex as a 90-unit tower.",
+            "The mailman got tipped in the same stuff he just dropped off."
           ],
           "effect": {
             "jump": -0.21
@@ -1042,11 +1064,13 @@
         "bid": {
           "headline": [
             "Mystery whale sweeps up {SYMBOL}",
-            "Anonymous buyer fills a cart with {NAME}"
+            "Anonymous buyer fills a cart with {NAME}",
+            "One buyer clears the {SYMBOL} sell board"
           ],
           "body": [
-            "The only clue is a memo that says keep the change.",
-            "The order came in eleven seconds after the bingo hall closed."
+            "The order came with a note that says 'keep the change.'",
+            "The order came in eleven seconds after the bingo hall closed.",
+            "The broker had to take a breath halfway through reading the order back."
           ],
           "effect": {
             "jump": 0.19
@@ -1070,11 +1094,13 @@
         "cuffs": {
           "headline": [
             "{CEO} arrested at the {NAME} launch party",
-            "Police escort {CEO} off the {SYMBOL} stage"
+            "Police escort {CEO} off the {SYMBOL} stage",
+            "{SYMBOL} launch ends with {CEO} in the back of a squad car"
           ],
           "body": [
             "The DJ kept playing through the whole thing.",
-            "The crowd thought the cuffs were part of the act."
+            "The crowd thought the cuffs were part of the act.",
+            "The photographer kept yelling for everybody to squeeze in."
           ],
           "effect": {
             "jump": -0.27
@@ -1098,11 +1124,13 @@
         "free": {
           "headline": [
             "Police release {CEO} after a name mix-up",
-            "{NAME} founder cleared, gets a ride back"
+            "{NAME} founder cleared, gets a ride back",
+            "{CEO} walks free after police check the spelling"
           ],
           "body": [
             "The other suspect spells it with two extra letters.",
-            "Officers offered to restart the entrance music."
+            "Officers offered to restart the entrance music.",
+            "Somebody finally flipped the ID over."
           ],
           "effect": {
             "jump": 0.39
@@ -1111,11 +1139,13 @@
         "bail": {
           "headline": [
             "Judge turns down bail in {SYMBOL}",
-            "{CEO} has to post real cash"
+            "{CEO} has to post real cash",
+            "Courthouse won't take {SYMBOL} to get the founder out"
           ],
           "body": [
-            "The judge already has enough exposure to {SECTOR}.",
-            "The clerk slid the phone right back under the glass."
+            "The judge watched the price drop twice during the hearing.",
+            "The clerk slid the phone right back under the glass.",
+            "The clerk pointed to a little sign that says TRY THE ATM."
           ],
           "effect": {
             "jump": -0.15
@@ -1139,11 +1169,13 @@
         "burn": {
           "headline": [
             "{CEO} retires a quarter of the {SYMBOL} supply",
-            "{NAME} locks away one coin in four"
+            "{NAME} locks away one coin in four",
+            "{SYMBOL} burns one out of every four coins"
           ],
           "body": [
             "The key went into a storm drain in front of witnesses.",
-            "Collectors immediately started counting what was left."
+            "Collectors immediately started counting what was left.",
+            "The guy who sold last night wants to speak to whoever lit the match."
           ],
           "effect": {
             "jump": 0.31
@@ -1167,11 +1199,13 @@
         "unlock": {
           "headline": [
             "Early {SYMBOL} backers finally allowed to sell",
-            "{NAME} insiders get their coins unlocked"
+            "{NAME} insiders get their coins unlocked",
+            "{SYMBOL} drops as the first investors get the green light to sell"
           ],
           "body": [
             "The first investor bought a truck before the announcement ended.",
-            "The founders’ parking lot is suddenly full of for-sale signs."
+            "The bank opened a second window for folks in the original team shirts.",
+            "Three day-one believers just changed their bios to retired."
           ],
           "effect": {
             "jump": -0.26
@@ -1194,11 +1228,13 @@
         "tips": {
           "headline": [
             "Barbers put {SYMBOL} on the tip screen",
-            "{NAME} becomes the official currency of the barbershop"
+            "{NAME} becomes the official currency of the barbershop",
+            "A fresh cut now comes with a spot to tip in {SYMBOL}"
           ],
           "body": [
             "The default tip is now a very bold 35%.",
-            "One good fade paid for a new set of clippers."
+            "One good fade paid for a new set of clippers.",
+            "The kid who sweeps up already has his wallet code on the broom."
           ],
           "effect": {
             "jump": 0.12
@@ -1228,11 +1264,13 @@
         "lag": {
           "headline": [
             "{SYMBOL} stuck on pending longer than your cousin's \"I got you\"",
-            "{NAME} slows to one transfer per lunch break"
+            "{NAME} slows to one transfer per lunch break",
+            "{SYMBOL} payments slow to a crawl at checkout"
           ],
           "body": [
             "A cashier is holding a sandwich hostage until the payment clears.",
-            "The loading wheel is getting a full workout."
+            "The cashier put a wet floor sign under the ice cream.",
+            "The cashier just offered to put my sandwich on layaway."
           ],
           "effect": {
             "jump": -0.12,
@@ -1256,7 +1294,7 @@
       "steps": {
         "sell": {
           "headline": [
-            "One fat thumb knocks 80% off {SYMBOL}",
+            "One stray tap knocks 80% off {SYMBOL}",
             "{NAME} loses 80% in one accidental sale"
           ],
           "body": [
@@ -1353,11 +1391,13 @@
         "copy": {
           "headline": [
             "Counterfeit {SYMBOL} merch outsells the real thing",
-            "{NAME} loses the streetwear war to a folding table"
+            "{NAME} loses the streetwear war to a folding table",
+            "Bootleg {SYMBOL} gear takes over the sidewalk"
           ],
           "body": [
             "The knockoff hoodie has better pockets.",
-            "Even {CEO} asked if it came in a medium."
+            "Even {CEO} asked if it came in a medium.",
+            "The guy out front does custom stitching while you wait."
           ],
           "effect": {
             "jump": -0.19
@@ -1380,11 +1420,13 @@
         "rent": {
           "headline": [
             "Apartment manager starts taking {SYMBOL} for rent",
-            "{NAME} gets a foot in the door at the high-rise"
+            "{NAME} gets a foot in the door at the high-rise",
+            "{SYMBOL} makes the list of ways to pay rent"
           ],
           "body": [
             "Laundry still takes exact change.",
-            "The landlord checks the chart before answering the buzzer."
+            "The landlord checks the chart before answering the buzzer.",
+            "The super taped a wallet code over the mail slot."
           ],
           "effect": {
             "jump": 0.14
@@ -1405,7 +1447,7 @@
       "start": "news",
       "steps": {
         "news": {
-          "headline": "Leverage coach Ten Stack gets wiped live on a 10x {SYMBOL} long",
+          "headline": "Trading coach gets wiped out live on a 10x {SYMBOL} long",
           "body": "He was halfway through saying \"Now watch how easy this is.\"",
           "effect": {
             "jump": -0.16
@@ -1427,14 +1469,14 @@
           ]
         },
         "rally": {
-          "headline": "Viewers buy the {SYMBOL} dip while Ten Stack looks for the mute button",
+          "headline": "Viewers buy the {SYMBOL} dip while the coach hunts for the mute button",
           "body": "His mom topped the leaderboard under her real name.",
           "effect": {
             "jump": 0.24
           }
         },
         "slide": {
-          "headline": "Ten Stack tries again, takes another chunk out of {SYMBOL}",
+          "headline": "Coach tries again, takes another chunk out of {SYMBOL}",
           "body": "The replay and the live feed look exactly alike.",
           "effect": {
             "jump": -0.16
@@ -1455,7 +1497,7 @@
       "start": "news",
       "steps": {
         "news": {
-          "headline": "Tracksuit {SYMBOL} buyers chant \"NUMBER GO UP\" outside the check casher",
+          "headline": "{SYMBOL} crew in matching tracksuits chants 'NUMBER GO UP' on the corner",
           "body": "You get the tracksuit free on your third deposit.",
           "effect": {
             "jump": 0.48
@@ -1477,15 +1519,15 @@
           ]
         },
         "rally": {
-          "headline": "Second chapter of the {SYMBOL} cult opens across the street",
+          "headline": "Second chapter of the {SYMBOL} fan club opens across the street",
           "body": "They got a fog machine and a much better parking lot.",
           "effect": {
             "jump": 0.9
           }
         },
         "slide": {
-          "headline": "{SYMBOL} cult leader caught rotating a red chart sideways",
-          "body": "Half the congregation heads for the exit. The other half turns sideways.",
+          "headline": "{SYMBOL} club president caught turning a red chart sideways",
+          "body": "Half the club walks out. The other half leans left.",
           "effect": {
             "jump": -0.6
           }
@@ -1680,7 +1722,7 @@
           ]
         },
         "rally": {
-          "headline": "Slow jam brings record {SYMBOL} bids at couples skate",
+          "headline": "Slow jam draws record {SYMBOL} bids at the rink",
           "body": "Somebody paid triple to run it back and work up the nerve.",
           "effect": {
             "jump": 0.22

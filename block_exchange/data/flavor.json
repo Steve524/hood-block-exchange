@@ -8,17 +8,17 @@
     {
       "id": "first_profit",
       "title": "Lunch Is on Me",
-      "desc": "Close your first trade for a profit."
+      "desc": "Sell for a profit for the first time."
     },
     {
       "id": "diamond_hands",
       "title": "Still Got the Receipt",
-      "desc": "Hold through a 50% drop and close in the green."
+      "desc": "Ride out a 50% drop on $100 or more and exit in the green."
     },
     {
       "id": "paper_hands",
       "title": "Still Warm",
-      "desc": "Sell at a loss less than an hour after buying."
+      "desc": "Sell at a loss within an hour of your last buy."
     },
     {
       "id": "rug_victim",
@@ -28,7 +28,7 @@
     {
       "id": "rug_dodger",
       "title": "Out the Side Door",
-      "desc": "Sell a meme coin within a day before it rugs."
+      "desc": "Sell your whole stake in a meme coin less than a day before it rugs."
     },
     {
       "id": "moon_rider",
@@ -53,7 +53,7 @@
     {
       "id": "short_king",
       "title": "Paid to Hate",
-      "desc": "Close a short with at least 2x profit."
+      "desc": "Close a short with a profit of at least twice your margin."
     },
     {
       "id": "whale",
@@ -63,12 +63,12 @@
     {
       "id": "tip_follower",
       "title": "Unc Was Right",
-      "desc": "Buy within 6 hours of a tip that turns out to be true."
+      "desc": "Buy within 6 hours of a real tip that moves the market."
     },
     {
       "id": "bag_holder",
       "title": "Heirloom",
-      "desc": "Keep holding a position down 90%."
+      "desc": "Hold a position through a 90% drop."
     }
   ],
   "tip_senders": [
@@ -98,29 +98,29 @@
     "Ray on Layaway"
   ],
   "liquidation": [
-    "Your {SYMBOL} bag just got repossessed.",
+    "The repo crew just picked up your bag.",
     "Margin called. You let it go to voicemail.",
     "You got folded like a lawn chair.",
     "That trade had a shorter run than the free trial.",
-    "{SYMBOL} took your lunch money AND the little juice.",
+    "That trade took your lunch money AND the little juice.",
     "Your stop was three exits back.",
-    "Somebody come get this man off the chart.",
-    "You got evicted from {SYMBOL} mid-scroll.",
+    "Somebody come get your cousin off the chart.",
+    "You got evicted from your position mid-scroll.",
     "Even the couch checked you for change.",
     "That position is with the missing socks now.",
     "The group chat saw it. Go ahead and mute it.",
-    "You just paid tuition at the school of {SYMBOL}.",
+    "That was tuition. Class dismissed.",
     "All that leverage and you still needed a lift home.",
     "Your bag hit the curb before trash day.",
     "The barber turned your chair away from the mirror.",
-    "{SYMBOL} left you on read and on foot.",
+    "The market left you on read and on foot.",
     "Your balance pulled a magic trick. No encore.",
     "You got cooked. They asking who made the sides.",
     "Your money got off at the last stop.",
-    "That screenshot is all you own of {SYMBOL} now.",
+    "Hope you took a screenshot. That was the whole trade.",
     "The corner store just lowered your tab limit.",
     "Your position got towed. No pickup address.",
-    "{SYMBOL} sent you home with an empty foil pan.",
+    "You got sent home with an empty foil pan.",
     "You blinked. The house kept the change."
   ],
   "tip_busted": [
@@ -137,7 +137,7 @@
     "turns out my auntie dreamed that {SYMBOL} thing",
     "nobody told me the {SYMBOL} clip was a skit",
     "forget what I said. my loan guy was reading his horoscope",
-    "false alarm. that was last year's mail",
+    "false alarm. that deposit was a calendar reminder",
     "my source hung up mid-sentence. stand down"
   ]
 }
