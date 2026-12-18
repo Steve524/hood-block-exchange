@@ -1,11 +1,12 @@
 {
   "id": "block_exchange",
   "name": "Block Exchange",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "author": "steve524",
-  "description": "A stock and crypto market on your phone. Dividend stocks that grow slow, hype stocks that swing on wild news, meme coins that moon or rug. Buy with your cash, watch the headlines, sell before the CEO gets caught.",
+  "description": "Your block. Your bag. Trade parody stocks and crypto from your phone: collect dividends, chase wild headlines and street tips, or risk it all on meme coins and leveraged longs or shorts. Earn trophies, tune the market, and trade with separate portfolios in solo or co-op. Fan-made for HOOD.",
   "entry": "main.gd",
   "kind": "gameplay",
   "mod_api": 1,
-  "game_version": "0.14.38"
+  "game_version": "0.14.38",
+  "tags": ["UI", "Quality of Life"]
 }
