@@ -2530,7 +2530,7 @@
         },
         "loss": {
           "headline": "{NAME} sends a tray of all middles",
-          "body": "One auntie drew the missing corners on a napkin for the jury.",
+          "body": "One auntie drew the missing corners on a napkin and passed it around the pews.",
           "effect": {
             "jump": -0.15
           }
@@ -2735,7 +2735,7 @@
         },
         "receipt": {
           "headline": "Mayor hands {NAME} four feet of cardboard worth 89 cents",
-          "body": "The chip debt is settled. The late fees go to committee."
+          "body": "Turns out the city owed {NAME} for a bag of chips since 2011. Late fees go to committee."
         }
       }
     },
