@@ -2866,6 +2866,161 @@
           "body": "The kiosk shares a fax machine with the diner."
         }
       }
+    },
+    {
+      "id": "stock_hood_button",
+      "weight": 1.2,
+      "targets": {
+        "symbols": [
+          "HOOD"
+        ]
+      },
+      "cooldown_days": 8,
+      "min_day": 0,
+      "start": "pause",
+      "steps": {
+        "pause": {
+          "headline": [
+            "{NAME} grays out the BUY button mid-rally",
+            "{NAME} users can only sell. App says it's 'for safety'",
+            "The BUY button on {NAME} just went on vacation"
+          ],
+          "body": [
+            "Support says the button is resting. The button is fine.",
+            "The whole block is tapping a button that does nothing.",
+            "{CEO} posted a selfie from the yacht at the same time."
+          ],
+          "effect": {
+            "jump": -0.15,
+            "vol_mult": 2.0,
+            "days": 2,
+            "halt_ticks": 8
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "back"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "hearing"
+                }
+              ]
+            }
+          ]
+        },
+        "back": {
+          "headline": [
+            "{NAME} brings back the BUY button with free confetti",
+            "{CEO}: 'The button is back and it missed y'all'"
+          ],
+          "body": [
+            "Everybody forgave them in about six minutes.",
+            "The confetti is the only thing that's free."
+          ],
+          "effect": {
+            "jump": 0.17
+          }
+        },
+        "hearing": {
+          "headline": [
+            "{CEO} called to explain the button to the city council",
+            "{NAME} boss tells council 'it's complicated' four times"
+          ],
+          "body": [
+            "A council member asked to see the button. It was gray.",
+            "{CEO} brought a whiteboard. It made things worse."
+          ],
+          "effect": {
+            "jump": -0.12,
+            "drift": -0.01,
+            "days": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "stock_hood_confetti",
+      "weight": 1.0,
+      "targets": {
+        "symbols": [
+          "HOOD"
+        ]
+      },
+      "cooldown_days": 7,
+      "min_day": 0,
+      "start": "launch",
+      "tip": {
+        "from": [
+          "Lil Ledger",
+          "Unc"
+        ],
+        "text": [
+          "{SYMBOL} cooking up something shiny for the app. Watch the update.",
+          "My cousin codes for {SYMBOL}. Says the update goes crazy."
+        ],
+        "lead_days": 0.25,
+        "accuracy": 0.55
+      },
+      "steps": {
+        "launch": {
+          "headline": [
+            "{NAME} adds confetti to every trade, even the bad ones",
+            "{NAME} update turns your losses into a party"
+          ],
+          "body": [
+            "Lost half your bag? Here's a little explosion of color.",
+            "Users are trading just to see the sparkles."
+          ],
+          "effect": {
+            "jump": 0.12
+          },
+          "next": [
+            {
+              "after_days": 1,
+              "options": [
+                {
+                  "chance": 0.5,
+                  "step": "hit"
+                },
+                {
+                  "chance": 0.5,
+                  "step": "fine"
+                }
+              ]
+            }
+          ]
+        },
+        "hit": {
+          "headline": [
+            "{NAME} signups double. Grandmas want the confetti",
+            "Everybody on the block has {NAME} now"
+          ],
+          "body": [
+            "The barbershop TV shows the confetti on loop.",
+            "{CEO} says the sparkles were 'a long-term vision.'"
+          ],
+          "effect": {
+            "jump": 0.08
+          }
+        },
+        "fine": {
+          "headline": [
+            "Regulators fine {NAME} for 'excessive confetti'",
+            "{NAME} told to tone down the sparkles"
+          ],
+          "body": [
+            "The fine came with no confetti at all.",
+            "{CEO} called it 'an attack on joy.'"
+          ],
+          "effect": {
+            "jump": -0.12
+          }
+        }
+      }
     }
   ]
 }

@@ -324,6 +324,23 @@
         "rental",
         "hype"
       ]
+    },
+    {
+      "symbol": "HOOD",
+      "name": "Robbin' Da Hood",
+      "kind": "stock",
+      "class": "volatile",
+      "price": 42.0,
+      "drift": 0.005,
+      "volatility": 0.11,
+      "tagline": "Free trades. Somebody's paying.",
+      "bio": "A trading app that swore it would take from the rich and give to the block. The buy button has a mind of its own.",
+      "ceo": "Zero-Fee Zeke",
+      "sector": "finance",
+      "tags": [
+        "app",
+        "local"
+      ]
     }
   ]
 }
