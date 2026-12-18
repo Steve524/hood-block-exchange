@@ -1,0 +1,280 @@
+{
+  "assets": [
+    {
+      "symbol": "BCRST",
+      "name": "BitCrust",
+      "kind": "crypto",
+      "class": "major_coin",
+      "price": 39850,
+      "tagline": "Only 21 million slices.",
+      "bio": "Sal paid a kid two whole pies to build the first wallet. The kid still owns the building Sal rents.",
+      "founder": "Sal Two Slices",
+      "sector": "payments",
+      "tags": [
+        "payments",
+        "local"
+      ]
+    },
+    {
+      "symbol": "BLKLD",
+      "name": "Block Ledger Deluxe",
+      "kind": "crypto",
+      "class": "major_coin",
+      "price": 2140,
+      "tagline": "The block keeps receipts.",
+      "bio": "Miss Copy put every unpaid corner store tab on a public ledger. Collections tripled before lunch.",
+      "founder": "Miss Carbon Copy",
+      "sector": "payments",
+      "tags": [
+        "payments",
+        "local"
+      ]
+    },
+    {
+      "symbol": "STPX",
+      "name": "StoopEx Credit",
+      "kind": "crypto",
+      "class": "alt_coin",
+      "price": 63.25,
+      "tagline": "Trade from the top step.",
+      "bio": "Len ran a swap meet from a folding chair. His exchange still closes the help desk when it rains.",
+      "founder": "Len Lawnchair",
+      "sector": "exchange",
+      "tags": [
+        "exchange",
+        "local"
+      ]
+    },
+    {
+      "symbol": "SKFFR",
+      "name": "SkiffFare",
+      "kind": "crypto",
+      "class": "alt_coin",
+      "price": 8.75,
+      "tagline": "Skip the bridge toll.",
+      "bio": "Kev sells ferry tickets by phone. He bought a yacht before he bought a ferry.",
+      "founder": "Captain Kev Float",
+      "sector": "transit",
+      "tags": [
+        "transit",
+        "local"
+      ]
+    },
+    {
+      "symbol": "MTRMN",
+      "name": "Meter Mint",
+      "kind": "crypto",
+      "class": "alt_coin",
+      "price": 1.35,
+      "tagline": "Feed the meter from the booth.",
+      "bio": "Dottie missed dessert moving her car one too many times. Now every diner on the strip sells parking by the minute.",
+      "founder": "Dottie Doublepark",
+      "sector": "parking",
+      "tags": [
+        "parking",
+        "local"
+      ]
+    },
+    {
+      "symbol": "BSSDR",
+      "name": "BassDrop Receipt",
+      "kind": "crypto",
+      "class": "alt_coin",
+      "price": 0.086,
+      "tagline": "Pay the DJ per rewind.",
+      "bio": "Half Plug wired a tip jar to his turntables. One wedding paid for both speakers and a noise citation.",
+      "founder": "DJ Half Plug",
+      "sector": "music",
+      "tags": [
+        "music",
+        "local"
+      ]
+    },
+    {
+      "symbol": "CRMBZ",
+      "name": "Curb Crumbs",
+      "kind": "crypto",
+      "class": "meme_coin",
+      "price": 0.000004,
+      "tagline": "Backed by one very busy pigeon.",
+      "bio": "Bev taught Lou the pigeon to pick a winner off a racing form. Lou ate the ticket.",
+      "founder": "Bev Breadcrumb",
+      "sector": "birds",
+      "tags": [
+        "birds",
+        "local"
+      ],
+      "rug_chance": 0.045,
+      "moon_chance": 0.068,
+      "relaunch_names": [
+        {
+          "symbol": "CRMBX",
+          "name": "Curb Crumbs V2"
+        },
+        {
+          "symbol": "CRMBR",
+          "name": "Crumbs Reloaded"
+        },
+        {
+          "symbol": "LOUOG",
+          "name": "Lou Classic"
+        }
+      ]
+    },
+    {
+      "symbol": "YAPRX",
+      "name": "Porch Yap Reserve",
+      "kind": "crypto",
+      "class": "meme_coin",
+      "price": 0.0021,
+      "tagline": "Big bark. Short leash.",
+      "bio": "Tiny put the porch dog in charge of security. Nobody has seen a package thief or a delivery since.",
+      "founder": "Tiny Gate",
+      "sector": "dogs",
+      "tags": [
+        "dogs",
+        "local"
+      ],
+      "rug_chance": 0.035,
+      "moon_chance": 0.054,
+      "relaunch_names": [
+        {
+          "symbol": "YAPVX",
+          "name": "Porch Yap V2"
+        },
+        {
+          "symbol": "YAPOG",
+          "name": "Yap Classic"
+        },
+        {
+          "symbol": "RYAPX",
+          "name": "Yap Unleashed"
+        }
+      ]
+    },
+    {
+      "symbol": "PSPSX",
+      "name": "Pspsps Protocol",
+      "kind": "crypto",
+      "class": "meme_coin",
+      "price": 0.00073,
+      "tagline": "Nine lives. One password.",
+      "bio": "Mina runs the night shift with a deli cat named Tax. He sleeps on the warmest part of the server.",
+      "founder": "Mina Milkcrate",
+      "sector": "cats",
+      "tags": [
+        "cats",
+        "local"
+      ],
+      "rug_chance": 0.039,
+      "moon_chance": 0.06,
+      "relaunch_names": [
+        {
+          "symbol": "PSPSR",
+          "name": "Pspsps Returns"
+        },
+        {
+          "symbol": "TXCAT",
+          "name": "Tax Cat Classic"
+        },
+        {
+          "symbol": "PSPSV",
+          "name": "Pspsps V2"
+        }
+      ]
+    },
+    {
+      "symbol": "GTRRT",
+      "name": "Gutter Rat Bonds",
+      "kind": "crypto",
+      "class": "meme_coin",
+      "price": 0.000018,
+      "tagline": "First dibs on the last slice.",
+      "bio": "Roy strapped a tiny camera to a subway rat. Subscribers pay extra to see where the pizza goes.",
+      "founder": "Roy Cheddar",
+      "sector": "rodents",
+      "tags": [
+        "rodents",
+        "local"
+      ],
+      "rug_chance": 0.05,
+      "moon_chance": 0.073,
+      "relaunch_names": [
+        {
+          "symbol": "RATVX",
+          "name": "Gutter Rat V2"
+        },
+        {
+          "symbol": "RATOG",
+          "name": "Gutter Rat Classic"
+        },
+        {
+          "symbol": "RATRX",
+          "name": "Rat Bonds Reloaded"
+        }
+      ]
+    },
+    {
+      "symbol": "NXBUS",
+      "name": "Next Bus Bucks",
+      "kind": "crypto",
+      "class": "meme_coin",
+      "price": 0.014,
+      "tagline": "Five minutes away since Tuesday.",
+      "bio": "Reggie launched a coin while waiting for the crosstown bus. He had time to write the whole white paper on the bench.",
+      "founder": "Reggie Transfers",
+      "sector": "transit",
+      "tags": [
+        "transit",
+        "local"
+      ],
+      "rug_chance": 0.043,
+      "moon_chance": 0.065,
+      "relaunch_names": [
+        {
+          "symbol": "NXBSV",
+          "name": "Next Bus V2"
+        },
+        {
+          "symbol": "NBSOG",
+          "name": "Bus Bucks Classic"
+        },
+        {
+          "symbol": "NBEXP",
+          "name": "Next Bus Express"
+        }
+      ]
+    },
+    {
+      "symbol": "DIPBX",
+      "name": "Dip Box Deluxe",
+      "kind": "crypto",
+      "class": "meme_coin",
+      "price": 0.000095,
+      "tagline": "Two free. Third one costs you.",
+      "bio": "Junior got paid in dipping sauce for a summer. His emergency fund takes up a whole drawer.",
+      "founder": "Sauce Boss Junior",
+      "sector": "food",
+      "tags": [
+        "food",
+        "local"
+      ],
+      "rug_chance": 0.041,
+      "moon_chance": 0.063,
+      "relaunch_names": [
+        {
+          "symbol": "DIPVX",
+          "name": "Dip Box V2"
+        },
+        {
+          "symbol": "DIPOG",
+          "name": "Dip Box Classic"
+        },
+        {
+          "symbol": "DIPRX",
+          "name": "Dip Box Refilled"
+        }
+      ]
+    }
+  ]
+}
