@@ -87,7 +87,7 @@ Top level: `{"assets": [ ... ]}`.
 - `kind`: `stock` or `crypto`. `class`: one of the classes above (matches `kind`).
 - `drift`, `volatility`, `dividend` are optional; missing ones come from the class defaults below. `dividend` = fraction of price paid per share per day (only `dividend` class, others 0).
 - `ceo` (stocks) or `founder` (crypto): used by `{CEO}` in event text.
-- Meme coins only: optional `rug_chance` and `moon_chance` (per day), `relaunch_names` (list of `{"symbol","name"}` used when it relaunches after a rug).
+- Meme coins only: optional `rug_chance` and `moon_chance` (per day), `relaunch_names` (list of `{"symbol","name"}` used when it relaunches after a rug). A relaunch symbol must not match any asset's own symbol (restores would collide).
 
 Class defaults (per market day; engine owns the final numbers in `core/market.gd`):
 
@@ -221,7 +221,7 @@ var portfolio                                   # core/portfolio.gd
 func cash_available() -> int
 func buy(symbol: String, dollars: int) -> Dictionary     # -> {"ok", "shares", "fee", "error"}; moves money
 func sell(symbol: String, shares: float) -> Dictionary   # -> {"ok", "proceeds", "fee", "profit", "error"}; moves money
-func day_pnl() -> float                         # portfolio P/L since the day started (counts today's buys/sells)
+func day_pnl() -> float                         # portfolio P/L since the day started or the save was loaded (counts today's buys/sells)
 func news_feed() -> Array[Dictionary]           # newest first, max 50
 func day() -> int
 func can_play() -> bool                         # false on a co-op client (show the "host only for now" note)

@@ -174,9 +174,10 @@ func _on_world_ready(world: Node) -> void:
 		_error(_store.last_error)
 	var restored := false
 	if data.get("market") is Dictionary:
-		_call(market, "from_save", [data["market"]])
-		var live: Variant = _call(market, "assets", [], [])
-		if live is Array and not live.is_empty():
+		# from_save is false when the saved market can't be read. Then the saved
+		# portfolio must not be laid over fresh prices (a crashed stock would
+		# come back at its starting price).
+		if bool(_call(market, "from_save", [data["market"]], false)):
 			restored = true
 			if data.get("portfolio") is Dictionary:
 				portfolio.from_save(data["portfolio"])

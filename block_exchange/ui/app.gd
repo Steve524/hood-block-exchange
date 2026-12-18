@@ -22,6 +22,7 @@ var _connected := false
 var _news_rows: Dictionary = {}
 var _holding_rows: Dictionary = {}
 var _max_armed_until := 0.0
+var _max_armed_symbol := ""
 const MAX_CONFIRM_SECONDS := 3.0
 
 
@@ -101,6 +102,8 @@ func _go(route: String, value: String = "") -> void:
 
 
 func _render() -> void:
+	if not is_instance_valid(_page):
+		return
 	_updates.clear()
 	_news_rows.clear()
 	_holding_rows.clear()
@@ -376,9 +379,10 @@ func _asset() -> void:
 func _buy(amount: int) -> void:
 	if amount < 0:
 		var now := Time.get_ticks_msec() / 1000.0
-		if now > _max_armed_until:
+		if now > _max_armed_until or _max_armed_symbol != _symbol:
 			# MAX spends cash AND bank: make it a deliberate second tap.
 			_max_armed_until = now + MAX_CONFIRM_SECONDS
+			_max_armed_symbol = _symbol
 			if is_instance_valid(_feedback):
 				_feedback.text = _t("Tap MAX again to spend %s (cash + bank).") % _money(_ctx.cash_available(), false)
 				_feedback.visible = true
