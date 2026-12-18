@@ -3,7 +3,7 @@
 
 Open **BLOCKX** on your phone in [HOOD](https://store.steampowered.com/app/5165390/HOOD/) to trade fictional stocks and crypto with your in-game cash. Collect a daily dividend from Wingz N Thingz or put your rent money into Curb Crumbs, a coin backed by one very busy pigeon.
 
-- **18 stocks** across four classes. Dividend stocks pay each game day. Growth stocks swing a bit more. Volatile stocks live and die by the headlines. Penny stocks can drop to a cent.
+- **19 stocks** across four classes, including **Robbin' Da Hood (HOOD)**, the trading app with a mind of its own. Dividend stocks pay each game day. Growth stocks swing a bit more. Volatile stocks live and die by the headlines. Penny stocks can drop to a cent.
 - **12 coins** from majors like BitCrust to riskier altcoins and meme coins. A meme coin can shoot up, crash to zero and relaunch under a new name.
 - **News and street tips** give you a reason to check your phone. Stories branch over several days. A tip might get you in early or turn out to be made up.
 - **Degen Mode** lets you bet on a rise (long) or a fall (short) at 2x, 5x or 10x. Meme coins sit this one out.
