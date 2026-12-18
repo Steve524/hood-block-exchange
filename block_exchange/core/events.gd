@@ -32,6 +32,8 @@ func tick(delta_days: float) -> void:
 		var pending: Array = running.pending.duplicate(true)
 		running.pending.clear()
 		for follow in pending:
+			if running.symbols.is_empty():
+				break
 			if float(follow.due) <= _time + 0.00000001:
 				_fire(running, _choose(follow.options))
 			else:
@@ -82,15 +84,12 @@ func _try_start(kind: String) -> void:
 		if already_active:
 			continue
 		var matches: Array = []
-		var blocked := false
 		for asset in market.assets():
 			if not _matches(asset, arc.targets) or (not market_scope and asset.kind != kind):
 				continue
-			if _busy(asset.symbol):
-				blocked = true
-			else:
+			if not _busy(asset.symbol):
 				matches.append(asset.symbol)
-		if matches.is_empty() or (market_scope and blocked):
+		if matches.is_empty():
 			continue
 		var weight := float(arc.get("weight", 1.0))
 		if weight <= 0:
@@ -116,6 +115,14 @@ func _try_start(kind: String) -> void:
 	if running.pending.is_empty():
 		_finish(running)
 		_active.erase(running)
+
+
+func forget_symbol(symbol: String) -> void:
+	# Keep the runner array stable if a rug happens inside _fire()/tick().
+	for running in _active:
+		running.symbols.erase(symbol)
+		if running.symbols.is_empty():
+			running.pending.clear()
 
 
 func _finish(running: Dictionary) -> void:
@@ -150,7 +157,7 @@ func _fire(running: Dictionary, step_id: String) -> void:
 	var effect: Dictionary = step.get("effect", {})
 	var symbols := PackedStringArray()
 	var subject: Dictionary = {}
-	for symbol in running.symbols:
+	for symbol in running.symbols.duplicate():
 		var asset: Dictionary = market.asset(symbol)
 		if asset.is_empty() or asset.get("dead", false):
 			continue
@@ -162,8 +169,9 @@ func _fire(running: Dictionary, step_id: String) -> void:
 		var move := float(effect.get("jump", effect.get("drift", 0.0)))
 		var tone := "good" if move > 0 else ("bad" if move < 0 or effect.get("rug", false) else "wild")
 		market.news.emit({"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone})
-	for follow in step.get("next", []):
-		running.pending.append({"due": _time + float(follow.after_days), "options": follow.options.duplicate(true)})
+	if not running.symbols.is_empty():
+		for follow in step.get("next", []):
+			running.pending.append({"due": _time + float(follow.after_days), "options": follow.options.duplicate(true)})
 
 
 func to_save() -> Dictionary:
@@ -171,9 +179,38 @@ func to_save() -> Dictionary:
 
 
 func from_save(data: Dictionary) -> void:
-	_time = float(data.get("time", 0))
+	if _number(data.get("time")):
+		_time = maxf(0.0, float(data.time))
 	_active.clear()
-	for running in data.get("active", []):
-		if running is Dictionary and _arcs.has(running.get("id")):
-			_active.append(running.duplicate(true))
-	_cooldowns = data.get("cooldowns", {}).duplicate(true)
+	if data.get("active") is Array:
+		for running in data.active:
+			if not running is Dictionary or not _arcs.has(running.get("id")) or not running.get("symbols") is Array or not running.get("pending") is Array:
+				continue
+			var symbols: Array = []
+			for symbol in running.symbols:
+				if symbol is String and not _market.get_ref().asset(symbol).is_empty() and not _busy(symbol) and not symbols.has(symbol):
+					symbols.append(symbol)
+			var pending: Array = []
+			for follow in running.pending:
+				if not follow is Dictionary or not _number(follow.get("due")) or not follow.get("options") is Array or follow.options.is_empty():
+					continue
+				var valid := true
+				var total := 0.0
+				for option in follow.options:
+					if not option is Dictionary or not _number(option.get("chance")) or float(option.chance) < 0 or float(option.chance) > 1 or not option.get("step") is String or not _arcs[running.id].steps.has(option.step):
+						valid = false
+						break
+					total += float(option.chance)
+				if valid and absf(total - 1.0) <= 0.0001:
+					pending.append(follow.duplicate(true))
+			if not symbols.is_empty() and not pending.is_empty():
+				_active.append({"id": running.id, "symbols": symbols, "pending": pending})
+	_cooldowns.clear()
+	if data.get("cooldowns") is Dictionary:
+		for id in data.cooldowns:
+			if _arcs.has(id) and _number(data.cooldowns[id]):
+				_cooldowns[id] = maxf(0.0, float(data.cooldowns[id]))
+
+
+func _number(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value))

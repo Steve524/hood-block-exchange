@@ -1,0 +1,16 @@
+{
+  "assets": [
+    {"symbol": "SHOP", "name": "Shop", "kind": "stock", "class": "growth", "price": 10, "sector": "retail", "tags": ["local"]},
+    {"symbol": "MEME", "name": "Meme", "kind": "crypto", "class": "meme_coin", "price": 0.01, "sector": "memes", "tags": ["local"]}
+  ],
+  "arcs": [
+    {"id": "self_cycle", "targets": {"symbols": ["SHOP"]}, "start": "a", "steps": {"a": {"headline": "Loop", "next": [{"after_days": 1, "options": [{"chance": 1, "step": "a"}]}]}}},
+    {"id": "two_cycle", "targets": {"symbols": ["SHOP"]}, "start": "a", "steps": {"a": {"headline": "A", "next": [{"after_days": 1, "options": [{"chance": 1, "step": "b"}]}]}, "b": {"headline": "B", "next": [{"after_days": 1, "options": [{"chance": 1, "step": "a"}]}]}}},
+    {"id": "unsafe_rug", "targets": {"tags": ["local"]}, "start": "a", "steps": {"a": {"headline": "Gone", "effect": {"rug": true}}}},
+    {"id": "empty_sector", "targets": {"sectors": ["space"]}, "start": "a", "steps": {"a": {"headline": "Empty"}}},
+    {"id": "empty_tag", "targets": {"tags": ["space"]}, "start": "a", "steps": {"a": {"headline": "Empty"}}},
+    {"id": "empty_class", "targets": {"classes": ["dividend"]}, "start": "a", "steps": {"a": {"headline": "Empty"}}},
+    {"id": "safe_rug", "targets": {"tags": ["local"], "classes": ["meme_coin"]}, "start": "a", "steps": {"a": {"headline": "Gone", "effect": {"rug": true}}}},
+    {"id": "valid_branches", "targets": {"sectors": ["retail"]}, "start": "a", "steps": {"a": {"headline": "A", "next": [{"after_days": 1, "options": [{"chance": 0.5, "step": "b"}, {"chance": 0.5, "step": "c"}]}]}, "b": {"headline": "B", "next": [{"after_days": 1, "options": [{"chance": 1, "step": "d"}]}]}, "c": {"headline": "C", "next": [{"after_days": 1, "options": [{"chance": 1, "step": "d"}]}]}, "d": {"headline": "D"}}}
+  ]
+}

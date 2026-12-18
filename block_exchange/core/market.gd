@@ -8,7 +8,7 @@ const Events = preload("events.gd")
 const DEFAULTS := {
 	"dividend": {"drift": 0.003, "volatility": 0.015, "dividend": 0.002},
 	"growth": {"drift": 0.006, "volatility": 0.04, "dividend": 0.0},
-	"volatile": {"drift": 0.002, "volatility": 0.10, "dividend": 0.0},
+	"volatile": {"drift": 0.005, "volatility": 0.10, "dividend": 0.0},
 	"penny": {"drift": 0.0, "volatility": 0.18, "dividend": 0.0},
 	"major_coin": {"drift": 0.008, "volatility": 0.07, "dividend": 0.0},
 	"alt_coin": {"drift": 0.005, "volatility": 0.14, "dividend": 0.0},
@@ -42,7 +42,7 @@ func setup(content: Dictionary, seed: int = 0) -> void:
 			if not data.has(key):
 				data[key] = DEFAULTS[data["class"]][key]
 		var initial := clampf(float(data.price), _floor(data), PRICE_CEILING)
-		data.merge({"price": initial, "open": initial, "change_pct": 0.0, "halted": false, "dead": false, "_anchor": initial, "_initial": initial, "_ticks": [initial], "_closes": [], "_effects": [], "_halt": 0, "_relaunch_day": -1, "_relaunch_index": 0}, true)
+		data.merge({"price": initial, "open": initial, "change_pct": 0.0, "halted": false, "dead": false, "_anchor": initial, "_initial": initial, "_original_symbol": data.symbol, "_ticks": [initial], "_closes": [], "_effects": [], "_pending_jumps": [], "_halt": 0, "_relaunch_day": -1, "_relaunch_index": 0}, true)
 		_assets.append(data)
 		_by_symbol[data.symbol] = data
 	_events.setup(self, _arcs, _rng)
@@ -62,6 +62,9 @@ func tick(ticks_per_day: int) -> void:
 			data._halt = int(data._halt) - 1
 			if data._halt == 0:
 				data.halted = false
+				for jump in data._pending_jumps:
+					_jump(data, jump)
+				data._pending_jumps.clear()
 				asset_changed.emit(data.symbol)
 		elif not data.dead:
 			_move(data, dt)
@@ -93,7 +96,10 @@ func _move(data: Dictionary, dt: float) -> void:
 func new_day(next_day: int) -> void:
 	if next_day <= day:
 		return
-	# Process every crossed day once; ticks remain the source of intraday time.
+	# Installation or a clock jump has no intervening ticks to simulate.
+	# Keep absolute days for overdue relaunches, but roll over only once.
+	if next_day - day > 1:
+		day = next_day - 1
 	for current_day in range(day + 1, next_day + 1):
 		day = current_day
 		for data in _assets:
@@ -111,8 +117,10 @@ func new_day(next_day: int) -> void:
 			if _rng.randf() < float(data.rug_chance):
 				_rug(data)
 			elif _rng.randf() < float(data.moon_chance):
+				if data._effects.any(func(effect): return effect.get("_moon", false)):
+					continue
 				# A 3-10x pump spread across a quarter day, rather than one jump.
-				apply_effect(data.symbol, {"drift": log(_rng.randf_range(3.0, 10.0)) / 0.25, "vol_mult": 1.5, "days": 0.25})
+				apply_effect(data.symbol, {"drift": log(_rng.randf_range(3.0, 10.0)) / 0.25, "vol_mult": 1.5, "days": 0.25, "_moon": true})
 				_post(data, "%s takes the express elevator to the moon" % data.name, "Nobody can explain the chart. Everybody has a screenshot.", "good")
 
 
@@ -149,13 +157,18 @@ func apply_effect(symbol: String, effect: Dictionary) -> void:
 	if effect.get("rug", false) and data["class"] == "meme_coin":
 		_rug(data)
 		return
-	if effect.has("jump") and not data.halted:
-		data.price = clampf(float(data.price) * maxf(0.0, 1.0 + float(effect.jump)), _floor(data), PRICE_CEILING)
-		data.change_pct = (float(data.price) / float(data.open) - 1.0) * 100.0
+	if effect.has("jump"):
+		if data.halted:
+			data._pending_jumps.append(float(effect.jump))
+		else:
+			_jump(data, float(effect.jump))
 	if effect.has("drift") or effect.has("vol_mult"):
 		var days := float(effect.get("days", 1.0))
 		if days > 0:
-			data._effects.append({"drift": float(effect.get("drift", 0)), "vol_mult": float(effect.get("vol_mult", 1)), "until": _time + days})
+			var active := {"drift": float(effect.get("drift", 0)), "vol_mult": float(effect.get("vol_mult", 1)), "until": _time + days}
+			if effect.get("_moon", false):
+				active._moon = true
+			data._effects.append(active)
 	if int(effect.get("halt_ticks", 0)) > 0:
 		data._halt = maxi(int(data._halt), int(effect.halt_ticks))
 		if not data.halted:
@@ -163,17 +176,24 @@ func apply_effect(symbol: String, effect: Dictionary) -> void:
 			asset_changed.emit(symbol)
 
 
+func _jump(data: Dictionary, jump: float) -> void:
+	data.price = clampf(float(data.price) * maxf(0.0, 1.0 + jump), _floor(data), PRICE_CEILING)
+	data.change_pct = (float(data.price) / float(data.open) - 1.0) * 100.0
+
+
 func _floor(data: Dictionary) -> float:
 	return MEME_FLOOR if data["class"] == "meme_coin" else 0.01
 
 
 func _rug(data: Dictionary) -> void:
+	_events.forget_symbol(data.symbol)
 	data.dead = true
 	data.price = MEME_FLOOR
 	data.change_pct = (float(data.price) / float(data.open) - 1.0) * 100.0
 	data.halted = false
 	data._halt = 0
 	data._effects.clear()
+	data._pending_jumps.clear()
 	data._relaunch_day = day + _rng.randi_range(1, 3)
 	asset_changed.emit(data.symbol)
 	_post(data, "%s's liquidity leaves through the back door" % data.name, "The founder has disabled replies. Relaunch rumors are already circulating.", "bad")
@@ -211,28 +231,146 @@ func _post(data: Dictionary, headline: String, body: String, tone: String) -> vo
 
 
 func to_save() -> Dictionary:
+	var states := {}
+	for data in _assets:
+		var state := {}
+		for key in ["price", "open", "_anchor", "_effects", "_halt", "dead", "_relaunch_day", "_relaunch_index", "_pending_jumps"]:
+			state[key] = data[key]
+		# Charts already expose float32; pack their history at that precision.
+		state._ticks = PackedFloat32Array(data._ticks)
+		state._closes = PackedFloat32Array(data._closes)
+		if data["class"] == "meme_coin" and (data.symbol != data._original_symbol or data._relaunch_index > 0):
+			state.symbol = data.symbol
+			state.name = data.name
+		states[data._original_symbol] = state
 	# Strings preserve all 64 RNG bits through JSON's floating point numbers.
-	var snapshot := {"day": day, "time": _time, "assets": _assets.duplicate(true), "arcs": _arcs.duplicate(true), "events": _events.to_save(), "rng_seed": str(_rng.seed), "rng_state": str(_rng.state)}
+	var snapshot := {"day": day, "time": _time, "assets": states, "events": _events.to_save(), "rng_seed": str(_rng.seed), "rng_state": str(_rng.state)}
 	# Godot JSON rounds doubles by default; primitive Variant bytes keep exact bits.
-	return {"format": 1, "snapshot": Marshalls.raw_to_base64(var_to_bytes(snapshot))}
+	return {"format": 2, "snapshot": Marshalls.raw_to_base64(var_to_bytes(snapshot).compress(FileAccess.COMPRESSION_DEFLATE))}
 
 
-func from_save(data: Dictionary) -> void:
-	if data.get("snapshot") is String:
-		var decoded: Variant = bytes_to_var(Marshalls.base64_to_raw(data.snapshot))
+func from_save(data: Dictionary) -> bool:
+	if data.has("snapshot"):
+		var format: Variant = data.get("format", 1)
+		if not data.snapshot is String or not _number(format) or (format != 1 and format != 2):
+			return false
+		var bytes := Marshalls.base64_to_raw(data.snapshot)
+		if bytes.is_empty():
+			return false
+		if data.get("format", 1) == 2:
+			bytes = bytes.decompress_dynamic(4 * 1024 * 1024, FileAccess.COMPRESSION_DEFLATE)
+		if bytes.size() < 4:
+			return false
+		var decoded: Variant = bytes_to_var(bytes)
 		if not decoded is Dictionary:
-			return
+			return false
 		data = decoded
-	day = int(data.get("day", 0))
-	_time = float(data.get("time", 0))
-	_assets.clear()
-	_by_symbol.clear()
-	for entry in data.get("assets", []):
-		var restored: Dictionary = entry.duplicate(true)
-		_assets.append(restored)
-		_by_symbol[restored.symbol] = restored
-	_arcs = data.get("arcs", _arcs).duplicate(true)
+	var entries: Variant = data.get("assets")
+	if not entries is Dictionary and not entries is Array:
+		return false
+	var states := {}
+	if entries is Dictionary:
+		states = entries
+	else:
+		# Read the original full-asset saves without retaining their static data.
+		for entry in entries:
+			if not entry is Dictionary or not entry.get("symbol") is String:
+				continue
+			var original: String = entry.symbol
+			if entry.get("_original_symbol") is String:
+				original = entry._original_symbol
+			if not _by_symbol.has(original):
+				for asset_data in _assets:
+					for identity in asset_data.get("relaunch_names", []):
+						if identity.symbol == entry.symbol:
+							original = asset_data._original_symbol
+			states[original] = entry
+	var restored := false
+	for asset_data in _assets:
+		var state: Variant = states.get(asset_data._original_symbol)
+		if state is Dictionary:
+			restored = _restore_asset(asset_data, state) or restored
+	if not restored:
+		return false
+	if _number(data.get("day")):
+		day = int(clampf(float(data.day), 0, 1000000000))
+	if _number(data.get("time")):
+		_time = clampf(float(data.time), 0, 1000000000000.0)
 	_events.setup(self, _arcs, _rng)
-	_events.from_save(data.get("events", {}))
-	_rng.seed = int(data.get("rng_seed", "0"))
-	_rng.state = int(data.get("rng_state", str(_rng.state)))
+	if data.get("events") is Dictionary:
+		_events.from_save(data.events)
+	for key in ["rng_seed", "rng_state"]:
+		var value: Variant = data.get(key)
+		if value is int or (value is String and value.is_valid_int()):
+			if key == "rng_seed":
+				_rng.seed = int(value)
+			else:
+				_rng.state = int(value)
+	return true
+
+
+func _number(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value))
+
+
+func _numbers(value: Variant, cap: int, low: float = -INF, high: float = INF) -> Array:
+	var result: Array = []
+	if value is Array or value is PackedFloat32Array or value is PackedFloat64Array:
+		for number in value.slice(maxi(0, value.size() - cap) if cap > 0 else 0):
+			if _number(number):
+				result.append(clampf(float(number), low, high))
+	return result
+
+
+func _restore_asset(data: Dictionary, state: Dictionary) -> bool:
+	var restored := false
+	for key in ["price", "open", "_anchor"]:
+		if _number(state.get(key)) and float(state[key]) > 0:
+			data[key] = clampf(float(state[key]), _floor(data), PRICE_CEILING)
+			restored = true
+	for key in ["_halt", "_relaunch_day", "_relaunch_index"]:
+		if _number(state.get(key)) and float(state[key]) == floorf(float(state[key])):
+			data[key] = int(clampf(float(state[key]), -1 if key == "_relaunch_day" else 0, 1000000000))
+	if state.get("dead") is bool and data["class"] == "meme_coin":
+		data.dead = state.dead
+	data.halted = data._halt > 0 and not data.dead
+	if data.dead:
+		data._halt = 0
+	for key in ["_ticks", "_closes"]:
+		var values := _numbers(state.get(key), TICK_HISTORY_CAP if key == "_ticks" else DAY_HISTORY_CAP, _floor(data), PRICE_CEILING)
+		var source: Variant = state.get(key)
+		var empty_closes: bool = key == "_closes" and (source is Array or source is PackedFloat32Array or source is PackedFloat64Array) and source.is_empty()
+		if not values.is_empty() or empty_closes:
+			data[key] = values
+	data._pending_jumps = _numbers(state.get("_pending_jumps"), 0) if not data.dead else []
+	data._effects.clear()
+	if state.get("_effects") is Array and not data.dead:
+		var moon := false
+		for effect in state._effects:
+			if not effect is Dictionary or not _number(effect.get("until")) or not _number(effect.get("drift", 0.0)) or not _number(effect.get("vol_mult", 1.0)) or float(effect.get("vol_mult", 1.0)) < 0:
+				continue
+			var active := {"until": float(effect.until), "drift": float(effect.get("drift", 0.0)), "vol_mult": float(effect.get("vol_mult", 1.0))}
+			if effect.get("_moon") is bool and effect._moon:
+				if moon:
+					continue
+				moon = true
+				active._moon = true
+			data._effects.append(active)
+	# Only relaunched memes carry their identity across content updates.
+	var symbol: Variant = state.get("symbol")
+	if data["class"] == "meme_coin" and symbol is String and (symbol != data._original_symbol or data._relaunch_index > 0) and _valid_symbol(symbol) and state.get("name") is String and not state.name.is_empty() and (not _by_symbol.has(symbol) or _by_symbol[symbol] == data):
+		_by_symbol.erase(data.symbol)
+		data.symbol = symbol
+		data.name = state.name
+		_by_symbol[symbol] = data
+	data.change_pct = (float(data.price) / float(data.open) - 1.0) * 100.0
+	return restored
+
+
+func _valid_symbol(symbol: String) -> bool:
+	if symbol.length() < 2 or symbol.length() > 6:
+		return false
+	for byte in symbol.to_utf8_buffer():
+		if byte < 65 or byte > 90:
+			return false
+	return true

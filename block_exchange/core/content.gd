@@ -49,7 +49,7 @@ static func load_dir(dir: String) -> Dictionary:
 				symbols[asset_data.symbol] = true
 				result.assets.append(asset_data)
 	for item in pending:
-		var error := _arc_error(item.entry, symbols, ids)
+		var error := _arc_error(item.entry, symbols, ids, result.assets)
 		if not error.is_empty():
 			result.errors.append(item.file + ": " + error)
 		else:
@@ -139,7 +139,7 @@ static func _text_error(value: Variant, market_scope: bool) -> String:
 	return ""
 
 
-static func _arc_error(value: Variant, symbols: Dictionary, ids: Dictionary) -> String:
+static func _arc_error(value: Variant, symbols: Dictionary, ids: Dictionary, assets: Array) -> String:
 	if not value is Dictionary:
 		return "arc must be an object"
 	var label := "arc %s: " % str(value.get("id", "?"))
@@ -206,4 +206,44 @@ static func _arc_error(value: Variant, symbols: Dictionary, ids: Dictionary) -> 
 				total += float(option.chance)
 			if absf(total - 1.0) > 0.0001:
 				return label + "branch chances must sum to 1"
+	var visited := {}
+	for key in steps:
+		if _cyclic(key, steps, visited):
+			return label + "cyclic steps are not allowed"
+	var matches: Array = []
+	for asset in assets:
+		if _matches(asset, targets):
+			matches.append(asset)
+	if matches.is_empty():
+		return label + "targets match no asset"
+	for step in steps.values():
+		if step.get("effect", {}).get("rug", false):
+			for asset in matches:
+				if asset["class"] != "meme_coin":
+					return label + "rug targets must only match meme coins"
 	return ""
+
+
+static func _cyclic(key: String, steps: Dictionary, visited: Dictionary) -> bool:
+	if visited.has(key):
+		return visited[key] == 1
+	visited[key] = 1
+	for follow in steps[key].get("next", []):
+		for option in follow.options:
+			if _cyclic(option.step, steps, visited):
+				return true
+	visited[key] = 2
+	return false
+
+
+static func _matches(asset: Dictionary, targets: Dictionary) -> bool:
+	for key in ["symbols", "classes", "kinds", "sectors"]:
+		var field: String = {"symbols": "symbol", "classes": "class", "kinds": "kind", "sectors": "sector"}[key]
+		if targets.has(key) and not targets[key].has(asset.get(field, "")):
+			return false
+	if targets.has("tags"):
+		for tag in targets.tags:
+			if asset.get("tags", []).has(tag):
+				return true
+		return false
+	return true

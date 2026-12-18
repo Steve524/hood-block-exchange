@@ -29,3 +29,11 @@ func test_real_content(t) -> void:
 	var data := Content.load_dir("res://block_exchange/data")
 	t.check(data.errors.is_empty(), "real content errors: " + str(data.errors))
 	t.check(not data.assets.is_empty(), "real roster exists")
+
+
+func test_cycles_rug_targets_and_unmatched_templates(t) -> void:
+	var data := Content.load_dir("res://tests/fixtures/engine_validation")
+	t.check(data.assets.size() == 2 and data.arcs.size() == 2, "valid branching and meme rug survive invalid neighbors")
+	t.check(data.errors.size() == 6, "cycles, unsafe rugs and empty template matches each report errors: " + str(data.errors))
+	var errors := " ".join(data.errors)
+	t.check("cyclic" in errors and "rug targets" in errors and "match no asset" in errors, "new validation errors explain the cause")

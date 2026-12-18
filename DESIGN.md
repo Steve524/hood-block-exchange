@@ -95,7 +95,7 @@ Class defaults (per market day; engine owns the final numbers in `core/market.gd
 | --- | --- | --- | --- |
 | dividend | +0.3% | 1.5% | dividend 0.15-0.3%/day |
 | growth | +0.6% | 4% | |
-| volatile | +0.2% | 10% | event magnet |
+| volatile | +0.5% | 10% | event magnet; offsets volatility drag for a roughly flat median |
 | penny | 0% | 18% | floor at $0.01 |
 | major_coin | +0.8% | 7% | |
 | alt_coin | +0.5% | 14% | |
@@ -168,10 +168,12 @@ func history(symbol: String, points: int = 120) -> PackedFloat32Array   # oldest
 func day_history(symbol: String) -> PackedFloat32Array                  # closing price per day, capped at 60
 func can_trade(symbol: String) -> bool      # false while halted or dead
 func to_save() -> Dictionary                # JSON-safe
-func from_save(data: Dictionary) -> void
+func from_save(data: Dictionary) -> bool     # call after setup(); true when matching saved state restored
 ```
 
-`core/events.gd` is owned by Market (Market creates it and calls it); others don't call it directly.
+`core/events.gd` is owned by Market (Market creates it and calls it); others don't call it directly. Its `forget_symbol(symbol: String) -> void` detaches a rugged identity from active arcs, preventing old follow-ups from hitting a reused ticker.
+
+Market saves contain only moving state keyed by each asset's original symbol, plus event progress and RNG state. Loading overlays that state onto the current content: added assets start fresh, removed assets/arcs disappear, and updated text/defaults take effect. Relaunched memes retain their current symbol and name. The JSON-safe compressed snapshot keeps prices/RNG exact and chart histories at their public float32 precision. Skipped days simulate one rollover at the destination day; overdue relaunches still use absolute game days.
 
 ### `core/portfolio.gd`
 
