@@ -18,11 +18,11 @@ Open **BLOCKX** on your phone in [HOOD](https://store.steampowered.com/app/51653
 
 | News | Portfolio |
 | --- | --- |
-| ![News feed](docs/news.png) | ![Portfolio and trading stats](docs/portfolio.png) |
+| ![News feed](docs/news.png) | ![Holdings, positions and trophies](docs/portfolio.png) |
 
 ## Install
 
-Workshop: coming soon
+Steam Workshop: not published yet. Install by hand below.
 
 **By hand**
 
@@ -36,7 +36,7 @@ Open **MODS → Block Exchange → SETTINGS**. Changes apply right away and stic
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| News toasts | On | Show big headlines about assets you own. |
+| News toasts | On | Show headlines about assets you hold or have leveraged. |
 | Street tip toasts | On | Show tips as they come in. |
 | Trophy toasts | On | Announce new trophies. |
 | Degen Mode | On | Turn it off to hide new leverage trades. You can still see and close open positions. |

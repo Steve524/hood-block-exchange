@@ -4,10 +4,10 @@ A reproducible sample on the shipping engines and JSON: **30 game days, 50 paire
 
 | Strategy | Median return | p10 | p90 |
 | --- | ---: | ---: | ---: |
-| Hold dividend stocks | +20.98% | +7.37% | +35.25% |
-| Equal-weight all-stock buy-and-hold | +10.21% | −8.22% | +23.75% |
-| Chase only real tips (oracle benchmark) | −1.46% | −6.46% | +4.08% |
-| Chase every tip blindly | −3.89% | −8.83% | +2.49% |
+| Hold dividend stocks | +15.63% | +2.55% | +29.36% |
+| Equal-weight all-stock buy-and-hold | +8.79% | −9.59% | +22.27% |
+| Chase only real tips (oracle benchmark) | −1.47% | −6.46% | +4.06% |
+| Chase every tip blindly | −3.90% | −8.86% | +2.49% |
 | Daily 5× growth-stock longs | −78.26% | −90.26% | −47.30% |
 
 p10/p90 are the interpolated 10th/90th percentiles of final returns, not confidence intervals or a guarantee about future seeds. There are four strategy families; the tip family has two variants.
@@ -26,7 +26,7 @@ At the horizon, positions are valued as if liquidated at the last quote, with th
 
 ## Free-money findings
 
-- **Dividend stocks are a generous passive income source:** +20.98% median in 30 days, with positive p10. Their built-in daily drift plus roughly 0.2% daily dividend compounds into a strong low-effort reward. This deserves a balance decision before release if money scarcity matters. It is not a proven risk-free exploit: stories and market-wide shocks still affect them, and 50 seeds cannot establish a loss-free bound.
+- **Dividend stocks are the safe, slow play:** +15.63% median in 30 days, p10 +2.55%. An earlier tuning gave +20.98% / p10 +7.37%, which read as near risk-free income, so dividend-class drift went 0.3% → 0.2%/day and dividends to 75%. They still grow on average and still take hits from stories and market shocks; 50 seeds can't prove a loss-free bound.
 - **No automatic tip profit in this sample:** even perfect knowledge of which tips are real has a slightly negative median under the prescribed buy-every-tip rule. Blindly following every rumor is worse. Neither result proves all sentiment-aware or leveraged tip strategies safe from exploits; those were not tested.
 - **Daily leverage is very punitive:** 5× longs lose 78% at the median. Opening fees, closing fees and one day's vig cost about 7.3% of starting margin for a flat-price daily round trip, before dollar rounding. This is a strong house edge, not a passive money printer.
 - This report does not test meme-coin pump chasing, shorts, different speeds, custom clock rates, optimal event strategies, adversarial timing or longer horizons. Production currently blocks leverage on meme coins and active moon runs; this growth-only strategy is not a test of those protections.
@@ -47,7 +47,7 @@ godot --headless --path . -s tools/balance_sim.gd
 
 The script never starts HOOD, loads saves or writes a wallet. It prints the table, progress every ten seeds and a SHA-256 of the sorted JSON filenames plus their raw bytes. Runtime is several minutes. Any `SCRIPT ERROR` invalidates a run even if the process exits successfully. Validated with Godot 4.7.2.
 
-Content SHA-256 for this run: `eddb358da0d0dba8201023b4fbc128950a6d8cf74d2383ef275792d7468501b6`.
+Content SHA-256 for this run: `6fd97e0179e0d80ce0971ce75146979617d15bb6959242631b4f8cf904103d52`.
 
 ## Art and screenshots
 

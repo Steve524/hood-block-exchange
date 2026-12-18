@@ -6,7 +6,7 @@ signal asset_changed(symbol: String)
 
 const Events = preload("events.gd")
 const DEFAULTS := {
-	"dividend": {"drift": 0.003, "volatility": 0.015, "dividend": 0.002},
+	"dividend": {"drift": 0.002, "volatility": 0.015, "dividend": 0.0015},
 	"growth": {"drift": 0.006, "volatility": 0.04, "dividend": 0.0},
 	"volatile": {"drift": 0.005, "volatility": 0.10, "dividend": 0.0},
 	"penny": {"drift": 0.0, "volatility": 0.18, "dividend": 0.0},

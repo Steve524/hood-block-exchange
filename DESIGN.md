@@ -93,7 +93,7 @@ Class defaults (per market day; engine owns the final numbers in `core/market.gd
 
 | class | drift | volatility | notes |
 | --- | --- | --- | --- |
-| dividend | +0.3% | 1.5% | dividend 0.15-0.3%/day |
+| dividend | +0.2% | 1.5% | dividend 0.14-0.21%/day |
 | growth | +0.6% | 4% | |
 | volatile | +0.5% | 10% | event magnet; offsets volatility drag for a roughly flat median |
 | penny | 0% | 18% | floor at $0.01 |
