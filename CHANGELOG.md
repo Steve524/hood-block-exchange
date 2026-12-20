@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-19)
 
 - **See your gains.** The asset page shows live P/L on your position.
 - **Any amount.** Type any dollar amount to buy, or to use as degen margin.
