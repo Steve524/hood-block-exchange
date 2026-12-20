@@ -1,7 +1,7 @@
 {
   "id": "block_exchange",
   "name": "Block Exchange",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "steve524",
   "description": "Your block. Your bag. Trade parody stocks and crypto from your phone: collect dividends, chase wild headlines and street tips, or risk it all on meme coins and leveraged longs or shorts. Earn trophies, tune the market, and trade with separate portfolios in solo or co-op. Fan-made for HOOD.",
   "entry": "main.gd",
