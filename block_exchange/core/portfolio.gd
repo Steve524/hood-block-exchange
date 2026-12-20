@@ -107,6 +107,17 @@ func open_lev(symbol: String, margin: int, lev: int, side: int, price: float) ->
 	var fee := _fee(symbol, float(margin) * lev)
 	if float(margin) <= fee:
 		return _error("Margin must cover the opening fee.")
+	# Same asset, side and leverage stacks into one position. The blended entry
+	# keeps the combined value equal to the two positions' sum at every price.
+	for row: Dictionary in _leveraged.values():
+		if row.symbol == symbol and int(row.side) == side and int(row.lev) == lev:
+			var added := float(margin) - fee
+			var total := float(row.margin) + added
+			row.entry = total / (float(row.margin) / float(row.entry) + added / price)
+			row.margin = total
+			row.cost_basis = float(row.cost_basis) + float(margin)
+			_trades += 1
+			return {"ok": true, "id": row.id, "fee": fee, "stacked": true, "error": ""}
 	var id := "lev_%d" % _next_lev_id
 	_next_lev_id += 1
 	_leveraged[id] = {"id": id, "symbol": symbol, "margin": float(margin) - fee,

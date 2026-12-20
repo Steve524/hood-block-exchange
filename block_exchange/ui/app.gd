@@ -203,6 +203,34 @@ func _compact_button(button: Button) -> void:
 		button.add_theme_stylebox_override(state, style)
 
 
+## A digits-only dollar box in the phone's button look. Digits only: the phone
+## lets WASD walk, so letters would move the player while typing.
+func _amount_box(on_change: Callable, on_submit: Callable) -> LineEdit:
+	var box := LineEdit.new()
+	box.placeholder_text = _t("$ ANY AMOUNT")
+	box.max_length = 10
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.custom_minimum_size.y = 30
+	var look := _button("", func(): pass, 13)
+	box.add_theme_font_override("font", look.get_theme_font("font"))
+	box.add_theme_font_size_override("font_size", 13)
+	for state: String in ["normal", "focus", "read_only"]:
+		box.add_theme_stylebox_override(state, look.get_theme_stylebox("normal"))
+	look.free()
+	box.text_changed.connect(func(text: String):
+		var digits := ""
+		for c: String in text:
+			if c >= "0" and c <= "9": digits += c
+		if digits != text:
+			box.text = digits
+			box.caret_column = digits.length()
+		on_change.call(mini(int(digits), 1000000000) if not digits.is_empty() else 0))
+	box.text_submitted.connect(func(_text: String):
+		box.release_focus()
+		on_submit.call())
+	return box
+
+
 func _row(parent: Node) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
@@ -347,7 +375,9 @@ func _asset() -> void:
 	ranges.add_child(today)
 	ranges.add_child(days)
 	var position := _line("", 13, DIM)
+	var pnl := _line("", 13)
 	var trade_buttons: Array[Button] = []
+	var custom := {"dollars": 0, "button": null}
 	if _ctx.can_play():
 		var buys := _row(_body)
 		for amount: int in [100, 1000, 10000, -1]:
@@ -355,6 +385,16 @@ func _asset() -> void:
 			var button := _button(_t("BUY %s") % title[amount], _buy.bind(amount), 12)
 			buys.add_child(button)
 			trade_buttons.append(button)
+		var typed := _row(_body)
+		var buy_typed := func():
+			if custom.dollars > 0 and not custom.button.disabled: _buy(custom.dollars)
+		typed.add_child(_amount_box(func(dollars: int):
+			custom.dollars = dollars
+			_refresh(), buy_typed))
+		custom.button = _button("BUY", buy_typed, 12)
+		custom.button.size_flags_horizontal = Control.SIZE_FILL
+		custom.button.custom_minimum_size.x = 90
+		typed.add_child(custom.button)
 		var sells := _row(_body)
 		for fraction: float in [0.25, 0.5, 1.0]:
 			var title := "ALL" if fraction == 1.0 else "%d%%" % int(fraction * 100)
@@ -394,6 +434,14 @@ func _asset() -> void:
 		var holding := _holding(_symbol)
 		var count := float(holding.get("shares", 0))
 		position.text = _t("YOU: %s SHARES / %s") % [_shares(count), _money(count * float(current.price))]
+		# Unrealized gain or loss against the fee-inclusive cost, so moves show.
+		var basis := float(holding.get("cost_basis", 0))
+		var gain := count * float(current.price) - basis
+		pnl.visible = count > 0 and basis > 0
+		pnl.text = _t("P/L %s / %s") % [_signed_money(gain), _percent(gain / basis * 100.0)] if pnl.visible else ""
+		pnl.add_theme_color_override("font_color", _ink(gain))
+		if custom.button != null:
+			custom.button.disabled = not _ctx.market.can_trade(_symbol) or not _ctx.can_play() or custom.dollars <= 0 or _ctx.cash_available() < custom.dollars
 		for i: int in range(trade_buttons.size()):
 			var disabled: bool = not _ctx.market.can_trade(_symbol) or not _ctx.can_play()
 			if i < 4:

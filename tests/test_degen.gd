@@ -110,6 +110,22 @@ func test_long_short_math_and_notional_fees(t) -> void:
 	t.near(p.open_lev("TEST", 10, 2, 1, 10.0).fee, 1.0, 0.000001, "minimum fee applies")
 
 
+func test_same_side_and_leverage_stack(t) -> void:
+	var p = _ledger()
+	var first: Dictionary = p.open_lev("TEST", 1000, 5, 1, 100.0)
+	var second: Dictionary = p.open_lev("TEST", 500, 5, 1, 120.0)
+	t.check(second.id == first.id and second.stacked and p.lev_positions().size() == 1, "same asset, side and leverage stack")
+	var row: Dictionary = p.lev_positions()[0]
+	t.near(row.cost_basis, 1500.0, 0.000001, "stacked basis adds deposits")
+	# Separately: 975 at 100 and 487.5 at 120. Their sum must match at any price.
+	for quote: float in [90.0, 110.0, 130.0]:
+		var apart := 975.0 * (1.0 + 5.0 * (quote / 100.0 - 1.0)) + 487.5 * (1.0 + 5.0 * (quote / 120.0 - 1.0))
+		t.near(p.lev_value(first.id, quote), apart, 0.000001, "stacked value equals the separate positions")
+	p.open_lev("TEST", 1000, 10, 1, 100.0)
+	p.open_lev("TEST", 1000, 5, -1, 100.0)
+	t.check(p.lev_positions().size() == 3, "other leverage or side stays separate")
+
+
 func test_liquidation_threshold_halts_and_idempotence(t) -> void:
 	var p = _ledger()
 	var m := MarketStub.new()

@@ -26,10 +26,15 @@ func build_asset(app) -> void:
 	controls.add_child(app._label("MARGIN / LOSE IT ALL AT 10%", 12, app.GOLD))
 	var amounts: HBoxContainer = app._row(controls)
 	var presets: Dictionary = {}
+	var typed: LineEdit = app._amount_box(func(dollars: int): margin = dollars; app._refresh(), func(): pass)
 	for dollars: int in [100, 1000, 10000]:
-		var button: Button = app._button("", func(): margin = dollars; app._refresh(), 13)
+		# clear() reports an empty box (margin 0), so pick the preset after it.
+		var button: Button = app._button("", func(): typed.clear(); margin = dollars; app._refresh(), 13)
 		amounts.add_child(button)
 		presets[dollars] = button
+	if margin not in presets:
+		typed.text = str(margin)
+	controls.add_child(typed)
 	var feedback: Label = app._label("", 12, app.GOLD)
 	feedback.visible = false
 	_listen_result(app, feedback, true)
@@ -49,7 +54,7 @@ func build_asset(app) -> void:
 		for dollars: int in presets:
 			var label: String = {100: "$100", 1000: "$1K", 10000: "$10K"}[dollars]
 			presets[dollars].text = "> %s <" % label if margin == dollars else label
-		var blocked: bool = not app._ctx.can_play() or not app._ctx.market.can_trade(symbol) or app._ctx.cash_available() < margin
+		var blocked: bool = margin <= 0 or not app._ctx.can_play() or not app._ctx.market.can_trade(symbol) or app._ctx.cash_available() < margin
 		for button: Button in opens:
 			button.disabled = blocked)
 	build_positions(app, symbol)
@@ -119,7 +124,8 @@ func _show_result(app, feedback: Label, result: Dictionary, opening: bool) -> vo
 		message = app._t("Sending to host...")
 		feedback.set_meta("request_id", int(result.get("request_id", -1)))
 	elif result.get("ok", false):
-		message = (app._t("Position open. Fee %s.") % app._money(float(result.get("fee", 0)))) if opening else (app._t("Closed. Received %s. Fee %s.") % [app._money(float(result.get("payout", 0))), app._money(float(result.get("fee", 0)))])
+		var opened: String = app._t("Added to your position. Fee %s.") if result.get("stacked", false) else app._t("Position open. Fee %s.")
+		message = (opened % app._money(float(result.get("fee", 0)))) if opening else (app._t("Closed. Received %s. Fee %s.") % [app._money(float(result.get("payout", 0))), app._money(float(result.get("fee", 0)))])
 	feedback.text = message
 	feedback.visible = true
 	app._refresh()
