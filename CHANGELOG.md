@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **See your gains.** The asset page shows live P/L on your position.
+- **Any amount.** Type any dollar amount to buy, or to use as degen margin.
+- **Stacked leverage.** Opening the same asset, side and leverage again adds to your position instead of making a new one.
+
 ## 1.0.0 (2026-12-18)
 
 First public release.

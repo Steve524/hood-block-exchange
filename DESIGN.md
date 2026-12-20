@@ -233,7 +233,7 @@ signal trade_result(result: Dictionary)         # async client trade completion;
 Pages (back button walks up):
 1. **Home**: portfolio value, today's P/L, cash available, top movers, latest headline. Tabs: STOCKS, CRYPTO, NEWS, PORTFOLIO.
 2. **Market list** (stocks or crypto): symbol, price, day change % in green/red, tiny sparkline. HALTED / RUGGED badges.
-3. **Asset page**: name, tagline, chart (ticks today, or days), price, your position, BUY presets ($100, $1k, $10k, MAX) and SELL presets (25%, 50%, ALL), recent headlines for it.
+3. **Asset page**: name, tagline, chart (ticks today, or days), price, your position with unrealized P/L (value minus fee-inclusive cost), BUY presets ($100, $1k, $10k, MAX) plus a digits-only `$ ANY AMOUNT` box with BUY (Enter buys too; digits only because the phone lets WASD walk), SELL presets (25%, 50%, ALL), recent headlines for it.
 4. **News**: the feed, newest first, tap a story to open its asset.
 5. **Portfolio**: holdings with P/L, realized profit, dividends earned, best/worst trade.
 
@@ -263,7 +263,7 @@ Four features. Each has one owner. Shared files (`main.gd`, `ui/app.gd`) take sm
 
 Owner: **degen**. Files: `core/portfolio.gd` (leveraged positions), `ui/degen.gd` (its UI block), plus small hooks in `main.gd` and `ui/app.gd`.
 
-- Not available on meme coins (they gap past liquidation: free money). On other assets' pages, a `DEGEN MODE` toggle reveals: `LONG 2x / 5x / 10x`, `SHORT 2x / 5x / 10x`, and a margin amount (same presets as BUY: $100, $1K, $10K; no MAX).
+- Not available on meme coins (they gap past liquidation: free money). On other assets' pages, a `DEGEN MODE` toggle reveals: `LONG 2x / 5x / 10x`, `SHORT 2x / 5x / 10x`, and a margin amount (same presets as BUY: $100, $1K, $10K; no MAX; or any whole-dollar amount typed in the same digits-only box).
 - A leveraged position: margin `M` (dollars taken from the wallet), leverage `L`, side `+1` long / `-1` short, entry price `P0`. Value = `M * (1 + L * side * (P / P0 - 1))`, floored at 0.
 - **Liquidation**: when value <= 10% of `M`, the position closes at 0. Toast with a flavor line from `data/flavor.json` (`liquidation`). Checked every tick.
 - Fees: opening fee = the asset's normal fee rate on the notional (`M * L`), taken from the margin. A daily "vig" of 0.5% of notional is charged at day rollover by shrinking `M`. Closing pays out value minus the normal fee on notional (floor 0).
@@ -271,7 +271,7 @@ Owner: **degen**. Files: `core/portfolio.gd` (leveraged positions), `ui/degen.gd
 - Halted asset: can't open or close; liquidation waits for the halt to end.
 - Portfolio interface additions:
   ```gdscript
-  func open_lev(symbol: String, margin: int, lev: int, side: int, price: float) -> Dictionary  # {"ok","id","fee","error"}
+  func open_lev(symbol: String, margin: int, lev: int, side: int, price: float) -> Dictionary  # {"ok","id","fee","error"}; "stacked": true when added to an existing position
   func close_lev(id: String, price: float) -> Dictionary    # {"ok","payout","fee","profit","error"}
   func lev_positions() -> Array[Dictionary]                 # {id, symbol, margin, cost_basis, lev, side, entry, opened_day}
   func lev_value(id: String, price: float) -> float
@@ -279,6 +279,7 @@ Owner: **degen**. Files: `core/portfolio.gd` (leveraged positions), `ui/degen.gd
   func charge_vig() -> int                                  # day rollover; returns dollars of vig taken
   ```
   Leveraged positions count in `value(market)` and `stats()` and save with the portfolio.
+  **Stacking**: opening on an asset, side and leverage that already has a position adds to it instead of creating a new one. Margins (after the opening fee) and cost bases add; the existing `id` and `opened_day` stay. Entry becomes `total_margin / (old_margin / old_entry + added_margin / price)`, so the stacked value equals the two positions' sum at every price. A different leverage or side stays a separate position. Each stacked open counts as a trade.
   `cost_basis` is the original wallet deposit; `margin` is collateral after the opening fee and daily vig. Opening fees use deposit times leverage. Thereafter the value formula, liquidation threshold, closing notional and vig use current `margin`; notional is current margin times leverage. Profit is net payout minus original cost basis. `charge_vig()` shrinks float collateral exactly and returns the total rounded up to whole dollars for reporting only. At price zero `close_lev()` settles rugs: long zero, short gross capped at current margin times (1 + leverage), with the normal closing fee deducted. ctx gates opening/closing during halts; `liquidations()` skips halted and dead assets (rugs settle separately).
   The caller sets `portfolio.current_day` before opening or day rollover; saves store it as `lev_day` and each position retains `opened_day`. Version 2 portfolio saves add `leverage` and `next_lev_id`; absent leverage fields in M1 saves restore an empty leverage ledger. `stats()` includes leverage opens/closes in trades and realized results, plus `leveraged_positions` for the active count.
 - ctx additions: `open_lev(symbol, margin, lev, side) -> Dictionary`, `close_lev(id) -> Dictionary`.
