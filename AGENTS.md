@@ -22,7 +22,8 @@ The game ships its scripts inside `HOOD.pck`. Extract them to a git-ignored `ref
 ## Checks
 
 1. `python tools/dev.py unit` (needs `GODOT` set to a Godot 4.7 executable). Must pass.
-2. `python tools/dev.py test --shots 4`: boots a no-save solo world off screen and screenshots it. Only one game runs at a time; the tool waits for a lock.
+2. Test in the game with the `hood` MCP tools (HoodBridge) when you have them: `start_game` with the absolute path to `block_exchange/`, `restart_game` after edits, `stop_game` when done. `coop: true` adds a second player. One agent drives the game at a time; tell a subagent who tests to use these tools, and the others to leave the game closed.
+   Without the MCP: `python tools/dev.py test --shots 4` boots a no-save solo world off screen and screenshots it. It waits for a lock if another run has the game.
 3. Look at screenshots. A clean log alone doesn't prove the UI works.
 
 ## Release
