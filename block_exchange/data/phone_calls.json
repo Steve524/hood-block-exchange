@@ -1354,8 +1354,8 @@
       "id": "call_degen_airdrop",
       "weight": 0.9,
       "targets": {
-        "symbols": [
-          "CRMBZ"
+        "sectors": [
+          "birds"
         ]
       },
       "cooldown_days": 12,
@@ -1429,8 +1429,8 @@
       "id": "call_degen_airdrop_bad",
       "weight": 0.9,
       "targets": {
-        "symbols": [
-          "CRMBZ"
+        "sectors": [
+          "birds"
         ]
       },
       "cooldown_days": 12,

@@ -43,6 +43,10 @@ func tick(delta_days: float) -> void:
 				if follow.has("tip_real"):
 					_resolve_tip(running, follow)
 				else:
+					# An unanswered phone call takes its scheduled branch. The call
+					# remains a choice while the player is present, but never locks
+					# an asset forever when the phone is ignored.
+					running.erase("phone_pending")
 					_fire(running, _choose(follow.options))
 			else:
 				running.pending.append(follow)
@@ -143,11 +147,19 @@ func choose_phone_call(arc_id: String, step_id: String) -> bool:
 		for choice: Dictionary in call.get("choices", []):
 			if String(choice.get("step", "")) != step_id or not arc.steps.has(step_id):
 				continue
-			running.phone_pending = false
+			running.erase("phone_pending")
+			running.pending.clear()
 			_fire(running, step_id)
 			if running.pending.is_empty():
 				_finish(running)
 				_active.erase(running)
+			return true
+	return false
+
+
+func has_pending_phone_call(arc_id: String) -> bool:
+	for running: Dictionary in _active:
+		if running.get("id") == arc_id and bool(running.get("phone_pending", false)):
 			return true
 	return false
 
@@ -176,6 +188,7 @@ func forget_symbol(symbol: String) -> void:
 		running.symbols.erase(symbol)
 		if running.symbols.is_empty():
 			running.pending.clear()
+			running.erase("phone_pending")
 
 
 func _finish(running: Dictionary) -> void:
@@ -210,6 +223,7 @@ func _fire(running: Dictionary, step_id: String) -> void:
 	var effect: Dictionary = step.get("effect", {})
 	var symbols := PackedStringArray()
 	var subject: Dictionary = {}
+	var item: Dictionary = {}
 	for symbol in running.symbols.duplicate():
 		var asset: Dictionary = market.asset(symbol)
 		if asset.is_empty() or asset.get("dead", false):
@@ -222,16 +236,21 @@ func _fire(running: Dictionary, step_id: String) -> void:
 		var move := float(effect.get("jump", effect.get("drift", 0.0)))
 		var tone := "good" if move > 0 else ("bad" if move < 0 or effect.get("rug", false) else "wild")
 		var arc: Dictionary = _arcs.get(running.id, {})
-		var item := {"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false), "arc_id": running.id}
+		item = {"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false), "arc_id": running.id}
 		if arc.has("phone_call") and step_id == arc.get("start"):
 			item["phone_call"] = arc.phone_call.duplicate(true)
 		if arc.has("cutscene") and step_id == arc.get("start"):
 			item["cutscene"] = arc.cutscene.duplicate(true)
-		market.news.emit(item)
+		if arc.has("phone_call") and step_id == arc.get("start") and not symbols.is_empty():
+			# Set before synchronous observers render the card.
+			running["phone_pending"] = true
 	var arc_for_step: Dictionary = _arcs.get(running.id, {})
 	if arc_for_step.has("phone_call") and step_id == arc_for_step.get("start"):
-		running.phone_pending = true
-	elif not running.symbols.is_empty():
+		if not running.symbols.is_empty():
+			running["phone_pending"] = true
+	if not symbols.is_empty():
+		market.news.emit(item)
+	if not running.symbols.is_empty():
 		for follow in step.get("next", []):
 			running.pending.append({"due": _time + float(follow.after_days), "options": follow.options.duplicate(true)})
 
@@ -269,9 +288,11 @@ func from_save(data: Dictionary) -> void:
 				if valid and absf(total - 1.0) <= 0.0001:
 					pending.append(follow.duplicate(true))
 			if not symbols.is_empty() and (not pending.is_empty() or bool(running.get("phone_pending", false))):
+				if bool(running.get("phone_pending", false)) and not _arcs[running.id].has("phone_call"):
+					continue
 				var restored := {"id": running.id, "symbols": symbols, "pending": pending}
 				if bool(running.get("phone_pending", false)):
-					restored[&"phone_pending"] = true
+					restored["phone_pending"] = true
 				_active.append(restored)
 	_cooldowns.clear()
 	if data.get("cooldowns") is Dictionary:

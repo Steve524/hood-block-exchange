@@ -108,7 +108,7 @@ func _page_exiting() -> void:
 
 func _on_news(_item: Dictionary) -> void:
 	_refresh()
-	if _item.has("phone_call"):
+	if _item.has("phone_call") and _route != "news" and not (_route == "asset" and Array(_item.get("symbols", [])).has(_symbol)):
 		_show_phone_call(_item)
 
 
@@ -121,25 +121,44 @@ func _show_phone_call(item: Dictionary) -> void:
 		return
 	var card := VBoxContainer.new()
 	card.add_theme_constant_override("separation", 4)
-	card.add_child(_label("INCOMING CALL / %s" % String(call.get("caller", "Unknown number")), 15, GOLD))
-	card.add_child(_label(String(call.get("prompt", "The phone is buzzing.")), 13, DIM))
-	var cutscene: Dictionary = item.get("cutscene", {})
-	for beat in cutscene.get("beats", []):
-		card.add_child(_label(String(beat), 12, DIM))
-	var choices: Array = call.get("choices", [])
-	for choice: Dictionary in choices:
-		var step_id := String(choice.get("step", ""))
-		var button := _button(String(choice.get("label", "Answer")), _answer_phone_choice.bind(arc_id, step_id, card), 13)
-		card.add_child(button)
+	_append_phone_call(card, item)
 	_body.add_child(card)
 	_call_rows[arc_id] = card
 
 
-func _answer_phone_choice(arc_id: String, step_id: String, card: VBoxContainer) -> void:
+func _phone_text(text: String, max_chars: int = 34) -> String:
+	return text if text.length() <= max_chars else text.left(max_chars - 3) + "..."
+
+
+func _append_phone_call(card: VBoxContainer, item: Dictionary) -> void:
+	var arc_id := String(item.get("arc_id", ""))
+	var call: Dictionary = item.get("phone_call", {})
+	card.add_child(_label(_t("INCOMING CALL / %s") % _phone_text(_t(String(call.get("caller", "Unknown number"))), 28), 14, GOLD))
+	card.add_child(_label(_t(String(call.get("prompt", "The phone is buzzing."))), 13, DIM))
+	var cutscene: Dictionary = item.get("cutscene", {})
+	if not cutscene.is_empty():
+		card.add_child(_label(_t(String(cutscene.get("title", "INCOMING CALL"))), 12, GOLD))
+	for beat: Variant in cutscene.get("beats", []):
+		card.add_child(_label(_phone_text(_t(String(beat)), 40), 12, DIM))
+	var choice_buttons: Array[BaseButton] = []
+	for choice: Dictionary in call.get("choices", []):
+		var step_id := String(choice.get("step", ""))
+		var button := _button(_phone_text(_t(String(choice.get("label", "Answer"))), 30), _answer_phone_choice.bind(arc_id, step_id, card, choice_buttons), 13)
+		button.disabled = not _ctx.phone_call_pending(arc_id) if _ctx.has_method("phone_call_pending") else true
+		choice_buttons.append(button)
+		card.add_child(button)
+	_updates.append(func():
+		var pending: bool = _ctx.phone_call_pending(arc_id) if _ctx.has_method("phone_call_pending") else false
+		for choice_button: BaseButton in choice_buttons:
+			if is_instance_valid(choice_button): choice_button.disabled = not pending
+	)
+
+
+func _answer_phone_choice(arc_id: String, step_id: String, card: VBoxContainer, choice_buttons: Array[BaseButton]) -> void:
 	if not _ctx.has_method("answer_phone_call") or not bool(_ctx.answer_phone_call(arc_id, step_id)):
 		return
-	for child: Node in card.get_children():
-		if child is BaseButton: child.disabled = true
+	for choice_button: BaseButton in choice_buttons:
+		choice_button.disabled = true
 	card.add_child(_label("CALL ANSWERED. CHECK THE CHART.", 12, UP))
 
 
@@ -294,7 +313,8 @@ func _home() -> void:
 		var change := _day_profit()
 		daily.text = _t("TODAY %s") % _signed_money(change)
 		daily.add_theme_color_override("font_color", _ink(change))
-		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()])
+		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()]
+	)
 	var first := _row(_body)
 	first.add_child(_button("STOCKS", func(): _go("market", "stock")))
 	first.add_child(_button("CRYPTO", func(): _go("market", "crypto")))
@@ -557,11 +577,13 @@ func _sync_news(parent: VBoxContainer, symbol: String, limit: int) -> void:
 			var card := VBoxContainer.new()
 			card.add_theme_constant_override("separation", 3)
 			var tone := String(item.get("tone", "wild"))
-			var caption := _label(_t("DAY %d / %s") % [int(item.get("day", 0)), " Â· ".join(symbols) if not symbols.is_empty() else _t("THE BLOCK")], 12, DOWN if tone == "bad" else (UP if tone == "good" else GOLD))
+			var caption := _label(_t("DAY %d / %s") % [int(item.get("day", 0)), " · ".join(symbols) if not symbols.is_empty() else _t("THE BLOCK")], 12, DOWN if tone == "bad" else (UP if tone == "good" else GOLD))
 			card.add_child(caption)
 			card.add_child(_label(_news_headline(item), 16, GOLD if tone == "tip" else Color(0.92, 0.92, 0.86)))
 			var body := String(item.get("body", ""))
 			if not body.is_empty(): card.add_child(_label(body, 13, DIM))
+			if item.has("phone_call"):
+				_append_phone_call(card, item)
 			if symbol.is_empty() and not symbols.is_empty():
 				var target := String(symbols[0])
 				card.add_child(_button(_t("OPEN %s") % target, func(): _go("asset", target), 13))
@@ -650,13 +672,13 @@ func _farm() -> void:
 			var result: Dictionary = _ctx.buy_farmer(id)
 			if result.get("ok", false): _ctx.hood.ui.toast(_t("Rig installed. Bitcorn incoming."), 1, 3.0)
 			else: _ctx.hood.ui.toast(_t(String(result.get("error", "Purchase failed."))), 2, 3.0)
-			_refresh())
+			_refresh(), 13)
 		rows.add_child(button)
 		_updates.append(func():
 			var live: Dictionary = {}
 			for item: Dictionary in _ctx.farm_rigs():
 				if String(item.id) == id: live = item; break
-			button.text = _t("%s  /  $%d  /  %d per day  /  OWNED %d") % [String(live.name), int(live.cost), int(live.daily), int(live.owned)]
+			button.text = _t("%s\n$%d / +$%d/d / OWNED %d") % [String(live.name), int(live.cost), int(live.daily), int(live.owned)]
 			button.disabled = not _ctx.can_play() or _ctx.cash_available() < int(live.cost) or int(_ctx.farm_stats().count) >= 25
 		)
 	_host_note()

@@ -172,6 +172,10 @@ func answer_phone_call(arc_id: String, step_id: String) -> bool:
 	return _events.choose_phone_call(arc_id, step_id)
 
 
+func has_pending_phone_call(arc_id: String) -> bool:
+	return _events.has_pending_phone_call(arc_id)
+
+
 func apply_effect(symbol: String, effect: Dictionary) -> void:
 	var data := asset(symbol)
 	if data.is_empty() or data.dead:

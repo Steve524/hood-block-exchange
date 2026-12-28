@@ -185,6 +185,20 @@ static func _arc_error(value: Variant, symbols: Dictionary, ids: Dictionary, ass
 	var steps: Variant = value.get("steps")
 	if not steps is Dictionary or not value.get("start") is String or not steps.has(value.start):
 		return label + "start references a missing step"
+	if value.has("phone_call"):
+		var call: Variant = value.phone_call
+		if not call is Dictionary or not call.get("caller") is String or not call.get("prompt") is String:
+			return label + "phone_call requires caller and prompt text"
+		var choices: Variant = call.get("choices", [])
+		if not choices is Array or choices.size() != 2:
+			return label + "phone_call requires exactly two choices"
+		for choice: Variant in choices:
+			if not choice is Dictionary or not choice.get("label") is String or not choice.get("step") is String or not steps.has(choice.step):
+				return label + "phone_call has an invalid choice"
+		if value.has("cutscene"):
+			var cutscene: Variant = value.cutscene
+			if not cutscene is Dictionary or not cutscene.get("title") is String or not cutscene.get("beats") is Array or cutscene.beats.is_empty() or not _number(cutscene.get("duration")) or float(cutscene.duration) < 0:
+				return label + "cutscene requires title, beats, and nonnegative duration"
 	for key in steps:
 		var step: Variant = steps[key]
 		if not step is Dictionary or not step.has("headline"):

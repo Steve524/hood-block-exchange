@@ -15,3 +15,6 @@ func test_bitcorn_farm(t) -> void:
 	t.check(JSON.stringify(restored.to_save()) == JSON.stringify(saved), "farm JSON round trip")
 	for i in range(30): restored.buy("toaster")
 	t.check(restored.count() == 25, "farm caps at twenty five rigs")
+	var capped := Farm.new()
+	capped.from_save({"units": {"toaster": 25, "shopping_cart": 25, "warehouse": 25, "moon_base": 25}})
+	t.check(capped.count() == 25, "restoring a corrupt farm still caps total rigs")

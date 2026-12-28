@@ -60,15 +60,18 @@ func hash_rate() -> int:
 func to_save() -> Dictionary:
 	return {"units": _units.duplicate(), "carry": _carry}
 
-func from_save(data: Dictionary) -> void:
+func from_save(data: Variant) -> void:
 	_units.clear()
 	_carry = 0.0
 	if not data is Dictionary: return
 	var raw: Variant = data.get("units", {})
 	if raw is Dictionary:
+		var remaining := MAX_UNITS
 		for tier: Dictionary in TIERS:
-			var amount := clampi(int(raw.get(tier.id, 0)), 0, MAX_UNITS)
+			var amount := mini(clampi(int(raw.get(tier.id, 0)), 0, MAX_UNITS), remaining)
 			if amount > 0: _units[tier.id] = amount
+			remaining -= amount
+			if remaining <= 0: break
 	_carry = clampf(float(data.get("carry", 0.0)), 0.0, 0.99)
 
 func _tier(id: String) -> Dictionary:

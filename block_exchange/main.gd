@@ -185,7 +185,19 @@ func cash_available() -> int:
 func answer_phone_call(arc_id: String, step_id: String) -> bool:
 	if _is_client() or not can_play() or not is_instance_valid(market):
 		return false
-	return bool(_call(market, "answer_phone_call", [arc_id, step_id], false))
+	var answered := bool(_call(market, "answer_phone_call", [arc_id, step_id], false))
+	if answered:
+		_sweep_dead()
+		_each_account(_sweep_liquidations)
+		_emit_ticked()
+		_exchange_net.publish()
+	return answered
+
+func can_answer_phone_call() -> bool:
+	return not _is_client() and can_play()
+
+func phone_call_pending(arc_id: String) -> bool:
+	return can_answer_phone_call() and bool(_call(market, "has_pending_phone_call", [arc_id], false))
 
 func farm_rigs() -> Array[Dictionary]:
 	return farm.all()
@@ -197,6 +209,10 @@ func buy_farmer(tier_id: String) -> Dictionary:
 	if _is_client(): return {"ok": false, "error": "Only the host can install rigs in this build."}
 	if not can_play() or _wallet == null or not _wallet.ready():
 		return {"ok": false, "error": "Mining is available to the host in a loaded world."}
+	if not _saving_ok:
+		return {"ok": false, "error": "Buying is off: this game version's saves can't keep your farm."}
+	if farm.count() >= MinerFarm.MAX_UNITS:
+		return {"ok": false, "error": "The farm is full. The landlord has feelings."}
 	var wanted: Dictionary = {}
 	for row: Dictionary in farm.all():
 		if String(row.id) == tier_id: wanted = row; break
@@ -205,7 +221,7 @@ func buy_farmer(tier_id: String) -> Dictionary:
 	if not _wallet.take(cost): return {"ok": false, "error": "Not enough cash and bank funds."}
 	var result := farm.buy(tier_id)
 	if not result.get("ok", false): _wallet.give(cost, 0)
-	else: _day_flows += cost
+	else: _emit_ticked()
 	return result
 
 
@@ -385,6 +401,7 @@ func _on_world_ready(world: Node) -> void:
 	if _is_client():
 		market = ExchangeNet.Mirror.new()
 		portfolio = Portfolio.new()
+		farm = MinerFarm.new()
 		achievements = Achievements.new()
 		achievements.setup(_content.get("flavor", {}))
 		_exchange_net.request_sync()
@@ -444,6 +461,7 @@ func _on_session_ended(_reason: String) -> void:
 	_store = null
 	_synced = false
 	_accounts.clear()
+	farm = MinerFarm.new()
 	if _exchange_net != null: _exchange_net.reset()
 
 
@@ -533,6 +551,7 @@ func _on_saved() -> void:
 
 func _reset_market() -> void:
 	_accounts.clear()
+	farm = MinerFarm.new()
 	market = _instance("core/market.gd", ["setup", "tick", "new_day", "assets", "asset", "price",
 		"history", "day_history", "can_trade", "to_save", "from_save"])
 	achievements = Achievements.new()
@@ -892,6 +911,7 @@ func _net_apply(packet: Dictionary) -> void:
 	if packet.get("own") is Dictionary and not packet.own.is_empty():
 		var own: Dictionary = packet.own
 		portfolio.from_save(own.get("portfolio", {}))
+		farm.from_save(own.get("portfolio", {}).get("farm", {}))
 		achievements.from_save(own.get("portfolio", {}).get("achievements", {}))
 		portfolio.setup(market.assets())
 		_client_cash = maxi(0, int(own.get("cash", 0)))
