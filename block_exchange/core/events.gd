@@ -46,7 +46,7 @@ func tick(delta_days: float) -> void:
 					_fire(running, _choose(follow.options))
 			else:
 				running.pending.append(follow)
-		if running.pending.is_empty():
+		if running.pending.is_empty() and not running.get("phone_pending", false):
 			_finish(running)
 			_active.remove_at(index)
 	for kind in ["stock", "crypto", "market"]:
@@ -129,9 +129,27 @@ func _try_start(kind: String) -> void:
 		if float(tip.lead_days) == 0.0: _resolve_tip(running, running.pending.pop_back())
 	else:
 		_fire(running, arc.start)
-	if running.pending.is_empty():
+	if running.pending.is_empty() and not running.get("phone_pending", false):
 		_finish(running)
 		_active.erase(running)
+
+
+func choose_phone_call(arc_id: String, step_id: String) -> bool:
+	for running: Dictionary in _active:
+		if running.get("id") != arc_id or not running.get("phone_pending", false):
+			continue
+		var arc: Dictionary = _arcs.get(arc_id, {})
+		var call: Dictionary = arc.get("phone_call", {})
+		for choice: Dictionary in call.get("choices", []):
+			if String(choice.get("step", "")) != step_id or not arc.steps.has(step_id):
+				continue
+			running.phone_pending = false
+			_fire(running, step_id)
+			if running.pending.is_empty():
+				_finish(running)
+				_active.erase(running)
+			return true
+	return false
 
 
 func _resolve_tip(running: Dictionary, follow: Dictionary) -> void:
@@ -203,8 +221,17 @@ func _fire(running: Dictionary, step_id: String) -> void:
 	if not symbols.is_empty():
 		var move := float(effect.get("jump", effect.get("drift", 0.0)))
 		var tone := "good" if move > 0 else ("bad" if move < 0 or effect.get("rug", false) else "wild")
-		market.news.emit({"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false)})
-	if not running.symbols.is_empty():
+		var arc: Dictionary = _arcs.get(running.id, {})
+		var item := {"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false), "arc_id": running.id}
+		if arc.has("phone_call") and step_id == arc.get("start"):
+			item["phone_call"] = arc.phone_call.duplicate(true)
+		if arc.has("cutscene") and step_id == arc.get("start"):
+			item["cutscene"] = arc.cutscene.duplicate(true)
+		market.news.emit(item)
+	var arc_for_step: Dictionary = _arcs.get(running.id, {})
+	if arc_for_step.has("phone_call") and step_id == arc_for_step.get("start"):
+		running.phone_pending = true
+	elif not running.symbols.is_empty():
 		for follow in step.get("next", []):
 			running.pending.append({"due": _time + float(follow.after_days), "options": follow.options.duplicate(true)})
 
@@ -241,8 +268,9 @@ func from_save(data: Dictionary) -> void:
 					total += float(option.chance)
 				if valid and absf(total - 1.0) <= 0.0001:
 					pending.append(follow.duplicate(true))
-			if not symbols.is_empty() and not pending.is_empty():
-				_active.append({"id": running.id, "symbols": symbols, "pending": pending})
+			if not symbols.is_empty() and (not pending.is_empty() or bool(running.get("phone_pending", false))):
+				_active.append({"id": running.id, "symbols": symbols, "pending": pending,
+					"phone_pending": bool(running.get("phone_pending", false))})
 	_cooldowns.clear()
 	if data.get("cooldowns") is Dictionary:
 		for id in data.cooldowns:

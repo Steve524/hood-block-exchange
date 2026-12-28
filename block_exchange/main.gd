@@ -6,6 +6,7 @@ signal trade_result(result: Dictionary)
 
 const Achievements := preload("core/achievements.gd")
 const Portfolio := preload("core/portfolio.gd")
+const MinerFarm := preload("core/farm.gd")
 const Wallet := preload("core/wallet.gd")
 const Store := preload("core/store.gd")
 const ExchangeNet := preload("net.gd")
@@ -21,6 +22,7 @@ var hood
 var market
 var achievements = Achievements.new()
 var portfolio = Portfolio.new()
+var farm = MinerFarm.new()
 var _wallet
 var _store
 var _app
@@ -178,6 +180,33 @@ func _setting_toggle(box: VBoxContainer, api, key: String, label: String, help: 
 func cash_available() -> int:
 	if _is_client(): return _client_cash if can_play() else 0
 	return _wallet.available() if can_play() and _wallet != null else 0
+
+
+func answer_phone_call(arc_id: String, step_id: String) -> bool:
+	if _is_client() or not can_play() or not is_instance_valid(market):
+		return false
+	return bool(_call(market, "answer_phone_call", [arc_id, step_id], false))
+
+func farm_rigs() -> Array[Dictionary]:
+	return farm.all()
+
+func farm_stats() -> Dictionary:
+	return {"count": farm.count(), "daily": farm.daily_income(), "hash": farm.hash_rate()}
+
+func buy_farmer(tier_id: String) -> Dictionary:
+	if _is_client(): return {"ok": false, "error": "Only the host can install rigs in this build."}
+	if not can_play() or _wallet == null or not _wallet.ready():
+		return {"ok": false, "error": "Mining is available to the host in a loaded world."}
+	var wanted: Dictionary = {}
+	for row: Dictionary in farm.all():
+		if String(row.id) == tier_id: wanted = row; break
+	if wanted.is_empty(): return {"ok": false, "error": "Unknown miner rig."}
+	var cost := int(wanted.cost)
+	if not _wallet.take(cost): return {"ok": false, "error": "Not enough cash and bank funds."}
+	var result := farm.buy(tier_id)
+	if not result.get("ok", false): _wallet.give(cost, 0)
+	else: _day_flows += cost
+	return result
 
 
 func buy(symbol: String, dollars: int) -> Dictionary:
@@ -480,6 +509,8 @@ func _on_day_changed(next_day: int) -> void:
 			portfolio.charge_vig()
 		var dividend: int = portfolio.pay_dividends(market)
 		if dividend > 0: _give(dividend)
+		var mining := farm.advance(days_passed)
+		if mining > 0: _give(mining)
 		_achievement_event("day", {}))
 	_emit_ticked()
 	_exchange_net.publish()
@@ -710,10 +741,12 @@ func _load_account(account: String, data: Dictionary) -> void:
 	var ledger := Portfolio.new()
 	ledger.setup(_content.get("assets", []))
 	ledger.from_save(data)
+	var miners := MinerFarm.new()
+	miners.from_save(data.get("farm", {}))
 	var trophies := Achievements.new()
 	trophies.setup(_content.get("flavor", {}))
 	trophies.from_save(data.get("achievements", {}))
-	_accounts[account] = {"portfolio": ledger, "achievements": trophies, "start": 0.0, "flows": 0.0,
+	_accounts[account] = {"portfolio": ledger, "farm": miners, "achievements": trophies, "start": 0.0, "flows": 0.0,
 		"toast": -100000.0, "pending": maxi(0, int(data.get("pending_payout", 0))),
 		"earned": maxi(0, int(data.get("pending_earned", 0)))}
 
@@ -721,7 +754,7 @@ func _load_account(account: String, data: Dictionary) -> void:
 func _stash_account() -> void:
 	if _active_account == "": return
 	var row: Dictionary = _accounts.get(_active_account, {"pending": 0, "earned": 0})
-	row.merge({"portfolio": portfolio, "achievements": achievements, "start": _day_start_value,
+	row.merge({"portfolio": portfolio, "farm": farm, "achievements": achievements, "start": _day_start_value,
 		"flows": _day_flows, "toast": _last_toast}, true)
 	_accounts[_active_account] = row
 
@@ -731,6 +764,7 @@ func _select_account(account: String) -> void:
 	var row: Dictionary = _accounts[account]
 	_active_account = account
 	portfolio = row.portfolio
+	farm = row.get("farm", MinerFarm.new())
 	achievements = row.achievements
 	_day_start_value = float(row.start)
 	_day_flows = float(row.flows)
@@ -763,6 +797,7 @@ func _account_save(account: String) -> Dictionary:
 	var row: Dictionary = _accounts[account]
 	var data: Dictionary = row.portfolio.to_save()
 	data["achievements"] = row.achievements.to_save()
+	data["farm"] = row.get("farm", MinerFarm.new()).to_save()
 	data["pending_payout"] = row.pending
 	data["pending_earned"] = row.earned
 	return data

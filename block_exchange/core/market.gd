@@ -168,6 +168,10 @@ func can_trade(symbol: String) -> bool:
 	return not data.is_empty() and not data.dead and not data.halted
 
 
+func answer_phone_call(arc_id: String, step_id: String) -> bool:
+	return _events.choose_phone_call(arc_id, step_id)
+
+
 func apply_effect(symbol: String, effect: Dictionary) -> void:
 	var data := asset(symbol)
 	if data.is_empty() or data.dead:

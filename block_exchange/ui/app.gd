@@ -24,6 +24,7 @@ var _can_play := false
 var _degen_mode := true
 var _pending_trades: Dictionary = {}
 var _news_rows: Dictionary = {}
+var _call_rows: Dictionary = {}
 var _holding_rows: Dictionary = {}
 var _max_armed_until := 0.0
 var _max_armed_symbol := ""
@@ -100,12 +101,46 @@ func _page_exiting() -> void:
 	_disconnect()
 	_updates.clear()
 	_news_rows.clear()
+	_call_rows.clear()
 	_holding_rows.clear()
 	_page = null
 
 
 func _on_news(_item: Dictionary) -> void:
 	_refresh()
+	if _item.has("phone_call"):
+		_show_phone_call(_item)
+
+
+func _show_phone_call(item: Dictionary) -> void:
+	if not is_instance_valid(_body):
+		return
+	var arc_id := String(item.get("arc_id", ""))
+	var call: Dictionary = item.get("phone_call", {})
+	if arc_id.is_empty() or call.is_empty() or _call_rows.has(arc_id):
+		return
+	var card := VBoxContainer.new()
+	card.add_theme_constant_override("separation", 4)
+	card.add_child(_label("INCOMING CALL / %s" % String(call.get("caller", "Unknown number")), 15, GOLD))
+	card.add_child(_label(String(call.get("prompt", "The phone is buzzing.")), 13, DIM))
+	var cutscene: Dictionary = item.get("cutscene", {})
+	for beat in cutscene.get("beats", []):
+		card.add_child(_label(String(beat), 12, DIM))
+	var choices: Array = call.get("choices", [])
+	for choice: Dictionary in choices:
+		var step_id := String(choice.get("step", ""))
+		var button := _button(String(choice.get("label", "Answer")), _answer_phone_choice.bind(arc_id, step_id, card), 13)
+		card.add_child(button)
+	_body.add_child(card)
+	_call_rows[arc_id] = card
+
+
+func _answer_phone_choice(arc_id: String, step_id: String, card: VBoxContainer) -> void:
+	if not _ctx.has_method("answer_phone_call") or not bool(_ctx.answer_phone_call(arc_id, step_id)):
+		return
+	for child: Node in card.get_children():
+		if child is BaseButton: child.disabled = true
+	card.add_child(_label("CALL ANSWERED. CHECK THE CHART.", 12, UP))
 
 
 func _go(route: String, value: String = "") -> void:
@@ -127,6 +162,7 @@ func _render() -> void:
 	_degen_mode = bool(_ctx.setting("degen_mode"))
 	_updates.clear()
 	_news_rows.clear()
+	_call_rows.clear()
 	_holding_rows.clear()
 	_feedback = null
 	for child: Node in _page.get_children():
@@ -138,6 +174,7 @@ func _render() -> void:
 		"asset": title = _t("BLOCKX / %s") % _symbol
 		"news": title = _t("BLOCKX / THE WIRE")
 		"portfolio": title = _t("BLOCKX / YOUR BAG")
+		"farm": title = _t("BLOCKX / BITCORN FARM")
 	_page.add_child(_ui.title(title))
 	_body = _ui.list(_page)
 	_body.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -148,6 +185,7 @@ func _render() -> void:
 		"asset": _asset()
 		"news": _news()
 		"portfolio": _portfolio()
+		"farm": _farm()
 	var hint: Control = _ui.back_hint()
 	hint.size_flags_vertical = Control.SIZE_SHRINK_END
 	_page.add_child(hint)
@@ -263,6 +301,8 @@ func _home() -> void:
 	var second := _row(_body)
 	second.add_child(_button("NEWS", func(): _go("news")))
 	second.add_child(_button("PORTFOLIO", func(): _go("portfolio")))
+	var farm_button := _button("BITCORN FARM", func(): _go("farm"))
+	_body.add_child(farm_button)
 	_rule()
 	_line("ON THE MOVE", 13, DIM)
 	# Three reusable slots: the leaders can change without rebuilding rows.
@@ -517,7 +557,7 @@ func _sync_news(parent: VBoxContainer, symbol: String, limit: int) -> void:
 			var card := VBoxContainer.new()
 			card.add_theme_constant_override("separation", 3)
 			var tone := String(item.get("tone", "wild"))
-			var caption := _label(_t("DAY %d / %s") % [int(item.get("day", 0)), " · ".join(symbols) if not symbols.is_empty() else _t("THE BLOCK")], 12, DOWN if tone == "bad" else (UP if tone == "good" else GOLD))
+			var caption := _label(_t("DAY %d / %s") % [int(item.get("day", 0)), " Â· ".join(symbols) if not symbols.is_empty() else _t("THE BLOCK")], 12, DOWN if tone == "bad" else (UP if tone == "good" else GOLD))
 			card.add_child(caption)
 			card.add_child(_label(_news_headline(item), 16, GOLD if tone == "tip" else Color(0.92, 0.92, 0.86)))
 			var body := String(item.get("body", ""))
@@ -590,6 +630,35 @@ func _portfolio() -> void:
 		empty.visible = keep.is_empty() and _ctx.portfolio.lev_positions().is_empty())
 	_degen.build_positions(self)
 	_trophies()
+	_host_note()
+
+func _farm() -> void:
+	_line("BITCORN FARM / PASSIVE CHAOS", 13, DIM)
+	var stats := _line("", 15, GOLD)
+	_updates.append(func():
+		var s: Dictionary = _ctx.farm_stats()
+		stats.text = _t("%d rigs  /  %d GH/s  /  %s per day") % [int(s.count), int(s.hash), _money(int(s.daily))])
+	)
+	_rule()
+	_line("BUY HARDWARE. PRINT CORN. PAY ELECTRICITY NEVER.", 12, DIM)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 5)
+	_body.add_child(rows)
+	for rig: Dictionary in _ctx.farm_rigs():
+		var id := String(rig.id)
+		var button := _button("", func():
+			var result: Dictionary = _ctx.buy_farmer(id)
+			if result.get("ok", false): _ctx.hood.ui.toast(_t("Rig installed. Bitcorn incoming."), 1, 3.0)
+			else: _ctx.hood.ui.toast(_t(String(result.get("error", "Purchase failed."))), 2, 3.0)
+			_refresh())
+		rows.add_child(button)
+		_updates.append(func():
+			var live: Dictionary = {}
+			for item: Dictionary in _ctx.farm_rigs():
+				if String(item.id) == id: live = item; break
+			button.text = _t("%s  /  $%d  /  %d per day  /  OWNED %d") % [String(live.name), int(live.cost), int(live.daily), int(live.owned)]
+			button.disabled = not _ctx.can_play() or _ctx.cash_available() < int(live.cost) or int(_ctx.farm_stats().count) >= 25
+		)
 	_host_note()
 
 
