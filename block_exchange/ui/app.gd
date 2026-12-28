@@ -637,7 +637,7 @@ func _farm() -> void:
 	var stats := _line("", 15, GOLD)
 	_updates.append(func():
 		var s: Dictionary = _ctx.farm_stats()
-		stats.text = _t("%d rigs  /  %d GH/s  /  %s per day") % [int(s.count), int(s.hash), _money(int(s.daily))])
+		stats.text = _t("%d rigs  /  %d GH/s  /  %s per day") % [int(s.count), int(s.hash), _money(int(s.daily))]
 	)
 	_rule()
 	_line("BUY HARDWARE. PRINT CORN. PAY ELECTRICITY NEVER.", 12, DIM)

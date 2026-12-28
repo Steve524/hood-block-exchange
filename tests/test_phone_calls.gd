@@ -15,7 +15,7 @@ func test_phone_call_pack_has_twenty_branching_calls(t) -> void:
 		var choices: Array = arc.phone_call.get("choices", [])
 		t.check(choices.size() == 2, str(arc.id) + " has two choices")
 		var steps: Dictionary = arc.steps
-		var first := steps.get(String(choices[0].step), {})
-		var second := steps.get(String(choices[1].step), {})
+		var first: Dictionary = steps.get(String(choices[0].step), {})
+		var second: Dictionary = steps.get(String(choices[1].step), {})
 		t.check(float(first.get("effect", {}).get("jump", 0.0)) * float(second.get("effect", {}).get("jump", 0.0)) < 0.0,
 			str(arc.id) + " choices move opposite ways")

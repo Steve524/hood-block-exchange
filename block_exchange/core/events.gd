@@ -269,8 +269,10 @@ func from_save(data: Dictionary) -> void:
 				if valid and absf(total - 1.0) <= 0.0001:
 					pending.append(follow.duplicate(true))
 			if not symbols.is_empty() and (not pending.is_empty() or bool(running.get("phone_pending", false))):
-				_active.append({"id": running.id, "symbols": symbols, "pending": pending,
-					"phone_pending": bool(running.get("phone_pending", false))})
+				var restored := {"id": running.id, "symbols": symbols, "pending": pending}
+				if bool(running.get("phone_pending", false)):
+					restored[&"phone_pending"] = true
+				_active.append(restored)
 	_cooldowns.clear()
 	if data.get("cooldowns") is Dictionary:
 		for id in data.cooldowns:

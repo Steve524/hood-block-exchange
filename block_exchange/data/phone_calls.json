@@ -145,7 +145,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.14
+            "jump": -0.14
           }
         }
       }
@@ -295,7 +295,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.1
+            "jump": -0.1
           }
         }
       }
@@ -445,7 +445,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.08
+            "jump": -0.08
           }
         }
       }
@@ -595,7 +595,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.13
+            "jump": -0.13
           }
         }
       }
@@ -745,7 +745,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.11
+            "jump": -0.11
           }
         }
       }
@@ -895,7 +895,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.12
+            "jump": -0.12
           }
         }
       }
@@ -1045,7 +1045,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.09
+            "jump": -0.09
           }
         }
       }
@@ -1195,7 +1195,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.16
+            "jump": -0.16
           }
         }
       }
@@ -1345,7 +1345,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.13
+            "jump": -0.13
           }
         }
       }
@@ -1495,7 +1495,7 @@
           "headline": "{NAME} catches the bad side of the call",
           "body": "The advice was loud, confident, and immediately wrong.",
           "effect": {
-            "jump": 0.22
+            "jump": -0.22
           }
         }
       }
