@@ -52,6 +52,7 @@ func _build_street_sign() -> void:
 	Rigs.letters(sign, "DEPOT", Vector3(1.42, 0, 0.2), Vector2(1.71, 0.58), "fff0af")
 	for x in [-1.3, 1.3]:
 		Rigs.box(sign, Vector3(0.60, 0.064, 0.16), Vector3(x, -0.52, 0), "ffad45", 2.0)
+	Rigs.Batch.merge(sign)
 	_warm_light(Vector3(-3.95, 2.52, 0), 3.5, 2.0)
 	_warm_light(Vector3(-2.45, 2.1, 0), 4.0, 1.6)
 
@@ -83,6 +84,7 @@ func _build_counter() -> void:
 	Rigs.box(counter, Vector3(3.47, 0.09, 0.79), Vector3(0, 0.48, 0), "bd8b56")
 	Rigs.box(counter, Vector3(1.06, 0.24, 0.056), Vector3(-0.09, 0.25, 0.394), Rigs.INK)
 	Rigs.letters(counter, "KERNEL KEV", Vector3(-0.09, 0.25, 0.435), Vector2(0.91, 0.12), "ffc759", 0.52)
+	Rigs.Batch.merge(counter)
 	_prop_path(PROP_ROOT + "cash_register.tscn", Vector3(-0.62, 1.025, -1.55), 0.87, PI)
 	_prop_path("res://assets/Furniture/OFFICE/computers/computer_monitor.glb", Vector3(1.47, 1.025, -1.6), 0.78, PI)
 	_prop_path("res://assets/Furniture/OFFICE/computers/computer_tower.glb", Vector3(1.97, 1.025, -1.6), 0.76, 0.0)
@@ -167,6 +169,7 @@ func _display(id: String, at: Vector3, yaw: float, depth: float, height: float) 
 		tag_height = 0.42
 	var tag_x := -0.09 if id == "fridge" else 0.0
 	_price_tag(stand, _tier(id), Vector3(tag_x, tag_height, depth))
+	Rigs.Batch.merge(stand, [rig])
 	# Aiming at the price card should select the same miner as the case.
 	var center := Vector3(0, height / 2, 0.08).rotated(Vector3.UP, yaw)
 	_add_buy(at + center, id, yaw, Vector3(0.97, height, depth * 2))

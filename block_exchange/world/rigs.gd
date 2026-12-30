@@ -1,5 +1,6 @@
 extends Node3D
 
+const Batch := preload("batch.gd")
 const STYLE := "res://scripts/core/retro_style.gd"
 const BOLD := "res://fonts/ari-w9500-condensed-bold.ttf"
 
@@ -52,6 +53,7 @@ var _fault := false
 var _rotors: Array[Node3D] = []
 var _bulbs: Array[Node3D] = []
 var _time := 0.0
+var _bubbles: Array[Node3D] = []
 
 # All models sit at y = 0 and face +Z. Import just the visual models,
 # never the game's interactive storage, physics bodies or save hooks.
@@ -82,6 +84,9 @@ static func build(id: String, broken: bool) -> Node3D:
 		for lamp in rig.find_children("*", "Light3D", true, false):
 			lamp.visible = false
 		rig._smoke()
+	for rotor in rig._rotors:
+		Batch.merge(rotor)
+	Batch.merge(rig, rig._rotors + rig._bulbs + rig._bubbles)
 	return rig
 
 func _process(delta: float) -> void:
@@ -319,6 +324,7 @@ func _tub() -> void:
 	for i in 18:
 		var angle := i * TAU / 18
 		var bubble := _ball(Vector3(0, 0.67, 0.47).rotated(Vector3.UP, angle), 0.037 + (i % 3) * 0.014, "8afaff", 1.15)
+		_bubbles.append(bubble)
 		bubble.ready.connect(_bubble.bind(bubble, i), CONNECT_ONE_SHOT)
 
 func _bubble(bubble: Node3D, i: int) -> void:
