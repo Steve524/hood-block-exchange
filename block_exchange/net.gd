@@ -184,6 +184,10 @@ static func valid_request(data: Dictionary) -> bool:
 		"call_answer": return args.size() == 1 and args[0] is int and args[0] > 0
 		"call_choose": return args.size() == 2 and args[0] is int and args[0] > 0 and args[1] is int and args[1] in [0, 1]
 		"call_hangup": return args.size() == 1 and args[0] is int and args[0] > 0
+		"rig_buy": return args.size() == 1 and _symbolish(args[0])
+		"farm_collect": return args.is_empty()
+		"farm_repair": return args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] < 12
+		"farm_mode": return args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] <= 2
 	return false
 
 
@@ -194,6 +198,9 @@ static func _version_ok(value: Variant) -> bool:
 
 static func _symbol(value: Variant) -> bool:
 	return value is String and value.length() >= 2 and value.length() <= 6 and value == value.to_upper() and value.is_valid_identifier()
+
+static func _symbolish(value: Variant) -> bool:
+	return value is String and value.length() >= 3 and value.length() <= 12 and value.is_valid_identifier()
 
 
 static func encode(packet: Dictionary, sequence: int = 1) -> Array[Dictionary]:

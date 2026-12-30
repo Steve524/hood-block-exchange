@@ -4,6 +4,7 @@ extends SceneTree
 const Content = preload("../block_exchange/core/content.gd")
 const Market = preload("../block_exchange/core/market.gd")
 const Portfolio = preload("../block_exchange/core/portfolio.gd")
+const Farm = preload("../block_exchange/core/farm.gd")
 const DAYS := 30
 const SEEDS := 50
 const TICKS := 180 # 720 game seconds / main.gd's four-second timer.
@@ -72,6 +73,9 @@ func _initialize() -> void:
 		return
 	print("Content SHA-256: ", initial_hash)
 	print("30 days; 50 paired seeds (1..50); 180 ticks/day; $10,000; normal speed")
+	print("Farm payback simulation (50 seeds, 30 days, moving BCRST quote):")
+	for mode in 3:
+		print("  ", ["CHILL", "NORMAL", "COOKING"][mode], ": ", _farm_run(mode))
 	print("| Strategy | Median | p10 | p90 | Mean trades |")
 	print("| --- | ---: | ---: | ---: | ---: |")
 	for i in NAMES.size():
@@ -177,3 +181,34 @@ func _content_hash() -> String:
 			hash.update(file.to_utf8_buffer())
 			hash.update(FileAccess.get_file_as_bytes("res://block_exchange/data/" + file))
 	return hash.finish().hex_encode()
+
+func _farm_run(mode: int) -> Dictionary:
+	var rows: Array[Dictionary] = []
+	for tier: Dictionary in Farm.new().tiers():
+		var paybacks: Array[float] = []
+		var returns: Array[float] = []
+		for seed in range(1, SEEDS + 1):
+			var farm := Farm.new()
+			farm.set_seed(seed)
+			farm.set_mode(mode)
+			farm.buy(String(tier.id))
+			var spent := float(tier.price)
+			var cash := 0.0
+			var payback_day := 0.0
+			var price := 39850.0
+			for day_id in range(1, DAYS + 1):
+				price *= 1.0 + sin(float(seed * 13 + day_id) * 0.37) * 0.025
+				farm.advance(1, price)
+				var coin := farm.collect()
+				if coin.ok: cash += float(coin.coin) * price
+				for row in farm.slots():
+					if row.broken:
+						var repair := farm.repair(row.slot)
+						spent += float(repair.cost)
+				if payback_day <= 0.0 and cash >= spent: payback_day = float(day_id)
+			if payback_day <= 0.0: payback_day = float(DAYS) * spent / maxf(cash, 0.000001)
+			paybacks.append(payback_day)
+			returns.append(cash / spent)
+		paybacks.sort(); returns.sort()
+		rows.append({"id":String(tier.id), "payback_days":snappedf(_quantile(paybacks, 0.5), 0.1), "p10_days":snappedf(_quantile(paybacks, 0.1), 0.1), "p90_days":snappedf(_quantile(paybacks, 0.9), 0.1), "return_x":snappedf(_quantile(returns, 0.5), 0.001)})
+	return {"mode": ["CHILL", "NORMAL", "COOKING"][mode], "rigs": rows}
