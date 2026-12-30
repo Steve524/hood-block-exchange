@@ -3,8 +3,11 @@ extends Node3D
 ## Every game asset is optional and checked with ResourceLoader.exists().
 
 const VISUAL_SCRIPT := "res://scripts/characters/character_visual.gd"
-const TABLE_SCENE := "res://scenes/props/table.tscn"
+const TABLE_SCENE := "res://scenes/props/table_2.tscn"
 const CHAIR_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair.glb"
+const CHAIR_BLACK_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair_black.glb"
+const CHAIR_BLUE_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair_blue.glb"
+const CHAIR_GREY_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair_grey.glb"
 const MONITOR_SCENE := "res://assets/Furniture/OFFICE/computers/computer_monitor.glb"
 const BOX_SCENE := "res://assets/Clothing/Hats/CardboardBox.glb"
 const MODEL_PATHS := {
@@ -61,6 +64,9 @@ func build(shot: Dictionary) -> void:
 	for actor: Variant in shot.get("actors", []):
 		if actor is Dictionary:
 			_add_actor(actor)
+	for actor: Variant in shot.get("actors", []):
+		if actor is Dictionary and actor.has("look_target"):
+			_set_look_target(actor)
 	for prop: Variant in shot.get("props", []):
 		if prop is Dictionary:
 			_add_prop(prop)
@@ -105,77 +111,98 @@ func _add_environment(color: Color, light: String) -> void:
 	var env := WorldEnvironment.new()
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = color.darkened(0.42)
+	settings.background_color = Color("101721")
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("c3d2dc") if light != "night" else Color("45506e")
-	settings.ambient_light_energy = 0.9 if light != "night" else 0.5
+	settings.ambient_light_color = Color("6e7f9a") if light != "night" else Color("33405c")
+	settings.ambient_light_energy = 0.42 if light != "night" else 0.25
 	env.environment = settings
 	add_child(env)
 	var key := DirectionalLight3D.new()
-	key.light_energy = 1.3 if light == "day" else 0.95
-	key.light_color = Color("ffd4a2") if light == "fire" else Color.WHITE
-	key.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	key.light_energy = 0.55 if light == "night" else 0.7
+	key.light_color = Color("ffd09b")
+	key.rotation_degrees = Vector3(-62.0, -20.0, 0.0)
 	add_child(key)
 	var fill := OmniLight3D.new()
-	fill.light_energy = 0.7 if light != "neon" else 1.5
-	fill.omni_range = 18.0
-	fill.position = Vector3(0.0, 4.0, 1.0)
-	fill.light_color = Color("b5d7ff") if light != "neon" else Color("cb7bff")
+	fill.light_energy = 0.28 if light != "neon" else 0.7
+	fill.omni_range = 14.0
+	fill.position = Vector3(0.0, 3.0, -2.5)
+	fill.light_color = Color("77a9e8") if light != "neon" else Color("cb7bff")
+	var lamp := OmniLight3D.new()
+	lamp.name = "WarmTableLamp"
+	lamp.light_energy = 2.4
+	lamp.light_color = Color("ffb86b")
+	lamp.omni_range = 4.6
+	lamp.position = Vector3(0.0, 3.8, -0.2)
+	add_child(lamp)
+	var cord := _mesh(Color("252932"), CylinderMesh.new())
+	(cord.mesh as CylinderMesh).top_radius = 0.025
+	(cord.mesh as CylinderMesh).bottom_radius = 0.025
+	(cord.mesh as CylinderMesh).height = 1.0
+	cord.position = Vector3(0.0, 4.85, -0.2)
+	add_child(cord)
+	var shade := _mesh(Color("8c5534"), CylinderMesh.new())
+	(shade.mesh as CylinderMesh).top_radius = 0.22
+	(shade.mesh as CylinderMesh).bottom_radius = 0.52
+	(shade.mesh as CylinderMesh).height = 0.34
+	shade.position = Vector3(0.0, 4.25, -0.2)
+	add_child(shade)
 	add_child(fill)
 
 
 func _build_boardroom() -> void:
-	_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(14.0, 0.3, 10.0), Color("334252"))
-	_add_box("Rug", Vector3(0.0, 0.015, 0.2), Vector3(7.8, 0.035, 5.6), Color("26394a"))
-	_add_box("BackWall", Vector3(0.0, 3.0, -4.5), Vector3(14.0, 6.0, 0.25), WALL)
-	_add_box("LeftWall", Vector3(-6.9, 3.0, -0.7), Vector3(0.25, 6.0, 7.6), WALL)
-	_add_box("RightWall", Vector3(6.9, 3.0, -0.7), Vector3(0.25, 6.0, 7.6), WALL)
-	_add_box("Ceiling", Vector3(0.0, 6.05, -0.7), Vector3(14.0, 0.2, 7.6), Color("52606b"))
+	_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(12.0, 0.3, 11.0), Color("202a35"))
+	_add_box("Rug", Vector3(0.0, 0.015, 0.0), Vector3(5.8, 0.035, 8.0), Color("26394a"))
+	_add_box("BackWall", Vector3(0.0, 3.0, -5.2), Vector3(12.0, 6.0, 0.25), Color("3a4651"))
+	_add_box("LeftWall", Vector3(-5.9, 3.0, -0.2), Vector3(0.25, 6.0, 10.0), Color("4b5660"))
+	_add_box("RightWall", Vector3(5.9, 3.0, -0.2), Vector3(0.25, 6.0, 10.0), Color("4b5660"))
+	_add_box("Ceiling", Vector3(0.0, 6.05, -0.2), Vector3(12.0, 0.2, 10.0), Color("202934"))
 	var detailed_table := _load_scene_node(TABLE_SCENE)
 	if detailed_table != null:
-		detailed_table.position = Vector3(0.0, 0.0, 0.25)
-		detailed_table.scale = Vector3(2.6, 1.0, 1.35)
+		detailed_table.position = Vector3(0.0, 0.0, 0.0)
+		detailed_table.rotation_degrees.y = 90.0
+		detailed_table.scale = Vector3(2.35, 1.0, 1.15)
 		add_child(detailed_table)
 	else:
-		_add_box("TableTop", Vector3(0.0, 0.9, 0.25), Vector3(6.2, 0.22, 1.55), WOOD)
-		for x in [-2.5, 2.5]:
-			_add_box("TableLeg%s" % str(x), Vector3(x, 0.42, 0.25), Vector3(0.24, 0.75, 1.15), DARK_WOOD)
-		_add_box("TableApron", Vector3(0.0, 0.68, 0.25), Vector3(5.7, 0.25, 1.25), DARK_WOOD)
-	for x in [-4.0, -2.0, 0.0, 2.0, 4.0]:
-		_add_chair("chair_%s" % str(x), Vector3(x, 0.0, 2.05), 180.0)
-	_add_chair("chair_head", Vector3(0.0, 0.0, -1.72), 0.0)
-	for x in [-2.15, -0.72, 0.72, 2.15]:
-		_add_chair("chair_near_%s" % str(x), Vector3(x, 0.0, 1.34), 180.0)
-	for x in [-2.15, -0.72, 0.72, 2.15]:
-		_add_chair("chair_far_%s" % str(x), Vector3(x, 0.0, -0.84), 0.0)
-	_add_box("DoorFrameLeft", Vector3(-5.55, 1.45, -4.34), Vector3(0.18, 2.9, 0.22), TRIM)
-	_add_box("DoorFrameRight", Vector3(-3.55, 1.45, -4.34), Vector3(0.18, 2.9, 0.22), TRIM)
-	_add_box("DoorFrameTop", Vector3(-4.55, 2.88, -4.34), Vector3(2.18, 0.18, 0.22), TRIM)
-	_add_box("Door", Vector3(-4.55, 1.42, -4.43), Vector3(1.82, 2.72, 0.12), Color("29323d"))
-	_add_box("DoorHandle", Vector3(-3.82, 1.35, -4.58), Vector3(0.08, 0.12, 0.08), Color("d8b36a"))
-	_add_box("OppDoorFrameLeft", Vector3(-5.55, 1.45, 4.05), Vector3(0.18, 2.9, 0.22), TRIM)
-	_add_box("OppDoorFrameRight", Vector3(-3.55, 1.45, 4.05), Vector3(0.18, 2.9, 0.22), TRIM)
-	_add_box("OppDoorFrameTop", Vector3(-4.55, 2.88, 4.05), Vector3(2.18, 0.18, 0.22), TRIM)
-	_add_box("OppDoor", Vector3(-4.55, 1.42, 4.12), Vector3(1.82, 2.72, 0.12), Color("29323d"))
-	_add_box("OppDoorHandle", Vector3(-3.82, 1.35, 4.27), Vector3(0.08, 0.12, 0.08), Color("d8b36a"))
-	for x in [-4.2, 0.0, 4.2]:
-		_add_box("Window%s" % str(x), Vector3(x, 3.18, -4.34), Vector3(2.6, 1.65, 0.08), GLASS)
-		_add_box("WindowBar%s" % str(x), Vector3(x, 3.18, -4.43), Vector3(0.08, 1.65, 0.05), TRIM)
-	_add_box("Whiteboard", Vector3(5.95, 2.3, -2.15), Vector3(0.08, 2.1, 2.45), Color("dce3e7"))
+		_add_box("TableTop", Vector3(0.0, 0.9, 0.0), Vector3(1.85, 0.22, 7.0), WOOD)
+		for z in [-2.6, 2.6]:
+			_add_box("TableLeg%s" % str(z), Vector3(0.0, 0.42, z), Vector3(1.2, 0.75, 0.24), DARK_WOOD)
+		_add_box("TableApron", Vector3(0.0, 0.68, 0.0), Vector3(1.55, 0.25, 6.7), DARK_WOOD)
+	_add_chair("chair_near_a", Vector3(-2.6, 0.0, 1.38), 180.0, CHAIR_BLACK_SCENE)
+	_add_chair("chair_near_b", Vector3(-0.65, 0.0, 1.38), 180.0, CHAIR_SCENE)
+	_add_chair("chair_near_c", Vector3(1.3, 0.0, 1.38), 180.0, CHAIR_GREY_SCENE)
+	_add_chair("chair_far_a", Vector3(-1.65, 0.0, -1.38), 0.0, CHAIR_BLUE_SCENE)
+	_add_chair("chair_far_b", Vector3(0.55, 0.0, -1.38), 0.0, CHAIR_SCENE)
+	var door := _load_scene_node("res://scenes/world/interior/kit_door_dark.tscn")
+	if door != null:
+		door.position = Vector3(-4.6, 0.0, -4.95)
+		door.rotation_degrees.y = 90.0
+		door.scale = Vector3.ONE * 1.25
+		add_child(door)
+	else:
+		_add_box("DoorFrameLeft", Vector3(-4.55, 1.45, -5.05), Vector3(0.18, 2.9, 0.22), TRIM)
+		_add_box("DoorFrameRight", Vector3(-2.55, 1.45, -5.05), Vector3(0.18, 2.9, 0.22), TRIM)
+		_add_box("DoorFrameTop", Vector3(-3.55, 2.88, -5.05), Vector3(2.18, 0.18, 0.22), TRIM)
+		_add_box("Door", Vector3(-3.55, 1.42, -5.14), Vector3(1.82, 2.72, 0.12), Color("29323d"))
+	for x in [-3.8, 0.0, 3.8]:
+		_add_box("Window%s" % str(x), Vector3(x, 3.15, -5.03), Vector3(2.7, 1.55, 0.08), GLASS)
+		for slat in range(7):
+			_add_box("Blind%s_%s" % [str(x), str(slat)], Vector3(x - 1.1 + slat * 0.37, 3.15, -5.12), Vector3(0.06, 1.5, 0.04), Color("536779"))
 	var cooler := _load_scene_node("res://scenes/props/water_cooler.tscn")
 	if cooler != null:
-		cooler.position = Vector3(5.8, 0.0, 2.9)
+		cooler.position = Vector3(4.9, 0.0, 2.8)
 		cooler.scale = Vector3.ONE * 0.9
 		add_child(cooler)
 	var board_prop := _load_scene_node("res://scenes/props/whiteboard.tscn")
 	if board_prop != null:
-		board_prop.position = Vector3(5.7, 0.0, -2.1)
-		board_prop.scale = Vector3.ONE * 0.8
+		board_prop.position = Vector3(4.85, 0.0, -1.8)
+		board_prop.rotation_degrees.y = -90.0
+		board_prop.scale = Vector3.ONE * 0.85
 		add_child(board_prop)
-	var board_label := _label3d("Q4 SYNERGY\n:)", Color("24405a"), 26)
-	board_label.position = Vector3(5.82, 2.45, -2.15)
-	board_label.rotation_degrees = Vector3(0.0, -90.0, 0.0)
-	add_child(board_label)
+	var plant := _load_scene_node("res://scenes/props/plant_2.tscn")
+	if plant != null:
+		plant.position = Vector3(4.75, 0.0, -3.75)
+		plant.scale = Vector3.ONE * 0.75
+		add_child(plant)
 
 
 func _camera(data: Variant) -> void:
@@ -207,6 +234,13 @@ func _add_actor(data: Dictionary) -> void:
 	_move_scales[id] = root.scale
 	_move_rotations[id] = root.rotation
 	var look := String(data.get("look", "caller"))
+	if not MODEL_PATHS.has(look):
+		root.queue_free()
+		_nodes.erase(id)
+		_move_origins.erase(id)
+		_move_scales.erase(id)
+		_move_rotations.erase(id)
+		return
 	var visual_script: Script = load(VISUAL_SCRIPT) as Script if ResourceLoader.exists(VISUAL_SCRIPT) else null
 	var visual: Node3D = null
 	var model_loaded := false
@@ -258,7 +292,17 @@ func _add_actor(data: Dictionary) -> void:
 	root.add_child(head)
 
 
-func _add_chair(id: String, at: Vector3, yaw: float) -> void:
+func _set_look_target(data: Dictionary) -> void:
+	var actor := _visuals.get(String(data.get("id", ""))) as Node3D
+	var target := _nodes.get(String(data.get("look_target", ""))) as Node3D
+	if actor == null or target == null or not actor.has_method("face"):
+		return
+	var face: Variant = actor.call("face")
+	if face != null:
+		face.look_target = target
+
+
+func _add_chair(id: String, at: Vector3, yaw: float, scene_path: String = CHAIR_SCENE) -> void:
 	var root := Node3D.new()
 	root.name = id
 	root.position = at
@@ -268,7 +312,7 @@ func _add_chair(id: String, at: Vector3, yaw: float) -> void:
 	_move_origins[id] = root.position
 	_move_scales[id] = root.scale
 	_move_rotations[id] = root.rotation
-	var scene := _load_scene_node(CHAIR_SCENE)
+	var scene := _load_scene_node(scene_path)
 	if scene != null:
 		root.add_child(scene)
 	else:
@@ -340,20 +384,46 @@ func _add_monitor(data: Dictionary) -> void:
 	if model != null:
 		root.add_child(model)
 	var screen := _mesh(Color("101a23"), BoxMesh.new())
-	(screen.mesh as BoxMesh).size = Vector3(1.35, 0.78, 0.055)
+	(screen.mesh as BoxMesh).size = Vector3(1.7, 1.0, 0.055)
 	screen.position = Vector3(0.0, 0.16, 0.14)
 	root.add_child(screen)
-	var face_text := String(data.get("text", ":)"))
-	var face := _label3d(face_text, Color("f5e7a4"), 64)
-	face.name = "ScreenFace"
-	face.position = Vector3(0.0, 0.16, 0.18)
-	face.set("no_depth_test", true)
-	face.set("render_priority", 10)
-	root.add_child(face)
+	_add_smiley(root, Vector3(0.0, 0.16, 0.19))
 	var base := _mesh(Color("202b36"), BoxMesh.new())
 	(base.mesh as BoxMesh).size = Vector3(0.62, 0.12, 0.38)
 	base.position = Vector3(0.0, -0.55, 0.0)
 	root.add_child(base)
+	var screen_light := OmniLight3D.new()
+	screen_light.light_color = Color("ffe47a")
+	screen_light.light_energy = 1.8
+	screen_light.omni_range = 3.2
+	screen_light.position = Vector3(0.0, 0.25, 0.3)
+	root.add_child(screen_light)
+
+
+func _add_smiley(root: Node3D, at: Vector3) -> void:
+	var yellow := _retro_material(Color("ffe56f"), 2.2)
+	for x in [-0.22, 0.22]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.075
+		eye_mesh.height = 0.15
+		eye_mesh.material = yellow
+		eye.mesh = eye_mesh
+		eye.position = at + Vector3(x, 0.17, 0.0)
+		root.add_child(eye)
+	var mouth := MeshInstance3D.new()
+	var curve := ImmediateMesh.new()
+	curve.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for i in 13:
+		var t := float(i) / 12.0
+		var x := lerpf(-0.28, 0.28, t)
+		var y := -0.08 - sin(t * PI) * 0.12
+		curve.surface_add_vertex(Vector3(x, y, 0.0))
+	curve.surface_end()
+	mouth.mesh = curve
+	mouth.material_override = yellow
+	mouth.position = at + Vector3(0.0, -0.03, 0.0)
+	root.add_child(mouth)
 
 
 func _add_ticker(data: Dictionary) -> void:
@@ -448,12 +518,28 @@ func _load_scene_node(path: String) -> Node3D:
 
 func _mesh(color: Color, shape: PrimitiveMesh) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.86
+	var material := _retro_material(color)
 	shape.material = material
 	item.mesh = shape
 	return item
+
+
+func _retro_material(color: Color, emission: float = 0.0) -> Material:
+	var retro_path := "res://scripts/core/retro_style.gd"
+	if ResourceLoader.exists(retro_path):
+		var retro := load(retro_path) as Script
+		if retro != null:
+			var texture: Variant = retro.call("texture", 1)
+			var material: Variant = retro.call("textured_material", texture, color, emission)
+			if material is Material:
+				return material
+	var fallback := StandardMaterial3D.new()
+	fallback.albedo_color = color
+	fallback.roughness = 0.86
+	fallback.emission_enabled = emission > 0.0
+	fallback.emission = color
+	fallback.emission_energy_multiplier = emission
+	return fallback
 
 
 func _label3d(text_value: String, color: Color, size: int) -> Label3D:
