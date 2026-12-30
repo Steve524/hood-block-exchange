@@ -304,6 +304,7 @@ func _net_call(peer: int, op: String, args: Array) -> Dictionary:
 	var account := _account_for(peer)
 	if account.is_empty() or account == _host_account or _peer_for(account) != peer:
 		return {"ok": false}
+	_update_call_participants()
 	match op:
 		"call_answer":
 			return call_answer(args[0], account)
