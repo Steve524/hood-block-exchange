@@ -44,18 +44,22 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 	_page.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.add_theme_constant_override("separation", 8)
 	_page.add_child(_status_bar())
-	_add_centered(_ui.label("CONNECTED", 14, true))
-	_add_centered(_ui.label(String(call.get("caller", "UNKNOWN NUMBER")), 24))
+	var who := VBoxContainer.new()
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for line: Label in [_ui.label("CONNECTED", 13, true), _ui.label(String(call.get("caller", "")), 22), _ui.label(String(call.get("place", "")), 14)]:
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		who.add_child(line)
+	var card := HBoxContainer.new()
+	card.add_theme_constant_override("separation", 8)
 	_portrait_provider = _load_cutscene_script()
 	if _portrait_provider != null and _portrait_provider.has_method("portrait"):
 		var bust: Variant = _portrait_provider.call("portrait", String(call.get("id", "")))
 		if bust is Control:
-			var portrait_slot := CenterContainer.new()
-			portrait_slot.custom_minimum_size = Vector2(0, 124)
-			portrait_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			portrait_slot.add_child(bust)
-			_page.add_child(portrait_slot)
-	_add_centered(_ui.label(String(call.get("place", "")), 16))
+			card.add_child(bust)
+	card.add_child(who)
+	_page.add_child(_ui.padded(card, 8, 0, 8, 0))
 	_opener = _ui.label("", 15)
 	_opener.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_opener.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -74,19 +78,15 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 		_page.add_child(reply)
 	else:
 		var choices: Array = call.get("choices", [])
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("separation", 8)
 		for i in choices.size():
 			var button: Button = _ui.button(String(choices[i].get("label", "CHOICE %d" % (i + 1))), func(): _ctx.call_choose(_token, i))
+			button.add_theme_font_size_override("font_size", 18)
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			button.custom_minimum_size = Vector2(0, 72)
+			button.custom_minimum_size = Vector2(0, 46)
 			button.disabled = true
-			row.add_child(button)
+			_page.add_child(button)
 			_choices.append(button)
-		_page.add_child(row)
 		_hint = _ui.label("Click the story to finish reading", 12)
 		_add_centered(_hint)
 	if status == "chosen":

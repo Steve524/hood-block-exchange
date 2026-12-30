@@ -3,6 +3,7 @@ extends Node3D
 ## Bitcorn Depot lives inside the vacant map storage unit. The unit's walls and
 ## door belong to HOOD. This script only furnishes the shop and its interactions.
 const DEPOT_AT := Vector3(-25.7, 0.1, 23.7)
+const INSIDE_RANGE := 40.0
 const Hopper := preload("hopper.gd")
 const Cage := preload("cage.gd")
 const Rigs := preload("rigs.gd")
@@ -13,6 +14,7 @@ var _root: Node3D
 var _cage: Cage
 var _hopper: Hopper
 var _kev: Node3D
+var _street_sign: Node3D
 var _line_index := 0
 
 func build(world: Node, ctx) -> void:
@@ -36,12 +38,23 @@ func refresh() -> void:
 	if _ctx != null:
 		_cage.refresh(_ctx.farm_slots())
 		_hopper.refresh(_ctx.farm_stats())
+	_hide_inside_from_afar()
+
+
+## Only the sign is worth drawing from across town.
+func _hide_inside_from_afar() -> void:
+	if _street_sign == null:
+		return
+	for part in _root.find_children("*", "GeometryInstance3D", true, false):
+		if part.visibility_range_end == 0.0 and not _street_sign.is_ancestor_of(part):
+			part.visibility_range_end = INSIDE_RANGE
 
 func _build_street_sign() -> void:
 	var sign := Node3D.new()
 	sign.position = Vector3(-3.84, 3.38, -0.016)
 	sign.rotation.y = -PI / 2.0
 	_root.add_child(sign)
+	_street_sign = sign
 	Rigs.box(sign, Vector3(4.95, 0.98, 0.26), Vector3.ZERO, "303332")
 	Rigs.box(sign, Vector3(4.83, 0.87, 0.04), Vector3(0, 0, 0.14), "10332d")
 	for side in [-1, 1]:

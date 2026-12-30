@@ -76,10 +76,7 @@ static func build(id: String, broken: bool) -> Node3D:
 				var color: Color = original.get_shader_parameter("albedo_color")
 				part.material_override = _finish(color.darkened(0.54).to_html(false), 0.0)
 			elif original is StandardMaterial3D:
-				var dull := original.duplicate() as StandardMaterial3D
-				dull.emission_enabled = false
-				dull.albedo_color = Color("797470")
-				part.material_override = dull
+				part.material_override = _dulled(original)
 		for lamp in rig.find_children("*", "Light3D", true, false):
 			lamp.visible = false
 		rig._smoke()
@@ -89,6 +86,17 @@ static func build(id: String, broken: bool) -> Node3D:
 	rig._label_motion()
 	return rig
 
+## Kept for good: the renderer still asks for a worn-out copy after its part is merged.
+static var _dull: Dictionary = {}
+
+static func _dulled(original: StandardMaterial3D) -> StandardMaterial3D:
+	if not _dull.has(original):
+		var copy := original.duplicate() as StandardMaterial3D
+		copy.emission_enabled = false
+		copy.albedo_color = Color("797470")
+		_dull[original] = copy
+	return _dull[original]
+
 func _label_motion() -> void:
 	for i in _rotors.size():
 		_rotors[i].name = "Rotor_%d" % i
@@ -96,17 +104,6 @@ func _label_motion() -> void:
 		_bulbs[i].name = "Bulb_%d" % i
 	for i in _bubbles.size():
 		_bubbles[i].name = "Bubble_%d" % i
-
-func _collect_motion() -> void:
-	_rotors.clear()
-	_bulbs.clear()
-	_bubbles.clear()
-	for node in find_children("Rotor_*", "Node3D", true, false):
-		_rotors.append(node)
-	for node in find_children("Bulb_*", "Node3D", true, false):
-		_bulbs.append(node)
-	for node in find_children("Bubble_*", "Node3D", true, false):
-		_bubbles.append(node)
 
 func _process(delta: float) -> void:
 	_time += delta
