@@ -42,6 +42,18 @@ func buy(symbol: String, dollars: int, price: float) -> Dictionary:
 	_trades += 1
 	return {"ok": true, "shares": shares, "fee": fee, "error": ""}
 
+## Credit mined coin without counting it as a player trade or trophy event.
+## The caller has already converted the silo balance at the live market quote.
+func credit_mined(symbol: String, shares: float, value: float) -> Dictionary:
+	if not _kinds.has(symbol) or _kinds[symbol] != "crypto": return _error("Mined asset is unavailable.")
+	if not is_finite(shares) or not is_finite(value) or shares <= 0.0 or value <= 0.0:
+		return _error("Mined coin is invalid.")
+	var row: Dictionary = _positions.get(symbol, {"shares": 0.0, "cost_basis": 0.0})
+	row["shares"] = float(row["shares"]) + shares
+	row["cost_basis"] = float(row["cost_basis"]) + value
+	_positions[symbol] = row
+	return {"ok": true, "shares": shares, "value": value, "error": ""}
+
 
 func sell(symbol: String, shares: float, price: float) -> Dictionary:
 	if not _positions.has(symbol) or not _kinds.has(symbol):

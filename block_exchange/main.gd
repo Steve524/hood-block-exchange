@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 
 signal ticked
 signal news_posted(item: Dictionary)
@@ -204,15 +204,19 @@ func farm_rigs() -> Array[Dictionary]:
 	return farm.all()
 
 func farm_stats() -> Dictionary:
-	return {"count": farm.count(), "daily": farm.daily_income(), "hash": farm.hash_rate()}
+	return {"count": farm.count(), "daily": farm.daily_income(_bcrst_price()), "hash": farm.hash_rate(), "mode": farm.mode(), "silo": farm.silo_coin()}
 
 func buy_farmer(tier_id: String) -> Dictionary:
+	if _is_client(): return _client_request("rig_buy", [tier_id])
 	if _is_client(): return {"ok": false, "error": "Only the host can install rigs in this build."}
 	if not can_play() or _wallet == null or not _wallet.ready():
 		return {"ok": false, "error": "Mining is available to the host in a loaded world."}
+	var buyer: Variant = _player_for(_peer_for(_active_account))
+	if is_instance_valid(_depot) and is_instance_valid(buyer) and buyer is Node3D and (buyer as Node3D).global_position.distance_to(_depot.global_position) > 5.0:
+		return {"ok": false, "error": "Walk inside the Bitcorn Depot first."}
 	if not _saving_ok:
 		return {"ok": false, "error": "Buying is off: this game version's saves can't keep your farm."}
-	if farm.count() >= MinerFarm.MAX_UNITS:
+	if farm.count() >= MinerFarm.MAX_SLOTS:
 		return {"ok": false, "error": "The farm is full. The landlord has feelings."}
 	var wanted: Dictionary = {}
 	for row: Dictionary in farm.all():
@@ -224,6 +228,38 @@ func buy_farmer(tier_id: String) -> Dictionary:
 	if not result.get("ok", false): _wallet.give(cost, 0)
 	else: _emit_ticked()
 	return result
+
+func farm_collect() -> Dictionary:
+	if _is_client(): return _client_request("farm_collect", [])
+	if not can_play(): return {"ok":false, "error":"The farm is unavailable."}
+	var coin := farm.collect()
+	if not coin.ok: return coin
+	var price := _bcrst_price()
+	var credited := portfolio.credit_mined("BCRST", float(coin.coin), float(coin.coin) * price)
+	if not credited.ok:
+		farm.from_save({"slots": farm.slots(), "silo_coin": coin.coin, "mode": farm.mode()})
+		return credited
+	_emit_ticked()
+	return {"ok":true, "coin":coin.coin, "value":credited.value}
+
+func farm_repair(slot: int) -> Dictionary:
+	if _is_client(): return _client_request("farm_repair", [slot])
+	if not can_play() or not _wallet.ready(): return {"ok":false, "error":"The farm is unavailable."}
+	var cost := farm.repair_cost(slot)
+	if cost <= 0: return {"ok":false, "error":"That rig is not broken."}
+	if not _wallet.take(cost): return {"ok":false, "error":"Not enough cash and bank funds."}
+	var result := farm.repair(slot)
+	if not result.ok: _wallet.give(cost, 0)
+	_emit_ticked()
+	return result
+
+func farm_mode(value: int) -> Dictionary:
+	if _is_client(): return _client_request("farm_mode", [value])
+	var result := farm.set_mode(value); _emit_ticked(); return result
+
+func _bcrst_price() -> float:
+	var quote: Variant = _call(market, "price", ["BCRST"], 39850.0)
+	return float(quote) if (quote is float or quote is int) and float(quote) > 0.0 else 39850.0
 
 
 func buy(symbol: String, dollars: int) -> Dictionary:
@@ -467,46 +503,12 @@ func _install_depot(world: Node) -> void:
 	if is_instance_valid(_depot):
 		_depot.queue_free()
 		_depot = null
-	var city := world.find_child("City", true, false) as Node3D
-	if city == null:
-		return
-	var hardware := city.find_child("downtown_hardware", true, false) as Node3D
-	if hardware == null:
-		return
-	_depot = Node3D.new()
-	_depot.name = "BlockExchangeBitcornDepot"
-	_depot.position = hardware.global_position + Vector3(0.0, 1.2, 3.66)
-	city.add_child(_depot)
-	var sign := Label3D.new()
-	sign.text = hood.t("BITCORN DEPOT")
-	sign.font_size = 18
-	sign.outline_size = 6
-	sign.modulate = Color("ffd84d")
-	sign.outline_modulate = Color("17130b")
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.pixel_size = 0.002
-	sign.position = Vector3(0.0, 1.05, 0.06)
-	_depot.add_child(sign)
-	var interact := Area3D.new()
-	interact.name = "DepotInteract"
-	interact.set_script(load("res://scripts/gameplay/interactable.gd"))
-	interact.set("display_name", "Bitcorn Depot")
-	interact.set("verb", "Enter")
-	interact.set("max_distance", 3.5)
-	interact.set("interact_priority", 5)
-	interact.collision_layer = 8
-	interact.collision_mask = 0
-	interact.set("visual_root_path", NodePath(".."))
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(2.2, 2.0, 2.2)
-	shape.shape = box
-	shape.position = Vector3(0.0, 1.0, 0.0)
-	interact.add_child(shape)
-	_depot.add_child(interact)
-	interact.interacted.connect(func(_player):
-		open_depot()
-		hood.ui.toast(hood.t("BITCORN DEPOT open. Pick your rig."), 1, 3.0))
+	var Depot := load(_base_dir.path_join("world/depot.gd"))
+	if Depot is Script:
+		_depot = Depot.new()
+		_depot.name = "BlockExchangeBitcornDepot"
+		world.add_child(_depot)
+		_depot.build(world, self)
 
 
 func _on_session_ended(_reason: String) -> void:
@@ -583,8 +585,7 @@ func _on_day_changed(next_day: int) -> void:
 			portfolio.charge_vig()
 		var dividend: int = portfolio.pay_dividends(market)
 		if dividend > 0: _give(dividend)
-		var mining := farm.advance(days_passed)
-		if mining > 0: _give(mining)
+		farm.advance(days_passed, _bcrst_price())
 		_achievement_event("day", {}))
 	_emit_ticked()
 	_exchange_net.publish()
@@ -983,3 +984,4 @@ func _net_apply(packet: Dictionary) -> void:
 			hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
 	if kind == "result" and packet.get("result") is Dictionary: trade_result.emit(packet.result)
 	_emit_ticked()
+

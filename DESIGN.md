@@ -463,3 +463,7 @@ Files: `core/farm.gd` (rewrite), `world/depot.gd` (new), farm page in `ui/app.gd
 - Every one of the 40 scenes was played in the real game and looked at, one contact sheet per call in `docs/verification/`.
 - One unbroken recording in the real game: ring, answer, choose, cutscene, chart moves. Another: walk to the depot, buy a rig, see it in the cage, collect corn.
 - A two-player run: a client answers a call, and a client buys a rig.
+
+### Milestone 4 implementation note
+
+The farm interface uses twelve indexed cage slots. `Farm.advance(days, bcrst_price)` stores fractional BCRST in a three-day NORMAL-capacity silo. `Farm.collect()` clears the silo, and `Portfolio.credit_mined("BCRST", shares, value)` adds the coin without incrementing trade counts or achievement events. The rig table uses BCRST yields corresponding to $16/$80/$280/$880/$2,700/$7,300 at $39,850. The shop lot is `Vector3(-18, 0.15, 42)` on an open paved pad west of downtown hardware.

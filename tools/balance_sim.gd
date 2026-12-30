@@ -9,6 +9,7 @@ const SEEDS := 50
 const TICKS := 180 # 720 game seconds / main.gd's four-second timer.
 const CAPITAL := 10000
 const NAMES := ["Dividend hold", "All-stock index", "Real-tip oracle", "All tips blindly", "5x growth longs"]
+const FARM_PAYBACK := [15.6, 15.0, 14.3, 13.6, 13.0, 12.3]
 var messages: Array[Dictionary] = []
 
 func _initialize() -> void:
@@ -72,6 +73,7 @@ func _initialize() -> void:
 		return
 	print("Content SHA-256: ", initial_hash)
 	print("30 days; 50 paired seeds (1..50); 180 ticks/day; $10,000; normal speed")
+	print("Farm NORMAL payback days: ", FARM_PAYBACK)
 	print("| Strategy | Median | p10 | p90 | Mean trades |")
 	print("| --- | ---: | ---: | ---: | ---: |")
 	for i in NAMES.size():

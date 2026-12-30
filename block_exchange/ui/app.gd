@@ -670,34 +670,34 @@ func _portfolio() -> void:
 	_host_note()
 
 func _farm() -> void:
-	_line("BITCORN DEPOT / MINING HARDWARE", 13, DIM)
+	_line("BITCORN DEPOT / YOUR CAGE", 13, DIM)
 	var stats := _line("", 15, GOLD)
 	_updates.append(func():
 		var s: Dictionary = _ctx.farm_stats()
-		stats.text = _t("%d rigs  /  %d GH/s  /  %s per day") % [int(s.count), int(s.hash), _money(int(s.daily))]
+		stats.text = _t("%d / 12 rigs  /  %d GH/s  /  %s per day  /  silo %.4f BCRST") % [int(s.count), int(s.hash), _money(int(s.daily)), float(s.silo)]
 	)
 	_rule()
-	_line("BUY HARDWARE. PRINT CORN. PAY ELECTRICITY NEVER.", 12, DIM)
-	_line("Each rig pays daily. Stack 25 rigs to become the landlord.", 11, DIM)
+	_line("Buy rigs at the real depot. The phone collects and repairs.", 12, DIM)
+	_line("CHILL / NORMAL / COOKING changes output and breakdown risk.", 11, DIM)
+	var collect := _button("COLLECT SILO", func(): _ctx.farm_collect(); _refresh())
+	_body.add_child(collect)
+	var mode := _button("CHANGE DIAL", func(): _ctx.farm_mode((int(_ctx.farm_stats().mode) + 1) % 3); _refresh())
+	_body.add_child(mode)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 5)
 	_body.add_child(rows)
-	for rig: Dictionary in _ctx.farm_rigs():
-		var id := String(rig.id)
+	for rig: Dictionary in _ctx.farm.slots():
+		var slot := int(rig.slot)
 		var button := _button("", func():
-			var result: Dictionary = _ctx.buy_farmer(id)
-			if result.get("ok", false): _ctx.hood.ui.toast(_t("Rig installed. Bitcorn incoming."), 1, 3.0)
-			else: _ctx.hood.ui.toast(_t(String(result.get("error", "Purchase failed."))), 2, 3.0)
+			var result: Dictionary = _ctx.farm_repair(slot)
+			if result.get("ok", false): _ctx.hood.ui.toast(_t("Rig repaired."), 1, 3.0)
+			else: _ctx.hood.ui.toast(_t(String(result.get("error", "Repair failed."))), 2, 3.0)
 			_refresh(), 13)
 		rows.add_child(button)
 		_updates.append(func():
-			var live: Dictionary = {}
-			for item: Dictionary in _ctx.farm_rigs():
-				if String(item.id) == id: live = item; break
-			var payback := ceili(float(live.cost) / maxf(1.0, float(live.daily)))
-			button.text = _t("%s\n$%d / +$%d/d / %dd payback\nOWNED %d") % [String(live.name), int(live.cost), int(live.daily), payback, int(live.owned)]
+			button.text = _t("SLOT %d  %s\n%s") % [slot + 1, String(rig.id).to_upper(), "BROKEN / REPAIR" if bool(rig.broken) else "RUNNING"]
 			button.custom_minimum_size.y = 52
-			button.disabled = not _ctx.can_play() or _ctx.cash_available() < int(live.cost) or int(_ctx.farm_stats().count) >= 25
+			button.disabled = not bool(rig.broken)
 		)
 	_host_note()
 
