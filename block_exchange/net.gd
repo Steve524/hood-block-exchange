@@ -167,6 +167,10 @@ static func valid_request(data: Dictionary) -> bool:
 		"sell": return args.size() == 2 and _symbol(args[0]) and (args[1] is float or args[1] is int) and is_finite(float(args[1])) and float(args[1]) > 0.0 and float(args[1]) <= 1.0e18
 		"open_lev": return args.size() == 4 and _symbol(args[0]) and args[1] is int and args[1] > 0 and args[1] <= 1000000000 and args[2] is int and args[2] in [2, 5, 10] and args[3] is int and args[3] in [-1, 1]
 		"close_lev": return args.size() == 1 and args[0] is String and args[0].length() > 0 and args[0].length() <= 64
+		"rig_buy": return args.size() == 1 and _symbolish(args[0])
+		"farm_collect": return args.is_empty()
+		"farm_repair": return args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] < 12
+		"farm_mode": return args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] <= 2
 	return false
 
 
@@ -177,6 +181,9 @@ static func _version_ok(value: Variant) -> bool:
 
 static func _symbol(value: Variant) -> bool:
 	return value is String and value.length() >= 2 and value.length() <= 6 and value == value.to_upper() and value.is_valid_identifier()
+
+static func _symbolish(value: Variant) -> bool:
+	return value is String and value.length() >= 3 and value.length() <= 12 and value.is_valid_identifier()
 
 
 static func encode(packet: Dictionary, sequence: int = 1) -> Array[Dictionary]:

@@ -60,3 +60,26 @@ python tools/make_art.py
 ```
 
 Requires Pillow. The script loads Impact and Consolas Bold from the build machine on Windows, with system-font fallbacks on Linux/macOS; **no fonts are bundled or redistributed**. `BLOCKX_TITLE_FONT` and `BLOCKX_MONO_FONT` can select installed fonts. Identical inputs, fonts and Pillow version reproduce the same PNG pixels. The Workshop picture is 1024×1024 and is checked against the stricter 1,000,000-byte upload limit; the banner is 1600×600.
+
+## Bitcorn farm payback
+
+Farm output is BCRST. The table uses the contract quote of $39,850 and NORMAL mode. It excludes breakdown downtime and repair cost, so it is a simple upper-bound payback estimate.
+
+| Rig | Price | BCRST/day | Dollar/day | Payback |
+| --- | ---: | ---: | ---: | ---: |
+| Toaster Rig | $250 | 0.000401 | $16 | 15.6 days |
+| Shopping Cart Rig | $1,200 | 0.002007 | $80 | 15.0 days |
+| Arcade Cabinet Rig | $4,000 | 0.007026 | $280 | 14.3 days |
+| Quantum Fridge | $12,000 | 0.022082 | $880 | 13.6 days |
+| Liquid Cooled Hot Tub | $35,000 | 0.067754 | $2,700 | 13.0 days |
+| The Corn Silo | $90,000 | 0.183187 | $7,300 | 12.3 days |
+
+CHILL reduces output to 60% and disables breakdowns. COOKING raises output to 170% and raises the daily breakdown chance to 12%. The silo caps at three days of current NORMAL output, and collection credits BCRST at the live quote with that quote as cost basis.
+
+The executable farm run in `tools/balance_sim.gd` uses the production `Farm` engine over 50 seeds and 30 days. It advances a moving BCRST quote, applies breakdowns, repairs broken rigs, pays repair cost, and collects daily.
+
+| Mode | Median 30-day return / cost | p10 | p90 |
+| --- | ---: | ---: | ---: |
+| CHILL | 0.038x | 0.038x | 0.038x |
+| NORMAL | 0.064x | 0.064x | 0.064x |
+| COOKING | 0.109x | 0.094x | 0.109x |
