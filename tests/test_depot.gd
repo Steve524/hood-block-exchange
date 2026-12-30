@@ -100,7 +100,7 @@ func test_cage_tracks_repair_and_swapped_farms(t) -> void:
 	depot.refresh()
 	for i in 12:
 		var rig := depot.get_node("BitcornDepotFurnishing/OwnedRigs/Bay%02d" % (i + 1)).get_child(0)
-		var renderable := rig.visible and rig.find_children("*", "MeshInstance3D", true, false).size() > 0
+		var renderable: bool = rig.visible and rig.find_children("*", "MeshInstance3D", true, false).size() > 0
 		for mesh_instance in rig.find_children("*", "MeshInstance3D", true, false):
 			for surface in mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0:
 				renderable = renderable and mesh_instance.get_active_material(surface) != null
