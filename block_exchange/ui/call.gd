@@ -51,7 +51,7 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 		var bust: Variant = _portrait_provider.call("portrait", String(call.get("id", "")))
 		if bust is Control:
 			var portrait_slot := CenterContainer.new()
-			portrait_slot.custom_minimum_size = Vector2(0, 190)
+			portrait_slot.custom_minimum_size = Vector2(0, 124)
 			portrait_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			portrait_slot.add_child(bust)
 			_page.add_child(portrait_slot)
