@@ -229,8 +229,8 @@ func _tape_shot() -> Dictionary:
 	var pct := float(_tape.get("pct", 0.0))
 	var good := pct >= 0.0
 	return {
-		"set": "boardroom",
-		"seconds": 2.4,
+		"set": "tape",
+		"seconds": 2.0,
 		"caption": "",
 		"light": "neon" if good else "fire",
 		"props": [
