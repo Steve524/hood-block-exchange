@@ -29,6 +29,7 @@ var _holding_rows: Dictionary = {}
 var _max_armed_until := 0.0
 var _max_armed_symbol := ""
 var _degen := Degen.new()
+var _call_status := ""
 const MAX_CONFIRM_SECONDS := 3.0
 
 
@@ -60,10 +61,18 @@ func open_depot() -> void:
 
 
 func on_close(_unused_page = null, _phone = null) -> void:
+	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+		var active: Dictionary = _ctx.active_call()
+		if not active.is_empty(): _ctx.call_hangup(int(active.get("token", 0)))
 	_disconnect()
 
 
 func on_back(_unused_page = null, _phone = null) -> bool:
+	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+		var active: Dictionary = _ctx.active_call()
+		if not active.is_empty():
+			_ctx.call_hangup(int(active.get("token", 0)))
+			return true
 	if _stack.is_empty():
 		return false
 	var previous: Dictionary = _stack.pop_back()
@@ -141,6 +150,7 @@ func _render() -> void:
 	if _route == "call":
 		var call_ui := CallUI.new()
 		var active: Dictionary = _ctx.active_call()
+		_call_status = String(active.get("status", ""))
 		if active.get("status", "") == "ringing": call_ui.build_ringing(_page, _ui, _ctx, int(active.get("token", 0)))
 		else: call_ui.build_answered(_page, _ui, _ctx, active)
 		return
@@ -177,6 +187,9 @@ func _refresh() -> void:
 			return
 		if active.is_empty() and _route == "call":
 			_route = "home"
+			_render()
+			return
+		if _route == "call" and String(active.get("status", "")) != _call_status:
 			_render()
 			return
 	if not is_instance_valid(_page):

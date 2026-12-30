@@ -36,6 +36,7 @@ var _depot: Node3D
 var _state: Node
 var _save: Node
 var _timer: Timer
+var _ring_timer: Timer
 var _feed: Array[Dictionary] = []
 var _news_seq := 0
 var _last_day := 0
@@ -96,6 +97,12 @@ func _mod_init(api, mod) -> void:
 	_timer.wait_time = TICK_SECONDS
 	_timer.timeout.connect(_on_tick)
 	add_child(_timer)
+	_ring_timer = Timer.new()
+	_ring_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_ring_timer.wait_time = 1.6
+	_ring_timer.one_shot = false
+	_ring_timer.timeout.connect(_on_ring_beep)
+	add_child(_ring_timer)
 	_connect(_state, "day_changed", _on_day_changed)
 	_connect(_save, "saved", _on_saved)
 	_connect(_save, "household_wiped", _on_wiped)
@@ -199,8 +206,10 @@ func _calls_may_ring() -> bool:
 	if is_instance_valid(ui_manager) and bool(ui_manager.get("cinematic")): return false
 	var player: Variant = hood.player() if is_instance_valid(hood) and hood.has_method("player") else null
 	if is_instance_valid(player):
-		for method in ["is_dead", "is_driving", "is_in_fight"]:
+		for method in ["is_dead", "is_downed", "is_session_downed", "is_in_vehicle", "is_driving", "is_ragdolling", "is_spectating", "is_cinematic_body"]:
 			if player.has_method(method) and bool(player.call(method)): return false
+	if is_instance_valid(quest) and quest.has_method("_phone_can_pop") and not bool(quest.call("_phone_can_pop")):
+		return false
 	return true
 
 func _on_call_rang(call: Dictionary) -> void:
@@ -208,19 +217,23 @@ func _on_call_rang(call: Dictionary) -> void:
 		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_ring", "token": int(call.get("token", 0))})
 	if is_instance_valid(hood) and is_instance_valid(hood.phone):
 		hood.phone.open(_mod_id)
-		var sfx: Variant = hood.get_autoload("Sfx")
-		if is_instance_valid(sfx) and sfx.has_method("play_ui"): sfx.call("play_ui", &"phone_ring", -8.0)
+	_start_ring_sound()
 	_emit_ticked()
 
 func _on_call_ended(token: int) -> void:
+	_stop_ring_sound()
 	if _exchange_net != null and not _is_client():
 		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
 	_emit_ticked()
-func active_call() -> Dictionary: return _client_call.duplicate(true) if _is_client() else (calls._active.duplicate(true) if is_instance_valid(calls) else {})
+func active_call() -> Dictionary:
+	if _is_client(): return _client_call.duplicate(true)
+	if not is_instance_valid(calls) or calls._active.is_empty(): return {}
+	return calls.view(int(calls._active.get("token", -1)))
 func call_answer(token: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_answer", [token])
 	var result := calls.answer(token, account if not account.is_empty() else _active_account)
 	if result.get("ok", false):
+		_stop_ring_sound()
 		result["call"] = calls.view(token)
 		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
 		_emit_ticked()
@@ -229,14 +242,18 @@ func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_choose", [token, index])
 	var result := calls.choose(token, account if not account.is_empty() else _active_account, index)
 	if result.get("ok", false):
-		var cutscene_script = load(_base_dir.path_join("ui/cutscene.gd"))
-		if cutscene_script is GDScript and cutscene_script.can_instantiate():
-			var player: Variant = cutscene_script.new()
-			if player.has_signal("finished") and player.has_method("play"):
-				player.finished.connect(func(_finished_token): _land_call(token))
-				player.play(token, String(calls._active.get("id", "")), {"symbol": calls._active.get("symbol", "")})
-			else: _land_call(token)
-		else: _land_call(token)
+		var tape := calls.tape(token)
+		var cutscene_path := _base_dir.path_join("ui/cutscene.gd")
+		if ResourceLoader.exists(cutscene_path):
+			var cutscene_script = load(cutscene_path)
+			if cutscene_script is GDScript and cutscene_script.can_instantiate():
+				var player: Variant = cutscene_script.new()
+				if player is Node and player.has_signal("finished") and player.has_method("play"):
+					add_child(player)
+					player.finished.connect(func(_finished_token):
+						if is_instance_valid(player): player.queue_free())
+					player.play(token, String(calls._active.get("id", "")), tape)
+		_emit_ticked()
 	return result
 func _land_call(token: int) -> void:
 	if is_instance_valid(calls): calls.land(token)
@@ -248,6 +265,7 @@ func call_land(token: int) -> void:
 	if not _is_client(): calls.land(token)
 func call_hangup(token: int, account: String = "") -> void:
 	if _is_client():
+		_stop_ring_sound()
 		_client_call.clear()
 		_client_request("call_hangup", [token])
 		_emit_ticked()
@@ -567,6 +585,7 @@ func _install_depot(world: Node) -> void:
 
 
 func _on_session_ended(_reason: String) -> void:
+	_stop_ring_sound()
 	if _timer != null:
 		_timer.stop()
 	_world = null
@@ -576,6 +595,27 @@ func _on_session_ended(_reason: String) -> void:
 	_accounts.clear()
 	farm = MinerFarm.new()
 	if _exchange_net != null: _exchange_net.reset()
+
+
+func _start_ring_sound() -> void:
+	_stop_ring_sound()
+	_on_ring_beep()
+	if _ring_timer != null:
+		_ring_timer.start()
+
+
+func _stop_ring_sound() -> void:
+	if _ring_timer != null:
+		_ring_timer.stop()
+	var sfx: Variant = hood.get_autoload("Sfx") if is_instance_valid(hood) else null
+	if is_instance_valid(sfx) and sfx.has_method("stop_ui"):
+		sfx.call("stop_ui", &"phone_ring")
+
+
+func _on_ring_beep() -> void:
+	var sfx: Variant = hood.get_autoload("Sfx") if is_instance_valid(hood) else null
+	if is_instance_valid(sfx) and sfx.has_method("play_ui"):
+		sfx.call("play_ui", &"phone_ring", -8.0)
 
 
 func _on_wiped() -> void:

@@ -17,6 +17,7 @@ var _heard := {}
 var _active: Dictionary = {}
 var _later: Array[Dictionary] = []
 var _participants := 1
+var _last_id := ""
 
 func setup(calls: Array, market, rng) -> void:
 	_calls.clear()
@@ -25,6 +26,7 @@ func setup(calls: Array, market, rng) -> void:
 	_time = 0.0
 	_next_due = _rng.randf_range(0.15, 0.30) if _rng else 0.2
 	_token = 0
+	_last_id = ""
 	_heard.clear()
 	_active.clear()
 	_later.clear()
@@ -32,10 +34,6 @@ func setup(calls: Array, market, rng) -> void:
 		if source is Dictionary:
 			var row: Dictionary = source.duplicate(true)
 			row.erase("real")
-			for choice in row.get("choices", []):
-				if choice is Dictionary:
-					for shot in choice.get("shots", []):
-						if shot is Dictionary: shot.erase("stage")
 			_calls.append(row)
 
 func set_participants(count: int) -> void: _participants = maxi(1, count)
@@ -62,13 +60,16 @@ func tick(delta_days: float, may_ring: bool = true, real_seconds: float = -1.0) 
 		if asset.is_empty() or bool(asset.get("dead", false)) or bool(asset.get("halted", false)): continue
 		available.append(call)
 	if available.is_empty():
-		if _heard.size() >= _calls.size():
-			_heard.clear()
-			_next_due = _time + _rng.randf_range(0.6, 1.0)
+		# A dead or halted target must not permanently exhaust the call system.
+		# Start a fresh pass, avoiding the last call when another call exists.
+		_heard.clear()
+		if _calls.size() > 1 and not _last_id.is_empty(): _heard[_last_id] = true
+		_next_due = _time + _rng.randf_range(0.6, 1.0)
 		return
 	var selected: Dictionary = available[_rng.randi_range(0, available.size() - 1)]
 	var symbol := _resolve_symbol(selected)
 	_token += 1
+	_last_id = String(selected.id)
 	_active = {"token": _token, "id": String(selected.id), "symbol": symbol, "status": "ringing", "owner": "", "started": _time, "deadline": _real_time + RING_SECONDS, "hangups": {}}
 	rang.emit({"token": _token, "id": String(selected.id)})
 
@@ -85,11 +86,38 @@ func answer(token: int, account: String) -> Dictionary:
 
 func view(token: int) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {}
+	var status := String(_active.get("status", ""))
+	if status == "ringing":
+		return {"token": token, "status": status}
 	var call := _call_by_id(String(_active.id))
 	if call.is_empty(): return {}
 	var labels: Array = []
 	for choice in call.get("choices", []): labels.append({"label": choice.get("label", "")})
-	return {"token": token, "status": _active.get("status", ""), "caller": call.get("caller", ""), "place": call.get("place", ""), "opener": call.get("opener", ""), "choices": labels}
+	var result := {"token": token, "id": String(call.get("id", "")), "status": status,
+		"caller": call.get("caller", ""), "place": call.get("place", ""),
+		"opener": call.get("opener", ""), "choices": labels}
+	if status == "chosen":
+		var choice_index := int(_active.get("choice", -1))
+		if choice_index >= 0 and choice_index < call.get("choices", []).size():
+			result["choice"] = choice_index
+			result["reply"] = String(call.choices[choice_index].get("reply", ""))
+	return result
+
+func tape(token: int) -> Dictionary:
+	if _active.is_empty() or int(_active.get("token", -1)) != token or _active.get("status") != "chosen": return {}
+	var call := _call_by_id(String(_active.id))
+	if call.is_empty(): return {}
+	var choice_index := int(_active.get("choice", -1))
+	if choice_index < 0 or choice_index >= call.get("choices", []).size(): return {}
+	var choice: Dictionary = call.choices[choice_index]
+	var outcome: Dictionary = choice.get(String(_active.get("outcome", "main")), {})
+	var effect: Dictionary = outcome.get("effect", {}) if outcome.get("effect") is Dictionary else {}
+	var asset: Dictionary = _market.asset(String(_active.get("symbol", "")))
+	return {"symbol": String(_active.get("symbol", "")), "name": String(asset.get("name", "")),
+		"pct": float(effect.get("jump", 0.0)) * 100.0, "jump": float(effect.get("jump", 0.0)),
+		"headline": String(outcome.get("headline", "")), "body": String(outcome.get("body", "")),
+		"twist": String(_active.get("outcome", "")) == "twist", "shots": choice.get("shots", []).duplicate(true),
+		"reply": String(choice.get("reply", ""))}
 
 func choose(token: int, account: String, index: int) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer active."}
@@ -100,7 +128,8 @@ func choose(token: int, account: String, index: int) -> Dictionary:
 	_active.status = "chosen"
 	_active.choice = index
 	_active.outcome = outcome
-	_active.deadline = 0.0
+	# Keep the reply and reel on screen before the host applies the effect.
+	_active.deadline = _real_time + 20.0
 	return {"ok": true, "outcome": outcome, "reply": String(call.choices[index].get("reply", "")), "shots": call.choices[index].get("shots", []).duplicate(true)}
 
 func land(token: int) -> void:
