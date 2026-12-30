@@ -30,6 +30,7 @@ var _content: Dictionary = {}
 var _mod_id := "block_exchange"
 var _base_dir := ""
 var _world: Node
+var _depot: Node3D
 var _state: Node
 var _save: Node
 var _timer: Timer
@@ -390,10 +391,18 @@ func can_play() -> bool:
 		and hood.net != null and hood.net.is_online() and (hood.net.is_host() or _synced) and is_instance_valid(market)
 
 
+func open_depot() -> void:
+	if is_instance_valid(hood):
+		hood.phone.open(_mod_id)
+	if is_instance_valid(_app) and _app.has_method("open_depot"):
+		_app.call_deferred("open_depot")
+
+
 func _on_world_ready(world: Node) -> void:
 	if world == _world:
 		return
 	_world = world
+	_install_depot(world)
 	_exchange_net.reset()
 	_synced = false
 	if not hood.net.is_online():
@@ -454,10 +463,67 @@ func _on_world_ready(world: Node) -> void:
 		_exchange_net.send(peer, _net_snapshot(peer))
 
 
+func _install_depot(world: Node) -> void:
+	if is_instance_valid(_depot):
+		_depot.queue_free()
+		_depot = null
+	var city := world.find_child("City", true, false) as Node3D
+	if city == null:
+		return
+	var hardware := city.find_child("downtown_hardware", true, false) as Node3D
+	if hardware == null:
+		return
+	_depot = Node3D.new()
+	_depot.name = "BlockExchangeBitcornDepot"
+	_depot.position = hardware.global_position + Vector3(0.0, 1.2, 1.6)
+	city.add_child(_depot)
+	var sign := Label3D.new()
+	sign.text = "BITCORN DEPOT\nMINING HARDWARE"
+	sign.font_size = 32
+	sign.outline_size = 10
+	sign.modulate = Color("ffd84d")
+	sign.outline_modulate = Color("17130b")
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.pixel_size = 0.003
+	sign.position = Vector3(0.0, 1.8, 0.0)
+	_depot.add_child(sign)
+	var marker := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.8, 1.2, 0.35)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("30220b")
+	material.emission_enabled = true
+	material.emission = Color("6b4d10")
+	material.emission_energy_multiplier = 0.6
+	marker.mesh = mesh
+	marker.material_override = material
+	marker.position = Vector3(0.0, 1.3, 0.0)
+	_depot.add_child(marker)
+	var interact := Area3D.new()
+	interact.name = "DepotInteract"
+	interact.set_script(load("res://scripts/gameplay/interactable.gd"))
+	interact.set("display_name", "Bitcorn Depot")
+	interact.set("verb", "Enter")
+	interact.set("max_distance", 3.5)
+	interact.set("interact_priority", 5)
+	interact.set("visual_root_path", NodePath(".."))
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.2, 2.0, 2.2)
+	shape.shape = box
+	shape.position = Vector3(0.0, 1.0, 0.0)
+	interact.add_child(shape)
+	_depot.add_child(interact)
+	interact.interacted.connect(func(_player):
+		open_depot()
+		hood.ui.toast(hood.t("BITCORN DEPOT open. Pick your rig."), 1, 3.0))
+
+
 func _on_session_ended(_reason: String) -> void:
 	if _timer != null:
 		_timer.stop()
 	_world = null
+	_depot = null
 	_store = null
 	_synced = false
 	_accounts.clear()

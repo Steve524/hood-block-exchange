@@ -53,6 +53,12 @@ func on_open(_unused_page = null, _phone = null) -> void:
 	_refresh()
 
 
+func open_depot() -> void:
+	_stack.clear()
+	_route = "farm"
+	_render()
+
+
 func on_close(_unused_page = null, _phone = null) -> void:
 	_disconnect()
 
