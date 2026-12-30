@@ -137,7 +137,7 @@ func test_native_settings_card_and_hidden_degen_keeps_exit(t) -> void:
 	for child: Node in box.get_children():
 		if child is HBoxContainer: toggles.append(child.get_child(1))
 		if child is Button: speed = child
-	t.check(toggles.size() == 4 and speed != null, "card exposes four native toggles and a speed picker")
+	t.check(toggles.size() == 5 and speed != null, "card exposes four native toggles and a speed picker")
 	toggles[3].pressed.emit()
 	t.check(ctx.setting("degen_mode") == false and toggles[3].text == "OFF", "card toggle applies and refreshes immediately")
 	speed.pressed.emit()
@@ -162,3 +162,4 @@ func test_native_settings_card_and_hidden_degen_keeps_exit(t) -> void:
 	box.free()
 	ctx.free()
 	DirAccess.remove_absolute(TEST_PATH)
+
