@@ -296,9 +296,16 @@ func _build_portrait_world(viewport: SubViewport) -> void:
 
 
 func _settle_portrait(viewport: SubViewport, visual: Node3D, portrait_camera: Camera3D) -> void:
+	if not is_instance_valid(viewport) or not viewport.is_inside_tree():
+		return
+	var scene_tree := viewport.get_tree()
+	if scene_tree == null:
+		return
 	for i in 4:
-		await get_tree().process_frame
-	if not is_instance_valid(viewport) or not is_instance_valid(visual) or not is_instance_valid(portrait_camera):
+		await scene_tree.process_frame
+		if not is_instance_valid(viewport) or not viewport.is_inside_tree():
+			return
+	if not is_instance_valid(visual) or not visual.is_inside_tree() or not is_instance_valid(portrait_camera):
 		return
 	var neck := Vector3(0.0, 1.55, 0.0)
 	if visual.has_method("head_global_transform"):
