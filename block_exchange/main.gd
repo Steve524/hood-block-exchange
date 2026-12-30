@@ -398,16 +398,6 @@ func open_depot() -> void:
 		_app.call_deferred("open_depot")
 
 
-func _process(_delta: float) -> void:
-	# Keep the depot usable from the same E action as the game's interactables.
-	# The vanilla aim controller can be occluded by the hardware shop's glass.
-	if not is_instance_valid(_depot) or not Input.is_action_just_pressed("interact"):
-		return
-	var player = hood.player() if is_instance_valid(hood) else null
-	if player != null and player.global_position.distance_to(_depot.global_position) <= 4.0:
-		open_depot()
-
-
 func _on_world_ready(world: Node) -> void:
 	if world == _world:
 		return
@@ -485,10 +475,10 @@ func _install_depot(world: Node) -> void:
 		return
 	_depot = Node3D.new()
 	_depot.name = "BlockExchangeBitcornDepot"
-	_depot.position = hardware.global_position + Vector3(0.0, 1.2, 3.1)
+	_depot.position = hardware.global_position + Vector3(0.0, 1.2, 3.66)
 	city.add_child(_depot)
 	var sign := Label3D.new()
-	sign.text = "BITCORN DEPOT"
+	sign.text = hood.t("BITCORN DEPOT")
 	sign.font_size = 18
 	sign.outline_size = 6
 	sign.modulate = Color("ffd84d")
@@ -497,16 +487,6 @@ func _install_depot(world: Node) -> void:
 	sign.pixel_size = 0.002
 	sign.position = Vector3(0.0, 1.05, 0.06)
 	_depot.add_child(sign)
-	var prompt := Label3D.new()
-	prompt.text = "E  ENTER DEPOT"
-	prompt.font_size = 20
-	prompt.outline_size = 6
-	prompt.modulate = Color("ffffff")
-	prompt.outline_modulate = Color("17130b")
-	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	prompt.pixel_size = 0.003
-	prompt.position = Vector3(0.0, 0.55, 0.06)
-	_depot.add_child(prompt)
 	var interact := Area3D.new()
 	interact.name = "DepotInteract"
 	interact.set_script(load("res://scripts/gameplay/interactable.gd"))
