@@ -1,18 +1,19 @@
-extends RefCounted
+﻿extends RefCounted
 
 ## Pure Bitcorn farm state. Mining is measured in BCRST, never dollars.
 const MAX_SLOTS := 12
 const SILO_DAYS := 3
+const COIN_BASE_PRICE := 39850.0
 const MODES := ["chill", "normal", "cooking"]
 const MODE_MULTIPLIERS := [0.6, 1.0, 1.7]
 const BREAK_CHANCES := [0.0, 0.02, 0.12]
 const TIERS := [
-	{"id":"toaster", "name":"Toaster Rig", "price":250, "value_day":16, "hash":12},
-	{"id":"cart", "name":"Shopping Cart Rig", "price":1200, "value_day":80, "hash":64},
-	{"id":"arcade", "name":"Arcade Cabinet Rig", "price":4000, "value_day":280, "hash":230},
-	{"id":"fridge", "name":"Quantum Fridge", "price":12000, "value_day":880, "hash":760},
-	{"id":"hottub", "name":"Liquid Cooled Hot Tub", "price":35000, "value_day":2700, "hash":2400},
-	{"id":"silo", "name":"The Corn Silo", "price":90000, "value_day":7300, "hash":6600},
+	{"id":"toaster", "name":"Toaster Rig", "price":250, "value_day":18, "hash":12},
+	{"id":"cart", "name":"Shopping Cart Rig", "price":1200, "value_day":92, "hash":64},
+	{"id":"arcade", "name":"Arcade Cabinet Rig", "price":4000, "value_day":322, "hash":230},
+	{"id":"fridge", "name":"Quantum Fridge", "price":12000, "value_day":1012, "hash":760},
+	{"id":"hottub", "name":"Liquid Cooled Hot Tub", "price":35000, "value_day":3105, "hash":2400},
+	{"id":"silo", "name":"The Corn Silo", "price":90000, "value_day":8395, "hash":6600},
 ]
 var _slots: Array[Dictionary] = []
 var _silo_coin := 0.0
@@ -67,9 +68,9 @@ func repair_cost(slot: int) -> int:
 	if slot < 0 or slot >= _slots.size(): return 0
 	return ceili(float(_tier(String(_slots[slot].id)).get("price", 0)) * 0.15)
 ## Advance by whole market days. Returns the silo balance after mining.
-func advance(days: int, coin_price: float = 39850.0) -> float:
+func advance(days: int, _coin_price: float = COIN_BASE_PRICE) -> float:
 	if days <= 0: return _silo_coin
-	var capacity := _capacity(coin_price)
+	var capacity := _capacity()
 	if capacity <= 0.0: return _silo_coin
 	for _day in days:
 		if _silo_coin >= capacity: break
@@ -77,20 +78,20 @@ func advance(days: int, coin_price: float = 39850.0) -> float:
 		for row: Dictionary in _slots:
 			if bool(row.get("broken", false)): continue
 			if _mode > 0 and _rng.randf() < BREAK_CHANCES[_mode]: row["broken"] = true; continue
-			mined += _daily_coin_for(String(row.id), MODE_MULTIPLIERS[_mode], coin_price)
+			mined += _daily_coin_for(String(row.id), MODE_MULTIPLIERS[_mode])
 		_silo_coin = minf(capacity, _silo_coin + mined)
 	return _silo_coin
 func collect() -> Dictionary:
 	var amount := _silo_coin; _silo_coin = 0.0
 	return {"ok":amount > 0.0, "coin":amount, "error":"The silo is empty." if amount <= 0.0 else ""}
-func daily_coin(coin_price: float = 39850.0) -> float: return _daily_coin(MODE_MULTIPLIERS[_mode], coin_price)
-func daily_income(coin_price: float = 39850.0) -> int: return int(floor(daily_coin(coin_price) * coin_price))
+func daily_coin(_coin_price: float = COIN_BASE_PRICE) -> float: return _daily_coin(MODE_MULTIPLIERS[_mode])
+func daily_income(coin_price: float = COIN_BASE_PRICE) -> int: return int(floor(daily_coin(coin_price) * coin_price))
 func hash_rate() -> int:
 	var total := 0
 	for row: Dictionary in _slots:
 		if not bool(row.get("broken", false)): total += int(_tier(String(row.id)).get("hash", 0))
 	return total
-func to_save() -> Dictionary: return {"version":2, "slots":_slots.duplicate(true), "silo_coin":_silo_coin, "mode":_mode, "rng":_rng.state}
+func to_save() -> Dictionary: return {"version":2, "slots":_slots.duplicate(true), "silo_coin":_silo_coin, "mode":_mode, "rng":str(_rng.state)}
 func from_save(data: Variant) -> void:
 	_slots.clear(); _silo_coin = 0.0; _mode = 1
 	if not data is Dictionary: return
@@ -103,26 +104,25 @@ func from_save(data: Variant) -> void:
 			if tier.is_empty(): continue
 			_slots.append({"id":tier.id, "broken":bool(item.get("broken", false))})
 	_silo_coin = maxf(0.0, float(data.get("silo_coin", 0.0)))
-	var cap := _capacity(39850.0)
+	var cap := _capacity()
 	_silo_coin = minf(_silo_coin, cap)
 	var saved_rng: Variant = data.get("rng", 0)
 	if saved_rng is String and String(saved_rng).is_valid_int(): saved_rng = int(saved_rng)
 	if saved_rng is int and int(saved_rng) > 0: _rng.state = int(saved_rng)
-func _daily_coin(mult: float, coin_price: float) -> float:
-	if not is_finite(coin_price) or coin_price <= 0.0: coin_price = 39850.0
+func _daily_coin(mult: float) -> float:
 	var total := 0.0
 	for row: Dictionary in _slots:
-		if not bool(row.get("broken", false)): total += _daily_coin_for(String(row.id), mult, coin_price)
+		if not bool(row.get("broken", false)): total += _daily_coin_for(String(row.id), mult)
 	return total
 
-func _capacity(coin_price: float) -> float:
+func _capacity() -> float:
 	var total := 0.0
 	for row: Dictionary in _slots:
-		total += _daily_coin_for(String(row.id), 1.0, coin_price)
+		total += _daily_coin_for(String(row.id), 1.0)
 	return total * SILO_DAYS
-func _daily_coin_for(id: String, mult: float, coin_price: float) -> float:
+func _daily_coin_for(id: String, mult: float) -> float:
 	var tier := _tier(id)
-	return float(tier.get("value_day", 0)) * mult / coin_price if not tier.is_empty() else 0.0
+	return float(tier.get("value_day", 0)) * mult / COIN_BASE_PRICE if not tier.is_empty() else 0.0
 func _tier(id: String) -> Dictionary:
 	for tier: Dictionary in TIERS:
 		if String(tier.id) == id: return tier

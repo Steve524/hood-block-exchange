@@ -446,12 +446,12 @@ Files: `core/farm.gd` (rewrite), `world/depot.gd` (new), farm page in `ui/app.gd
 
 | id | name | price | value per day at a $39,850 coin | GH/s |
 | --- | --- | --- | --- | --- |
-| toaster | Toaster Rig | $250 | $16 | 12 |
-| cart | Shopping Cart Rig | $1,200 | $80 | 64 |
-| arcade | Arcade Cabinet Rig | $4,000 | $280 | 230 |
-| fridge | Quantum Fridge | $12,000 | $880 | 760 |
-| hottub | Liquid Cooled Hot Tub | $35,000 | $2,700 | 2,400 |
-| silo | The Corn Silo | $90,000 | $7,300 | 6,600 |
+| toaster | Toaster Rig | $250 | $18 | 12 |
+| cart | Shopping Cart Rig | $1,200 | $92 | 64 |
+| arcade | Arcade Cabinet Rig | $4,000 | $322 | 230 |
+| fridge | Quantum Fridge | $12,000 | $1,012 | 760 |
+| hottub | Liquid Cooled Hot Tub | $35,000 | $3,105 | 2,400 |
+| silo | The Corn Silo | $90,000 | $8,395 | 6,600 |
 
 - **One dial, whole farm:** CHILL (x0.6, never breaks), NORMAL (x1, 2% a day per rig), COOKING (x1.7, 12% a day per rig). A broken rig mines nothing until repaired for 15% of its price. Coin yield is fixed per rig, so the dollar value moves with the market.
 - State saves per account under the existing `farm` key. Co-op ops `rig_buy [tier]`, `farm_collect []`, `farm_repair [slot]`, `farm_mode [0|1|2]`, checked on the host; `rig_buy` also checks the player is near the shop.
