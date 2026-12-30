@@ -37,6 +37,7 @@ var _state: Node
 var _save: Node
 var _timer: Timer
 var _ring_timer: Timer
+var _call_land_timer: Timer
 var _feed: Array[Dictionary] = []
 var _news_seq := 0
 var _last_day := 0
@@ -103,6 +104,14 @@ func _mod_init(api, mod) -> void:
 	_ring_timer.one_shot = false
 	_ring_timer.timeout.connect(_on_ring_beep)
 	add_child(_ring_timer)
+	_call_land_timer = Timer.new()
+	_call_land_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_call_land_timer.wait_time = 3.0
+	_call_land_timer.one_shot = true
+	_call_land_timer.timeout.connect(func():
+		if is_instance_valid(calls) and calls._active.get("status") == "chosen":
+			_land_call(int(calls._active.get("token", -1))))
+	add_child(_call_land_timer)
 	_connect(_state, "day_changed", _on_day_changed)
 	_connect(_save, "saved", _on_saved)
 	_connect(_save, "household_wiped", _on_wiped)
@@ -242,6 +251,7 @@ func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_choose", [token, index])
 	var result := calls.choose(token, account if not account.is_empty() else _active_account, index)
 	if result.get("ok", false):
+		if _call_land_timer != null: _call_land_timer.start()
 		var tape := calls.tape(token)
 		var cutscene_path := _base_dir.path_join("ui/cutscene.gd")
 		if ResourceLoader.exists(cutscene_path):
@@ -251,18 +261,20 @@ func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 				if player is Node and player.has_signal("finished") and player.has_method("play"):
 					add_child(player)
 					player.finished.connect(func(_finished_token):
+						_land_call(token)
 						if is_instance_valid(player): player.queue_free())
-					player.play(token, String(calls._active.get("id", "")), tape)
+					player.play(token, "%s/%d" % [String(calls._active.get("id", "")), index], tape)
 		_emit_ticked()
 	return result
 func _land_call(token: int) -> void:
+	if _call_land_timer != null: _call_land_timer.stop()
 	if is_instance_valid(calls): calls.land(token)
 	_sweep_dead()
 	_each_account(_sweep_liquidations)
 	if _exchange_net != null: _exchange_net.publish()
 
 func call_land(token: int) -> void:
-	if not _is_client(): calls.land(token)
+	if not _is_client(): _land_call(token)
 func call_hangup(token: int, account: String = "") -> void:
 	if _is_client():
 		_stop_ring_sound()
@@ -586,6 +598,7 @@ func _install_depot(world: Node) -> void:
 
 func _on_session_ended(_reason: String) -> void:
 	_stop_ring_sound()
+	if _call_land_timer != null: _call_land_timer.stop()
 	if _timer != null:
 		_timer.stop()
 	_world = null

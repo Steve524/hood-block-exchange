@@ -149,6 +149,7 @@ func land(token: int) -> void:
 
 func hangup(token: int, account: String) -> void:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return
+	if String(_active.get("status", "")) == "chosen": return
 	var hangups: Dictionary = _active.get("hangups", {})
 	hangups[account] = true
 	_active.hangups = hangups

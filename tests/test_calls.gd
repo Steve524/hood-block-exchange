@@ -1,25 +1,178 @@
 extends RefCounted
+
 const Content := preload("../block_exchange/core/content.gd")
 const Market := preload("../block_exchange/core/market.gd")
 const Calls := preload("../block_exchange/core/calls.gd")
-func test_calls_ring_answer_choose_land_once_and_later(t) -> void:
- var content := Content.load_dir("res://block_exchange/data")
- t.check(content.get("calls", []).size() == 20, "twenty calls load separately")
- var market := Market.new(); market.setup(content, 19)
- var calls := Calls.new(); calls.setup(content.calls, market, market.get("_rng"))
- calls.tick(0.3, true, 25.0)
- t.check(not calls._active.is_empty(), "a call rings")
- var token := int(calls._active.token); var account := "host"
- t.check(calls.answer(token, account).ok, "first player answers")
- t.check(not calls.answer(token, "guest").ok, "second player cannot answer")
- var chosen := calls.choose(token, account, 0)
- t.check(chosen.ok, "owner chooses")
- var symbol := String(calls._active.symbol); var before := market.price(symbol)
- calls.land(token); var after := market.price(symbol); calls.land(token)
- t.check(after != before, "effect lands")
- t.check(calls._active.is_empty(), "land clears active call")
-func test_calls_reject_malformed_and_timeout(t) -> void:
- var content := Content.load_dir("res://block_exchange/data"); var market := Market.new(); market.setup(content, 3)
- var calls := Calls.new(); calls.setup(content.calls, market, market.get("_rng")); calls.tick(0.3, true, 25.0)
- var token := int(calls._active.token); t.check(not calls.answer(token, "").ok, "empty owner rejected")
- calls.tick(0.0, true, 25.0); t.check(calls._active.is_empty(), "ring timeout ignores")
+
+func _setup(seed: int) -> Dictionary:
+	var content := Content.load_dir("res://block_exchange/data")
+	var market := Market.new()
+	market.setup(content, seed)
+	var calls := Calls.new()
+	calls.setup(content.calls, market, market.get("_rng"))
+	return {"content": content, "market": market, "calls": calls}
+
+func _ring(seed: int) -> Dictionary:
+	var state := _setup(seed)
+	var calls: Calls = state.calls
+	calls.tick(0.3, true, 25.0)
+	return state
+
+func test_calls_load_and_answer_view_has_clean_choices(t) -> void:
+	var state := _ring(19)
+	var content: Dictionary = state.content
+	var calls: Calls = state.calls
+	t.check(content.get("calls", []).size() == 20, "twenty calls load separately")
+	t.check(not calls._active.is_empty(), "a call rings")
+	var token := int(calls._active.token)
+	var ringing := calls.view(token)
+	t.check(ringing.get("status") == "ringing", "ring view says ringing")
+	t.check(not ringing.has("caller"), "ring view hides caller")
+	t.check(not ringing.has("main"), "ring view hides main outcome")
+	t.check(calls.answer(token, "host").ok, "first player answers")
+	var choosing := calls.view(token)
+	t.check(choosing.get("caller", "") != "", "answered view has caller")
+	t.check(choosing.get("opener", "") != "", "answered view has opener")
+	t.check(Array(choosing.get("choices", [])).size() == 2, "answered view has two choices")
+	t.check(not choosing.has("main"), "choosing view hides main outcome")
+	t.check(not choosing.has("twist"), "choosing view hides twist outcome")
+	t.check(not choosing.has("ignored"), "choosing view hides ignored outcome")
+
+func test_calls_choice_waits_twenty_seconds_and_lands_once(t) -> void:
+	var state := _ring(23)
+	var market: Market = state.market
+	var calls: Calls = state.calls
+	var token := int(calls._active.token)
+	t.check(calls.answer(token, "host").ok, "answer succeeds")
+	var chosen := calls.choose(token, "host", 0)
+	t.check(chosen.get("ok", false), "choice succeeds")
+	var symbol := String(calls._active.symbol)
+	var before := market.price(symbol)
+	calls.tick(0.0, true, 19.0)
+	t.check(not calls._active.is_empty(), "choice remains while reel plays")
+	calls.tick(0.0, true, 1.0)
+	var after := market.price(symbol)
+	t.check(after != before, "effect lands after the deadline")
+	t.check(calls._active.is_empty(), "landing clears active call")
+	calls.land(token)
+	t.check(calls._active.is_empty(), "second landing is ignored")
+
+func test_calls_both_choices_roll_main_and_twist(t) -> void:
+	var found := {0: {"main": false, "twist": false}, 1: {"main": false, "twist": false}}
+	for seed in range(1, 300):
+		for index in [0, 1]:
+			var state := _ring(seed)
+			var calls: Calls = state.calls
+			var token := int(calls._active.token)
+			calls.answer(token, "host")
+			var result := calls.choose(token, "host", index)
+			var outcome := String(result.get("outcome", ""))
+			if found[index].has(outcome):
+				found[index][outcome] = true
+			if found[0].main and found[0].twist and found[1].main and found[1].twist:
+				break
+		if found[0].main and found[0].twist and found[1].main and found[1].twist:
+			break
+	t.check(found[0].main, "choice one can land main")
+	t.check(found[0].twist, "choice one can land twist")
+	t.check(found[1].main, "choice two can land main")
+	t.check(found[1].twist, "choice two can land twist")
+
+func test_calls_hangup_ring_choose_and_chosen(t) -> void:
+	var ringing_state := _ring(31)
+	var ringing: Calls = ringing_state.calls
+	var ring_token := int(ringing._active.token)
+	ringing.hangup(ring_token, "host")
+	t.check(ringing._active.is_empty(), "hangup ends ringing call")
+
+	var choosing_state := _ring(32)
+	var choosing: Calls = choosing_state.calls
+	var choosing_token := int(choosing._active.token)
+	choosing.answer(choosing_token, "host")
+	choosing.hangup(choosing_token, "host")
+	t.check(choosing._active.is_empty(), "hangup ends choosing call")
+
+	var chosen_state := _ring(33)
+	var chosen: Calls = chosen_state.calls
+	var chosen_token := int(chosen._active.token)
+	chosen.answer(chosen_token, "host")
+	chosen.choose(chosen_token, "host", 0)
+	chosen.hangup(chosen_token, "host")
+	t.check(not chosen._active.is_empty(), "hangup cannot discard a choice")
+	chosen.land(chosen_token)
+
+func test_calls_save_restore_each_state_and_later(t) -> void:
+	var ringing_state := _ring(41)
+	var ringing_save: Dictionary = ringing_state.calls.to_save()
+	var ringing_restored_state := _setup(41)
+	var ringing_restored: Calls = ringing_restored_state.calls
+	ringing_restored.from_save(ringing_save)
+	t.check(ringing_restored._active.is_empty(), "ringing save restores without active call")
+
+	var choosing_state := _ring(42)
+	var choosing: Calls = choosing_state.calls
+	var choosing_token := int(choosing._active.token)
+	choosing.answer(choosing_token, "host")
+	var choosing_restored_state := _setup(42)
+	var choosing_restored: Calls = choosing_restored_state.calls
+	choosing_restored.from_save(choosing.to_save())
+	t.check(choosing_restored._active.is_empty(), "choosing save restores without active call")
+
+	var chosen_state := _ring(43)
+	var chosen: Calls = chosen_state.calls
+	var chosen_token := int(chosen._active.token)
+	chosen.answer(chosen_token, "host")
+	chosen.choose(chosen_token, "host", 0)
+	chosen.land(chosen_token)
+	var after_choice_save := chosen.to_save()
+	var after_choice_restored_state := _setup(43)
+	var after_choice_restored: Calls = after_choice_restored_state.calls
+	after_choice_restored.from_save(after_choice_save)
+	t.check(after_choice_restored._active.is_empty(), "landed save restores without active call")
+	t.check(after_choice_restored._heard.size() > 0, "landed save retains heard call")
+	t.check(chosen._later.size() == 1, "answered call schedules later outcome")
+	var later_save := chosen.to_save()
+	var later_restored_state := _setup(43)
+	var later_restored: Calls = later_restored_state.calls
+	later_restored.from_save(later_save)
+	var before_later := later_restored._later.size()
+	later_restored.tick(1.1, false, 0.0)
+	t.check(before_later == 1, "later save retains pending outcome")
+	t.check(later_restored._later.is_empty(), "later outcome fires after restore")
+
+func test_calls_skip_dead_and_halted_targets(t) -> void:
+	var dead_state := _ring(51)
+	var dead_market: Market = dead_state.market
+	var dead_calls: Calls = dead_state.calls
+	var dead_symbol := String(dead_calls._active.symbol)
+	dead_market.asset(dead_symbol).dead = true
+	dead_calls._active.clear()
+	dead_calls._heard.clear()
+	dead_calls._time = 0.0
+	dead_calls._next_due = 0.0
+	dead_calls.tick(0.3, true, 0.0)
+	t.check(dead_calls._active.is_empty(), "dead target is skipped")
+
+	var halted_state := _ring(52)
+	var halted_market: Market = halted_state.market
+	var halted_calls: Calls = halted_state.calls
+	var halted_symbol := String(halted_calls._active.symbol)
+	halted_market.asset(halted_symbol).halted = true
+	halted_calls._active.clear()
+	halted_calls._heard.clear()
+	halted_calls._time = 0.0
+	halted_calls._next_due = 0.0
+	halted_calls.tick(0.3, true, 0.0)
+	t.check(halted_calls._active.is_empty(), "halted target is skipped")
+
+func test_calls_reject_malformed_requests_and_timeout(t) -> void:
+	var state := _ring(61)
+	var calls: Calls = state.calls
+	var token := int(calls._active.token)
+	t.check(not calls.answer(token, "").ok, "empty owner rejected")
+	t.check(not calls.answer(token + 999, "host").ok, "unknown token rejected")
+	t.check(calls.answer(token, "host").ok, "valid answer succeeds")
+	t.check(not calls.choose(token, "guest", 0).ok, "wrong owner rejected")
+	t.check(not calls.choose(token, "host", 99).ok, "bad choice rejected")
+	calls.tick(0.0, true, 25.0)
+	t.check(calls._active.is_empty(), "ring timeout ignores")
