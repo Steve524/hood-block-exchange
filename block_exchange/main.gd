@@ -547,6 +547,7 @@ func _on_wiped() -> void:
 	_call(market, "new_day", [_last_day])
 	_mark_day_start()
 	_emit_ticked()
+	if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 	for peer: int in hood.net.peers():
 		_exchange_net.send(peer, _net_snapshot(peer))
 
@@ -601,6 +602,7 @@ func _on_day_changed(next_day: int) -> void:
 		farm.advance(days_passed, _bcrst_price())
 		_achievement_event("day", {}))
 	_emit_ticked()
+	if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 	_exchange_net.publish()
 
 
@@ -859,6 +861,7 @@ func _select_account(account: String) -> void:
 	_day_flows = float(row.flows)
 	_last_toast = float(row.toast)
 	_wallet = _wallet_for(_peer_for(account))
+	if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 
 
 ## Synchronous only: callbacks never await. UI signals are suppressed while

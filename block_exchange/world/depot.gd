@@ -12,11 +12,13 @@ var _owned_root: Node3D
 var _fans: Array[Node3D] = []
 var _lamps: Array[MeshInstance3D] = []
 var _phase := 0.0
+var _door_opened := false
 
 func build(world: Node, ctx) -> void:
 	_world = world
 	_ctx = ctx
-	global_position = DEPOT_AT if is_inside_tree() else position
+	if is_inside_tree(): global_position = DEPOT_AT
+	else: position = DEPOT_AT
 	_root = Node3D.new()
 	_root.name = "BitcornDepotFurnishing"
 	add_child(_root)
@@ -29,6 +31,7 @@ func build(world: Node, ctx) -> void:
 	_refresh_owned()
 	set_process(true)
 	_add_map_marker()
+	call_deferred("_open_storage_door")
 
 func _process(delta: float) -> void:
 	_phase += delta
@@ -53,12 +56,12 @@ func _refresh_owned() -> void:
 		_build_rig(String(row.get("id", "toaster")), at, slot, _owned_root, bool(row.get("broken", false)))
 
 func _build_street_sign() -> void:
-	# The storage unit opens to the south side of the block. The sign is a solid
-	# board on that same face so it reads from the pavement before the doorway.
-	_box(Vector3(4.1, 0.82, 0.12), Vector3(0, 3.15, -5.85), Color("161a20"), false)
-	_label("BITCORN DEPOT", Vector3(0, 3.15, -5.94), 34, Color("ffd44f"), false)
-	_label("MINERS / BCRST / CASH", Vector3(0, 2.62, -5.94), 11, Color("9ce6c0"), false)
-	_box(Vector3(3.4, 0.08, 0.08), Vector3(0, 2.45, -5.9), Color("eeb648"), false)
+	# The scanned storage unit opens on its west face. The sign is a solid board
+	# above that doorway so it reads from the pavement without blocking the door.
+	_box(Vector3(0.12, 0.82, 4.1), Vector3(-4.0, 3.15, 0), Color("161a20"), false)
+	_label("BITCORN DEPOT", Vector3(-4.09, 3.15, 0), 34, Color("ffd44f"), false, _root, PI / 2.0)
+	_label("MINERS / BCRST / CASH", Vector3(-4.09, 2.62, 0), 11, Color("9ce6c0"), false, _root, PI / 2.0)
+	_box(Vector3(0.08, 0.08, 3.4), Vector3(-4.06, 2.45, 0), Color("eeb648"), false)
 
 func _build_lighting() -> void:
 	for at in [Vector3(-1.7, 2.9, -2.0), Vector3(1.8, 2.8, 2.7), Vector3(-1.5, 2.7, 5.4)]:
@@ -106,16 +109,16 @@ func _build_displays() -> void:
 		_add_buy(at + Vector3(0, 0.42, 0), TIERS[i])
 
 func _build_cage() -> void:
-	_box(Vector3(4.5, 0.12, 5.6), Vector3(0, 0.08, 3.45), Color("24272b"), true)
+	_box(Vector3(4.5, 0.12, 4.9), Vector3(0, 0.08, 3.05), Color("24272b"), true)
 	for x in [-2.15, -1.43, -0.71, 0.0, 0.71, 1.43, 2.15]:
-		_cage_bar(Vector3(x, 1.55, 0.65)); _cage_bar(Vector3(x, 1.55, 6.25))
-	for z in [0.65, 2.05, 3.45, 4.85, 6.25]:
+		_cage_bar(Vector3(x, 1.55, 0.65)); _cage_bar(Vector3(x, 1.55, 5.45))
+	for z in [0.65, 1.85, 3.05, 4.25, 5.45]:
 		_cage_bar(Vector3(-2.15, 1.55, z)); _cage_bar(Vector3(2.15, 1.55, z))
-	_label("ACTIVE CAGE  /  12 SLOTS", Vector3(0, 3.0, 6.12), 13, Color("ffdf67"), false)
+	_label("ACTIVE CAGE  /  12 SLOTS", Vector3(0, 3.0, 5.32), 13, Color("ffdf67"), false)
 	_owned_root = Node3D.new(); _owned_root.name = "OwnedRigs"; _root.add_child(_owned_root)
 
 func _build_silo() -> void:
-	var at := Vector3(1.55, 0.8, 7.25)
+	var at := Vector3(1.55, 0.8, 6.2)
 	_prop("money_printer_rack_medium.tscn", at, 0.8, 0.0)
 	_box(Vector3(1.05, 0.06, 0.78), at + Vector3(0, -0.7, 0), Color("4d3a2e"), false)
 	_label("CORN SILO", at + Vector3(0, 1.05, -0.25), 12, Color("ffcf59"), false)
@@ -171,6 +174,16 @@ func _add_map_marker() -> void:
 	var map_script := load("res://scripts/ui/map_window.gd") if ResourceLoader.exists("res://scripts/ui/map_window.gd") else null
 	if map_script != null and map_script.has_method("set_marker"): map_script.call("set_marker", global_position + Vector3(0, 0.1, -4.5))
 
+func _open_storage_door() -> void:
+	if _world == null: return
+	for node in _world.find_children("StorageDoor", "Node", true, false):
+		if node.has_method("server_force_open"):
+			node.set("auto_close", false)
+			if bool(node.get("is_open")): _door_opened = true; return
+			node.call("server_force_open", global_position + Vector3(-5.0, 0.0, 0.0))
+			_door_opened = bool(node.get("is_open"))
+			return
+
 func _prop(file_name: String, at: Vector3, scale_factor: float, yaw: float) -> Node3D:
 	return _prop_to(_root, file_name, at, scale_factor, yaw)
 func _prop_to(parent: Node3D, file_name: String, at: Vector3, scale_factor: float, yaw: float) -> Node3D:
@@ -194,8 +207,8 @@ func _tier(id: String) -> Dictionary:
 func _cage_bar(at: Vector3) -> void: _box(Vector3(0.045, 2.8, 0.045), at, Color("a9b2b5"), false)
 func _mat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new(); mat.albedo_color = color; mat.roughness = 0.8; return mat
-func _label(text: String, at: Vector3, size: int, color: Color, billboard := false, parent: Node3D = null) -> void:
-	var label := Label3D.new(); label.text = text; label.font_size = size; label.modulate = color; label.outline_size = 4; label.outline_modulate = Color("101419"); label.billboard = BaseMaterial3D.BILLBOARD_ENABLED if billboard else BaseMaterial3D.BILLBOARD_DISABLED; label.pixel_size = 0.002; label.position = at; (parent if parent != null else _root).add_child(label)
+func _label(text: String, at: Vector3, size: int, color: Color, billboard := false, parent: Node3D = null, yaw := 0.0) -> void:
+	var label := Label3D.new(); label.text = text; label.font_size = size; label.modulate = color; label.outline_size = 4; label.outline_modulate = Color("101419"); label.billboard = BaseMaterial3D.BILLBOARD_ENABLED if billboard else BaseMaterial3D.BILLBOARD_DISABLED; label.pixel_size = 0.002; label.position = at; label.rotation.y = yaw; (parent if parent != null else _root).add_child(label)
 func _box(size: Vector3, at: Vector3, color: Color, solid: bool) -> void:
 	var node: Node3D = StaticBody3D.new() if solid else MeshInstance3D.new(); var mesh := BoxMesh.new(); mesh.size = size; mesh.material = _mat(color); var visual := MeshInstance3D.new(); visual.mesh = mesh; node.add_child(visual); node.position = at; _root.add_child(node)
 	if solid:
