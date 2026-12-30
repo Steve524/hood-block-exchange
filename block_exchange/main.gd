@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 
 signal ticked
 signal news_posted(item: Dictionary)
@@ -9,18 +9,20 @@ const Portfolio := preload("core/portfolio.gd")
 const MinerFarm := preload("core/farm.gd")
 const Wallet := preload("core/wallet.gd")
 const Store := preload("core/store.gd")
+const Calls := preload("core/calls.gd")
 const ExchangeNet := preload("net.gd")
 const TICK_SECONDS := 4.0
 const TOAST_SECONDS := 30.0
 # Not "settings.cfg": the game's mod scanner guards its own file by that name.
 const SETTINGS_PATH := "user://block_exchange/options.cfg"
 const SETTINGS_DEFAULTS := {"news_toasts": true, "tip_toasts": true, "trophy_toasts": true,
-	"degen_mode": true, "market_speed": "normal"}
+	"degen_mode": true, "calls": true, "market_speed": "normal"}
 const MARKET_SPEEDS := {"chill": 0.6, "normal": 1.0, "wild": 1.5}
 
 var hood
 var market
 var achievements = Achievements.new()
+var calls = Calls.new()
 var portfolio = Portfolio.new()
 var farm = MinerFarm.new()
 var _wallet
@@ -147,6 +149,7 @@ func _mod_settings(box: VBoxContainer, api) -> void:
 	_setting_toggle(box, api, "tip_toasts", hood.t("STREET TIP TOASTS"), hood.t("A heads-up when a new tip arrives."))
 	_setting_toggle(box, api, "trophy_toasts", hood.t("TROPHY TOASTS"), hood.t("Celebrate new trophies. Progress always counts."))
 	_setting_toggle(box, api, "degen_mode", hood.t("DEGEN MODE"), hood.t("Show leverage controls. Close existing positions in Portfolio."))
+	_setting_toggle(box, api, "calls", hood.t("PHONE CALLS"), hood.t("Ring for the Block Exchange emergencies."))
 	box.add_child(api.ui.rule())
 	var speed: Button = api.ui.button("", func(): pass)
 	var refresh := func():
@@ -183,22 +186,32 @@ func cash_available() -> int:
 	return _wallet.available() if can_play() and _wallet != null else 0
 
 
-func answer_phone_call(arc_id: String, step_id: String) -> bool:
-	if _is_client() or not can_play() or not is_instance_valid(market):
-		return false
-	var answered := bool(_call(market, "answer_phone_call", [arc_id, step_id], false))
-	if answered:
-		_sweep_dead()
-		_each_account(_sweep_liquidations)
-		_emit_ticked()
-		_exchange_net.publish()
-	return answered
+func _calls_may_ring() -> bool:
+	if not bool(setting("calls")) or not can_play() or _is_client(): return false
+	if is_instance_valid(_state) and not bool(_state.get("clock_running")): return false
+	var quest: Variant = hood.get_autoload("QuestLog") if is_instance_valid(hood) else null
+	if is_instance_valid(quest) and quest.has_method("ringing_call") and bool(quest.call("ringing_call")): return false
+	return true
 
-func can_answer_phone_call() -> bool:
-	return not _is_client() and can_play()
+func _on_call_rang(call: Dictionary) -> void:
+	if _exchange_net != null and not _is_client():
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_ring", "call": call})
+	_emit_ticked()
 
-func phone_call_pending(arc_id: String) -> bool:
-	return can_answer_phone_call() and bool(_call(market, "has_pending_phone_call", [arc_id], false))
+func _on_call_ended(_token: int) -> void: _emit_ticked()
+func active_call() -> Dictionary: return calls._active.duplicate(true) if is_instance_valid(calls) else {}
+func call_answer(token: int, account: String = "") -> Dictionary:
+	if _is_client(): return _client_request("call_answer", [token])
+	return calls.answer(token, account if not account.is_empty() else _active_account)
+func call_choose(token: int, index: int, account: String = "") -> Dictionary:
+	if _is_client(): return _client_request("call_choose", [token, index])
+	return calls.choose(token, account if not account.is_empty() else _active_account, index)
+func call_land(token: int) -> void:
+	if not _is_client(): calls.land(token)
+func call_hangup(token: int, _account: String = "") -> void:
+	if _is_client(): _client_request("call_hangup", [token]); return
+	calls.ignore(token)
+
 
 func farm_rigs() -> Array[Dictionary]:
 	return farm.all()
@@ -444,6 +457,7 @@ func _on_world_ready(world: Node) -> void:
 				_load_account(owner, data.portfolios[owner])
 			_select_account(_host_account)
 			_restore_news(data.get("news", []))
+			if data.get("market", {}).get("calls") is Dictionary: calls.from_save(data.market.calls)
 			_last_day = int(data.get("last_day", day()))
 		else:
 			_error("Saved market could not be restored; starting a fresh market.")
@@ -548,6 +562,7 @@ func _on_tick() -> void:
 	if not is_instance_valid(_state) or not bool(_state.get("clock_running")):
 		return
 	_call(market, "tick", [_ticks_per_day()])
+	if is_instance_valid(calls): calls.tick(1.0 / float(_ticks_per_day()), _calls_may_ring())
 	_sweep_dead()
 	_each_account(func():
 		_flush_pending()
@@ -593,7 +608,9 @@ func _on_day_changed(next_day: int) -> void:
 func _on_saved() -> void:
 	if not can_play() or _is_client() or _store == null:
 		return
+	if is_instance_valid(calls) and calls._active.get("status") == "chosen": calls.land(int(calls._active.get("token", -1)))
 	var saved: Variant = _call(market, "to_save", [], {})
+	if saved is Dictionary and is_instance_valid(calls): saved["calls"] = calls.to_save()
 	if not saved is Dictionary or saved.is_empty():
 		_error("Market returned no save data; checkpoint skipped.")
 		return
@@ -621,6 +638,10 @@ func _reset_market() -> void:
 	_connect(market, "news", _on_news)
 	_connect(market, "asset_changed", _on_asset_changed)
 	_call(market, "setup", [_content, int(Time.get_unix_time_from_system()) ^ Time.get_ticks_usec()])
+	calls = Calls.new()
+	calls.setup(_content.get("calls", []), market, market.get("_rng"))
+	_connect(calls, "rang", _on_call_rang)
+	_connect(calls, "ended", _on_call_ended)
 	_apply_market_speed()
 
 

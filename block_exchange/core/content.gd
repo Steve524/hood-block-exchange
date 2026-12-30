@@ -1,4 +1,4 @@
-extends RefCounted
+﻿extends RefCounted
 ## Validates independent JSON packs before they reach the simulation.
 
 const Market = preload("market.gd")
@@ -14,6 +14,7 @@ static func load_dir(dir: String) -> Dictionary:
 		result.errors.append("Cannot open content directory: " + dir)
 		return result
 	var pending: Array = []
+	var calls: Array = []
 	var symbols := {}
 	var ids := {}
 	var files := folder.get_files()
@@ -33,6 +34,16 @@ static func load_dir(dir: String) -> Dictionary:
 			for key in result.flavor:
 				if parser.data.get(key) is Array:
 					result.flavor[key] = parser.data[key].duplicate(true)
+			continue
+		if file == "calls.json":
+			var entries: Variant = parser.data.get("calls", [])
+			if not entries is Array:
+				result.errors.append(file + ": calls must be an array")
+			else:
+				for call in entries:
+					if call is Dictionary and call.get("id") is String and call.get("choices") is Array and call.choices.size() == 2:
+						calls.append(call.duplicate(true))
+					else: result.errors.append(file + ": invalid call entry")
 			continue
 		for field in ["assets", "arcs"]:
 			var entries: Variant = parser.data.get(field, [])
@@ -60,6 +71,7 @@ static func load_dir(dir: String) -> Dictionary:
 		else:
 			ids[item.entry.id] = true
 			result.arcs.append(item.entry.duplicate(true))
+	result["calls"] = calls
 	return result
 
 
@@ -185,20 +197,6 @@ static func _arc_error(value: Variant, symbols: Dictionary, ids: Dictionary, ass
 	var steps: Variant = value.get("steps")
 	if not steps is Dictionary or not value.get("start") is String or not steps.has(value.start):
 		return label + "start references a missing step"
-	if value.has("phone_call"):
-		var call: Variant = value.phone_call
-		if not call is Dictionary or not call.get("caller") is String or not call.get("prompt") is String:
-			return label + "phone_call requires caller and prompt text"
-		var choices: Variant = call.get("choices", [])
-		if not choices is Array or choices.size() != 2:
-			return label + "phone_call requires exactly two choices"
-		for choice: Variant in choices:
-			if not choice is Dictionary or not choice.get("label") is String or not choice.get("step") is String or not steps.has(choice.step):
-				return label + "phone_call has an invalid choice"
-		if value.has("cutscene"):
-			var cutscene: Variant = value.cutscene
-			if not cutscene is Dictionary or not cutscene.get("title") is String or not cutscene.get("beats") is Array or cutscene.beats.is_empty() or not _number(cutscene.get("duration")) or float(cutscene.duration) < 0:
-				return label + "cutscene requires title, beats, and nonnegative duration"
 	for key in steps:
 		var step: Variant = steps[key]
 		if not step is Dictionary or not step.has("headline"):

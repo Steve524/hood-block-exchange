@@ -1,4 +1,4 @@
-extends RefCounted
+﻿extends RefCounted
 ## Seeded, clock-independent price simulation and serializable market state.
 
 signal news(item: Dictionary)
@@ -167,13 +167,6 @@ func can_trade(symbol: String) -> bool:
 	var data := asset(symbol)
 	return not data.is_empty() and not data.dead and not data.halted
 
-
-func answer_phone_call(arc_id: String, step_id: String) -> bool:
-	return _events.choose_phone_call(arc_id, step_id)
-
-
-func has_pending_phone_call(arc_id: String) -> bool:
-	return _events.has_pending_phone_call(arc_id)
 
 
 func apply_effect(symbol: String, effect: Dictionary) -> void:

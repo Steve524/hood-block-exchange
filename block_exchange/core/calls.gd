@@ -1,0 +1,166 @@
+﻿extends RefCounted
+## Standalone phone-call scheduler. Market is duck-typed and only used for assets,
+## effects and news. Pre-choice state is intentionally not checkpointed.
+signal rang(call: Dictionary)
+signal ended(token: int)
+
+const RING_SECONDS := 25.0
+const ANSWER_SECONDS := 45.0
+var _calls: Array[Dictionary] = []
+var _market
+var _rng: RandomNumberGenerator
+var _time := 0.0
+var _next_due := 0.2
+var _token := 0
+var _heard := {}
+var _active: Dictionary = {}
+var _later: Array[Dictionary] = []
+
+func setup(calls: Array, market, rng) -> void:
+	_calls.clear()
+	_market = market
+	_rng = rng
+	_time = 0.0
+	_next_due = _rng.randf_range(0.15, 0.30) if _rng else 0.2
+	_token = 0
+	_heard.clear()
+	_active.clear()
+	_later.clear()
+	for source in calls:
+		if source is Dictionary:
+			var row: Dictionary = source.duplicate(true)
+			row.erase("real")
+			for choice in row.get("choices", []):
+				if choice is Dictionary:
+					for shot in choice.get("shots", []):
+						if shot is Dictionary: shot.erase("stage")
+			_calls.append(row)
+
+func tick(delta_days: float, may_ring: bool = true) -> void:
+	if not is_finite(delta_days) or delta_days < 0.0: return
+	_time += delta_days
+	for i in range(_later.size() - 1, -1, -1):
+		var later: Dictionary = _later[i]
+		if float(later.due) <= _time + 0.000001:
+			_later.remove_at(i)
+			_apply_news(later.symbol, later.outcome)
+	if not _active.is_empty() or not may_ring or _time < _next_due: return
+	var available: Array[Dictionary] = []
+	for call in _calls:
+		if _heard.has(String(call.get("id", ""))): continue
+		var symbol := _resolve_symbol(call)
+		if symbol.is_empty(): continue
+		var asset: Dictionary = _market.asset(symbol)
+		if asset.is_empty() or bool(asset.get("dead", false)) or bool(asset.get("halted", false)): continue
+		available.append(call)
+	if available.is_empty(): return
+	var selected: Dictionary = available[_rng.randi_range(0, available.size() - 1)]
+	var symbol := _resolve_symbol(selected)
+	_token += 1
+	_active = {"token": _token, "id": String(selected.id), "symbol": symbol, "status": "ringing", "owner": "", "started": _time, "deadline": _time + RING_SECONDS / 86400.0}
+	rang.emit({"token": _token, "id": String(selected.id)})
+
+func answer(token: int, account: String) -> Dictionary:
+	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer ringing."}
+	if String(_active.get("status", "")) != "ringing": return {"ok": false, "error": "That call was already answered."}
+	if account.is_empty(): return {"ok": false, "error": "A player account is required."}
+	var call := _call_by_id(String(_active.id))
+	if call.is_empty(): return {"ok": false, "error": "Unknown call."}
+	_active.status = "choosing"
+	_active.owner = account
+	_active.deadline = _time + ANSWER_SECONDS / 86400.0
+	return {"ok": true, "id": String(call.id), "symbol": String(_active.symbol)}
+
+func choose(token: int, account: String, index: int) -> Dictionary:
+	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer active."}
+	if _active.get("status") != "choosing" or String(_active.get("owner")) != account: return {"ok": false, "error": "You do not own this call."}
+	var call := _call_by_id(String(_active.id))
+	if call.is_empty() or index < 0 or index >= call.get("choices", []).size(): return {"ok": false, "error": "Invalid choice."}
+	var outcome := "main" if _rng.randf() < 0.8 else "twist"
+	_active.status = "chosen"
+	_active.choice = index
+	_active.outcome = outcome
+	_active.deadline = 0.0
+	return {"ok": true, "outcome": outcome, "reply": String(call.choices[index].get("reply", "")), "shots": call.choices[index].get("shots", []).duplicate(true)}
+
+func land(token: int) -> void:
+	if _active.is_empty() or int(_active.get("token", -1)) != token: return
+	if _active.get("status") != "chosen" or bool(_active.get("landed", false)): return
+	var call := _call_by_id(String(_active.id))
+	if call.is_empty(): return
+	var choice: Dictionary = call.choices[int(_active.choice)]
+	var outcome: Dictionary = choice.get(String(_active.outcome), {})
+	_apply_news(String(_active.symbol), outcome)
+	_active.landed = true
+	_heard[String(call.id)] = true
+	_schedule_later(String(_active.symbol), call.get("later", {}), outcome)
+	ended.emit(token)
+	_active.clear()
+	_next_due = _time + _rng.randf_range(0.6, 1.0)
+
+func ignore(token: int) -> void:
+	if _active.is_empty() or int(_active.get("token", -1)) != token: return
+	var call := _call_by_id(String(_active.id))
+	if call.is_empty(): _active.clear(); return
+	_apply_news(String(_active.symbol), call.get("ignored", {}))
+	_heard[String(call.id)] = true
+	ended.emit(token)
+	_active.clear()
+	_next_due = _time + _rng.randf_range(0.6, 1.0)
+
+func to_save() -> Dictionary:
+	# Ringing and choosing are transient. A selected outcome is made durable by
+	# landing before the host checkpoints, so a restore cannot duplicate it.
+	return {"time": _time, "next_due": _next_due, "heard": _heard.duplicate(), "later": _later.duplicate(true), "active": ({"token": _active.token, "id": _active.id, "symbol": _active.symbol, "status": "chosen", "owner": _active.owner, "choice": _active.choice, "outcome": _active.outcome, "landed": true} if _active.get("status") == "chosen" and _active.get("landed", false) else {})}
+
+func from_save(data: Dictionary) -> void:
+	_active.clear(); _later.clear(); _heard.clear()
+	if not data is Dictionary: return
+	_time = maxf(0.0, float(data.get("time", 0.0))) if _number(data.get("time")) else 0.0
+	_next_due = maxf(_time, float(data.get("next_due", _time + 0.2))) if _number(data.get("next_due")) else _time + 0.2
+	if data.get("heard") is Dictionary: _heard = data.heard.duplicate()
+	if data.get("later") is Array:
+		for row in data.later:
+			if row is Dictionary and _number(row.get("due")) and row.get("symbol") is String and row.get("outcome") is Dictionary: _later.append(row.duplicate(true))
+	# Chosen states are only accepted when already marked landed. They are not
+	# replayed, since the news and price were checkpointed together.
+	var active: Variant = data.get("active")
+	if active is Dictionary and active.get("landed") == true:
+		_heard[String(active.get("id", ""))] = true
+
+func _resolve_symbol(call: Dictionary) -> String:
+	if call.get("symbol") is String and not String(call.symbol).is_empty():
+		var direct := String(call.symbol)
+		var asset: Dictionary = _market.asset(direct)
+		return direct if not asset.is_empty() and not asset.get("dead", false) and not asset.get("halted", false) else ""
+	if call.get("sector") is String:
+		var matches: Array[String] = []
+		for asset in _market.assets():
+			if asset.get("sector") == call.sector and not asset.get("dead", false) and not asset.get("halted", false): matches.append(String(asset.symbol))
+		return String(matches[_rng.randi_range(0, matches.size() - 1)]) if not matches.is_empty() else ""
+	return ""
+
+func _call_by_id(id: String) -> Dictionary:
+	for call in _calls:
+		if String(call.get("id", "")) == id: return call
+	return {}
+
+func _apply_news(symbol: String, outcome: Dictionary) -> void:
+	if outcome.is_empty(): return
+	if _market.asset(symbol).is_empty() or _market.asset(symbol).get("dead", false): return
+	_market.apply_effect(symbol, outcome.get("effect", {}))
+	var asset: Dictionary = _market.asset(symbol)
+	var jump := float(outcome.get("effect", {}).get("jump", 0.0))
+	_market.news.emit({"day": _market.day, "headline": _fill(String(outcome.get("headline", "")), asset), "body": _fill(String(outcome.get("body", "")), asset), "symbols": PackedStringArray([symbol]), "tone": "good" if jump > 0 else ("bad" if jump < 0 else "wild"), "call_id": String(_active.get("id", ""))})
+
+func _schedule_later(symbol: String, later: Variant, outcome: Dictionary) -> void:
+	if not later is Dictionary or not _number(later.get("after_days")): return
+	var key := "up" if float(outcome.get("effect", {}).get("jump", 0.0)) >= 0.0 else "down"
+	var selected: Variant = later.get(key)
+	if selected is Dictionary: _later.append({"due": _time + float(later.after_days), "symbol": symbol, "outcome": selected.duplicate(true)})
+
+func _fill(text: String, asset: Dictionary) -> String:
+	return text.replace("{SYMBOL}", str(asset.get("symbol", ""))).replace("{NAME}", str(asset.get("name", ""))).replace("{CEO}", str(asset.get("ceo", asset.get("founder", "the founder")))).replace("{SECTOR}", str(asset.get("sector", "the block")))
+
+func _number(value: Variant) -> bool: return (value is int or value is float) and is_finite(float(value))
+

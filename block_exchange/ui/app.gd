@@ -1,4 +1,4 @@
-extends RefCounted
+﻿extends RefCounted
 ## All game state comes through ctx. Rebuild only when navigating.
 
 const Chart := preload("chart.gd")
@@ -24,7 +24,6 @@ var _can_play := false
 var _degen_mode := true
 var _pending_trades: Dictionary = {}
 var _news_rows: Dictionary = {}
-var _call_rows: Dictionary = {}
 var _holding_rows: Dictionary = {}
 var _max_armed_until := 0.0
 var _max_armed_symbol := ""
@@ -107,70 +106,12 @@ func _page_exiting() -> void:
 	_disconnect()
 	_updates.clear()
 	_news_rows.clear()
-	_call_rows.clear()
 	_holding_rows.clear()
 	_page = null
 
 
 func _on_news(_item: Dictionary) -> void:
 	_refresh()
-	if _item.has("phone_call") and _route != "news" and not (_route == "asset" and Array(_item.get("symbols", [])).has(_symbol)):
-		_show_phone_call(_item)
-
-
-func _show_phone_call(item: Dictionary) -> void:
-	if not is_instance_valid(_body):
-		return
-	var arc_id := String(item.get("arc_id", ""))
-	var call: Dictionary = item.get("phone_call", {})
-	if arc_id.is_empty() or call.is_empty() or _call_rows.has(arc_id):
-		return
-	var card := VBoxContainer.new()
-	card.add_theme_constant_override("separation", 4)
-	_append_phone_call(card, item)
-	_body.add_child(card)
-	_call_rows[arc_id] = card
-
-
-func _phone_text(text: String, max_chars: int = 34) -> String:
-	return text if text.length() <= max_chars else text.left(max_chars - 3) + "..."
-
-
-func _append_phone_call(card: VBoxContainer, item: Dictionary) -> void:
-	var arc_id := String(item.get("arc_id", ""))
-	var call: Dictionary = item.get("phone_call", {})
-	card.add_child(_label(_t("PHONE CALL / %s") % _phone_text(_t(String(call.get("caller", "Unknown number"))), 28), 14, GOLD))
-	card.add_child(_label(_t(String(call.get("prompt", "The phone is buzzing."))), 13, DIM))
-	var cutscene: Dictionary = item.get("cutscene", {})
-	if not cutscene.is_empty():
-		card.add_child(_label(_t("CUTSCENE / %s") % _t(String(cutscene.get("title", "INCOMING CALL"))), 12, GOLD))
-		for beat: Variant in cutscene.get("beats", []):
-			card.add_child(_label("• " + _phone_text(_t(String(beat)), 38), 12, DIM))
-	var symbols: Array = Array(item.get("symbols", []))
-	if not symbols.is_empty():
-		card.add_child(_label(_t("MARKET IMPACT / %s") % ", ".join(PackedStringArray(symbols)), 11, DIM))
-	card.add_child(_label(_t("CHOOSE ONE. THE CHART WILL REMEMBER."), 11, GOLD))
-	var choice_buttons: Array[BaseButton] = []
-	for choice: Dictionary in call.get("choices", []):
-		var step_id := String(choice.get("step", ""))
-		var button := _button(_phone_text(_t(String(choice.get("label", "Answer"))), 30), _answer_phone_choice.bind(arc_id, step_id, card, choice_buttons), 13)
-		button.disabled = not _ctx.phone_call_pending(arc_id) if _ctx.has_method("phone_call_pending") else true
-		choice_buttons.append(button)
-		card.add_child(button)
-	_updates.append(func():
-		var pending: bool = _ctx.phone_call_pending(arc_id) if _ctx.has_method("phone_call_pending") else false
-		for choice_button: BaseButton in choice_buttons:
-			if is_instance_valid(choice_button): choice_button.disabled = not pending
-	)
-
-
-func _answer_phone_choice(arc_id: String, step_id: String, card: VBoxContainer, choice_buttons: Array[BaseButton]) -> void:
-	if not _ctx.has_method("answer_phone_call") or not bool(_ctx.answer_phone_call(arc_id, step_id)):
-		return
-	for choice_button: BaseButton in choice_buttons:
-		choice_button.disabled = true
-	card.add_child(_label("CALL ANSWERED. CHECK THE CHART.", 12, UP))
-
 
 func _go(route: String, value: String = "") -> void:
 	_stack.append({"route": _route, "kind": _kind, "symbol": _symbol})
@@ -191,7 +132,6 @@ func _render() -> void:
 	_degen_mode = bool(_ctx.setting("degen_mode"))
 	_updates.clear()
 	_news_rows.clear()
-	_call_rows.clear()
 	_holding_rows.clear()
 	_feedback = null
 	for child: Node in _page.get_children():
@@ -325,11 +265,6 @@ func _home() -> void:
 		daily.add_theme_color_override("font_color", _ink(change))
 		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()]
 	)
-	var pending_call := _pending_call()
-	if not pending_call.is_empty():
-		var call_button := _button("PHONE CALL WAITING  /  OPEN THE WIRE", func(): _go("news"), 13)
-		call_button.add_theme_color_override("font_color", GOLD)
-		_body.add_child(call_button)
 	var first := _row(_body)
 	first.add_child(_button("STOCKS", func(): _go("market", "stock")))
 	first.add_child(_button("CRYPTO", func(): _go("market", "crypto")))
@@ -597,8 +532,6 @@ func _sync_news(parent: VBoxContainer, symbol: String, limit: int) -> void:
 			card.add_child(_label(_news_headline(item), 16, GOLD if tone == "tip" else Color(0.92, 0.92, 0.86)))
 			var body := String(item.get("body", ""))
 			if not body.is_empty(): card.add_child(_label(body, 13, DIM))
-			if item.has("phone_call"):
-				_append_phone_call(card, item)
 			if symbol.is_empty() and not symbols.is_empty():
 				var target := String(symbols[0])
 				card.add_child(_button(_t("OPEN %s") % target, func(): _go("asset", target), 13))
@@ -705,16 +638,6 @@ func _farm() -> void:
 func _news_headline(item: Dictionary) -> String:
 	var text := _t(str(item.get("headline", "")))
 	return _t(str(item.get("from", "Unknown number"))) + ": " + text if item.get("tone") == "tip" else text
-
-
-func _pending_call() -> Dictionary:
-	if not _ctx.has_method("phone_call_pending"):
-		return {}
-	for item: Dictionary in _ctx.news_feed():
-		var arc_id := String(item.get("arc_id", ""))
-		if item.has("phone_call") and not arc_id.is_empty() and bool(_ctx.phone_call_pending(arc_id)):
-			return item
-	return {}
 
 
 func _trophies() -> void:
