@@ -1,363 +1,356 @@
 extends CanvasLayer
-## Full-screen 3D cutscene player. The stage owns an isolated World3D and never
-## changes the player's world, camera, pause state or game state.
+## Plays what a phone call led to: two staged shots, then the tape. It has its own
+## little world and changes nothing in the player's. `finished` fires exactly once.
 
 signal finished(token: int)
 
+const Cast := preload("cast.gd")
 const Stage := preload("stage.gd")
-const DATA_PATH := "res://mods/block_exchange/data/cutscenes.json"
-const LOCAL_DATA_PATH := "res://block_exchange/data/cutscenes.json"
-const PORTRAIT_MODEL := "res://assets/Characters/JacketGuy.glb"
-const VISUAL_SCRIPT := "res://scripts/characters/character_visual.gd"
+const Tape := preload("tape.gd")
+const DATA := ["res://mods/block_exchange/data/cutscenes.json", "res://block_exchange/data/cutscenes.json"]
+const FONT := "res://fonts/ari-w9500.ttf"
+## Low, like the game itself.
+const PICTURE := Vector2i(512, 288)
+const TAPE_SECONDS := 2.6
+## People need some frames to dress and take their pose: the picture stays black meanwhile.
+const SETTLE_FRAMES := 12
+const LOOK := "shader_type canvas_item;
+uniform float levels = 30.0;
+const float bayer[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+void fragment() {
+	ivec2 p = ivec2(UV / TEXTURE_PIXEL_SIZE);
+	vec3 c = texture(TEXTURE, UV).rgb;
+	c = (c - 0.5) * 1.05 + 0.5;
+	c += (bayer[(p.y % 4) * 4 + p.x % 4] / 16.0 - 0.5) / levels;
+	c = floor(c * levels + 0.5) / levels;
+	float d = distance(UV, vec2(0.5));
+	COLOR = vec4(c * smoothstep(0.95, 0.4, d), 1.0);
+}"
+
+static var _pack: Dictionary = {}
 
 var _token := -1
 var _done := true
 var _shots: Array = []
-var _index := 0
-var _stage: Node
-var _view: SubViewport
-var _image: TextureRect
-var _caption: Label
-var _timer := 0.0
+var _captions: Array = []
+var _index := -1
+var _clock := 0.0
+var _frames := 0
 var _tape: Dictionary = {}
+var _view: SubViewport
+var _stage: Node3D
+var _image: TextureRect
+var _cover: ColorRect
+var _caption: Label
+var _held := false
 
 
 func play(token: int, scene_id: String, tape: Dictionary) -> void:
-	if not _done:
-		_finish()
-	_clear_window()
 	_token = token
 	_done = false
-	_tape = tape.duplicate(true)
-	_index = 0
-	_timer = 0.0
-	var scene := _load_scene(scene_id)
-	if scene.is_empty():
-		_finish()
-		return
-	_shots = Array(scene.get("shots", [])).duplicate(true)
+	_tape = tape
+	_shots = pack().get("scenes", {}).get(scene_id, [])
+	_captions = tape.get("shots", [])
 	if _shots.is_empty():
 		_finish()
 		return
-	_shots.append(_tape_shot())
 	layer = 100
-	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_window()
-	_show_shot()
-	set_process(true)
-	set_process_input(true)
-
-
-func portrait(call_id: String) -> Control:
-	var panel := PanelContainer.new()
-	panel.name = "CallerPortrait"
-	panel.custom_minimum_size = Vector2(188.0, 128.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("0d141b")
-	style.border_color = Color("687783")
-	style.set_border_width_all(1)
-	panel.add_theme_stylebox_override("panel", style)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(column)
-	var viewport := SubViewport.new()
-	viewport.name = "PortraitViewport"
-	viewport.size = Vector2i(180, 120)
-	viewport.size_2d_override = Vector2i(180, 120)
-	viewport.own_world_3d = true
-	viewport.world_3d = World3D.new()
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	viewport.msaa_3d = Viewport.MSAA_DISABLED
-	viewport.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var container := SubViewportContainer.new()
-	container.custom_minimum_size = Vector2(180.0, 120.0)
-	container.stretch = true
-	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	container.add_child(viewport)
-	column.add_child(container)
-	_build_portrait_world(viewport)
-	return panel
+	_hold_player(true)
+	_next()
 
 
 func skip() -> void:
 	_finish()
 
 
-func end_session() -> void:
-	_finish()
+static func pack() -> Dictionary:
+	if _pack.is_empty():
+		for path: String in DATA:
+			if FileAccess.file_exists(path):
+				var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+				if data is Dictionary:
+					_pack = data
+				break
+	return _pack
 
 
 func _process(delta: float) -> void:
-	if _done or _index >= _shots.size():
+	if _done:
 		return
-	_timer += delta
-	var duration := maxf(0.1, float(_shots[_index].get("seconds", 3.0)))
-	if _timer < duration:
+	if _index < _shots.size() and _frames < SETTLE_FRAMES:
+		_frames += 1
+		_cover.visible = _frames < SETTLE_FRAMES
+		_stage.running = not _cover.visible
 		return
+	_clock += delta
+	var length: float = TAPE_SECONDS if _index >= _shots.size() else float(_shots[_index].get("s", 3.0))
+	if _clock >= length:
+		_next()
+
+
+func _next() -> void:
 	_index += 1
-	_timer = 0.0
-	if _index >= _shots.size():
+	_clock = 0.0
+	_frames = 0
+	if is_instance_valid(_stage):
+		_stage.queue_free()
+		_stage = null
+	if _index > _shots.size():
 		_finish()
+	elif _index == _shots.size():
+		_show_tape()
 	else:
-		_show_shot()
+		_stage = Stage.new()
+		_cover.visible = true
+		_view.add_child(_stage)
+		_stage.build(_shots[_index], pack().get("sets", {}))
+		_caption.text = String(_captions[_index].get("caption", "")) if _index < _captions.size() else ""
+		_sound(_shots[_index].get("sfx", ""))
+
+
+func _show_tape() -> void:
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_caption.text = ""
+	_cover.visible = false
+	var screen := Tape.new()
+	screen.tape = _tape
+	screen.seconds = TAPE_SECONDS
+	_image.add_sibling(screen)
+	if _tape.get("twist", false):
+		_scratch()
+		var flash := ColorRect.new()
+		flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_caption.add_sibling(flash)
+		create_tween().tween_property(flash, "color:a", 0.0, 0.35)
+	else:
+		_sound("mission_completed" if float(_tape.get("pct", 0.0)) >= 0.0 else "suspicion")
 
 
 func _input(event: InputEvent) -> void:
-	if _done:
-		return
-	if event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed):
+	var click := event as InputEventMouseButton
+	if event.is_action_pressed("ui_cancel") or (click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT):
+		get_viewport().set_input_as_handled()
 		_finish()
 
 
-func _build_window() -> void:
-	var root := Control.new()
-	root.name = "CutsceneWindow"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root)
-	var background := ColorRect.new()
-	background.color = Color.BLACK
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(background)
-	_view = SubViewport.new()
-	_view.name = "CutsceneViewport"
-	_view.size = Vector2i(640, 360)
-	_view.size_2d_override = Vector2i(640, 360)
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_view.own_world_3d = true
-	_view.world_3d = World3D.new()
-	_view.msaa_3d = Viewport.MSAA_DISABLED
-	_view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	root.add_child(_view)
-	_image = TextureRect.new()
-	_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_image.texture = _view.get_texture()
-	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_image)
-	var top := ColorRect.new()
-	top.color = Color.BLACK
-	top.anchor_right = 1.0
-	top.offset_bottom = 54.0
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	var bottom := ColorRect.new()
-	bottom.color = Color.BLACK
-	bottom.anchor_top = 1.0
-	bottom.anchor_right = 1.0
-	bottom.offset_top = -68.0
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bottom)
-	_caption = Label.new()
-	_caption.anchor_left = 0.08
-	_caption.anchor_right = 0.92
-	_caption.anchor_top = 0.77
-	_caption.anchor_bottom = 0.93
-	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.add_theme_font_size_override("font_size", 22)
-	_caption.add_theme_color_override("font_color", Color.WHITE)
-	_caption.add_theme_color_override("font_shadow_color", Color.BLACK)
-	_caption.add_theme_constant_override("shadow_offset_x", 2)
-	_caption.add_theme_constant_override("shadow_offset_y", 2)
-	if ResourceLoader.exists("res://fonts/ari-w9500.ttf"):
-		_caption.add_theme_font_override("font", load("res://fonts/ari-w9500.ttf"))
-	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_caption)
-	var hint := Label.new()
-	hint.text = "[ESC] SKIP"
-	hint.anchor_left = 0.82
-	hint.anchor_right = 0.96
-	hint.anchor_top = 0.94
-	hint.anchor_bottom = 0.99
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color("b9c5d0"))
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(hint)
-
-
-func _show_shot() -> void:
-	if _stage != null and is_instance_valid(_stage):
-		_stage.queue_free()
-	_stage = Stage.new()
-	_view.add_child(_stage)
-	var shot: Dictionary = _shots[_index] if _index < _shots.size() else {}
-	_stage.build(shot)
-	_image.texture = _view.get_texture()
-	_caption.text = String(shot.get("caption", ""))
-	_play_sfx(shot.get("sfx", []))
-	if _index == _shots.size() - 1:
-		_caption.text = ""
-		if bool(_tape.get("twist", false)):
-			_play_sfx([{"id": "record_scratch", "at": 0.0}])
-			_hard_cut()
-
-
-func _hard_cut() -> void:
-	var root := get_node_or_null("CutsceneWindow") as Control
-	if root == null:
-		return
-	var flash := ColorRect.new()
-	flash.color = Color.BLACK
-	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(flash)
-	var tween := create_tween()
-	tween.tween_property(flash, "modulate:a", 0.0, 0.22)
-	tween.tween_callback(flash.queue_free)
-
-
-func _tape_shot() -> Dictionary:
-	var pct := float(_tape.get("pct", 0.0))
-	var good := pct >= 0.0
-	return {
-		"set": "tape",
-		"seconds": 2.0,
-		"caption": "",
-		"light": "neon" if good else "fire",
-		"props": [
-			{"id": "ticker", "kind": "ticker", "at": [0.0, 2.25, -1.25], "scale": 1.0,
-				"symbol": String(_tape.get("symbol", "MARKET")), "pct": pct},
-			{"id": "chart", "kind": "chart", "at": [0.0, 0.65, -1.20], "scale": 1.0, "value": pct},
-			{"id": "headline", "kind": "headline", "at": [0.0, 0.02, -1.2], "text": String(_tape.get("headline", ""))},
-		],
-		"camera": {"from": [0.0, 2.35, 5.2], "to": [0.0, 2.35, 3.9], "look": [0.0, 1.0, -1.0], "fov": 38.0},
-	}
-
-
-func _build_portrait_world(viewport: SubViewport) -> void:
-	var env := WorldEnvironment.new()
-	var settings := Environment.new()
-	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = Color("152334")
-	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("c7d8e8")
-	settings.ambient_light_energy = 0.9
-	env.environment = settings
-	viewport.add_child(env)
-	var key := DirectionalLight3D.new()
-	key.light_energy = 1.2
-	key.rotation_degrees = Vector3(-25.0, 25.0, 0.0)
-	viewport.add_child(key)
-	var fill := OmniLight3D.new()
-	fill.light_energy = 0.5
-	fill.omni_range = 8.0
-	fill.position = Vector3(-1.5, 2.0, 1.0)
-	viewport.add_child(fill)
-	var host := Node3D.new()
-	host.name = "TalkingBust"
-	viewport.add_child(host)
-	var visual_script: Script = load(VISUAL_SCRIPT) as Script if ResourceLoader.exists(VISUAL_SCRIPT) else null
-	if visual_script != null:
-		var visual := visual_script.new() as Node3D
-		if visual != null:
-			if ResourceLoader.exists(PORTRAIT_MODEL) and visual.has_method("set_model_path"):
-				visual.call("set_model_path", PORTRAIT_MODEL)
-			host.add_child(visual)
-			if visual.has_method("set_locomotion"):
-				visual.call("set_locomotion", 0.0)
-			if visual.has_method("play_body_loop"):
-				visual.call("play_body_loop", &"talk01_loop")
-			var portrait_camera := Camera3D.new()
-			portrait_camera.fov = 30.0
-			var neck := Vector3(0.0, 1.55, 0.0)
-			viewport.add_child(portrait_camera)
-			portrait_camera.current = true
-			portrait_camera.position = neck + Vector3(0.0, 0.11, 0.58)
-			portrait_camera.look_at_from_position(portrait_camera.position, neck + Vector3(0.0, 0.11, 0.0), Vector3.UP)
-			if visual.has_method("face"):
-				var face: Variant = visual.call("face")
-				if face != null:
-					face.look_target = portrait_camera
-			_settle_portrait.call_deferred(viewport, visual, portrait_camera)
-			var sway := host.create_tween().set_loops()
-			sway.tween_property(host, "rotation:y", 0.07, 0.7).set_trans(Tween.TRANS_SINE)
-			sway.tween_property(host, "rotation:y", -0.07, 0.7).set_trans(Tween.TRANS_SINE)
-
-
-func _settle_portrait(viewport: SubViewport, visual: Node3D, portrait_camera: Camera3D) -> void:
-	if not is_instance_valid(viewport) or not viewport.is_inside_tree():
-		return
-	var scene_tree := viewport.get_tree()
-	if scene_tree == null:
-		return
-	for i in 4:
-		await scene_tree.process_frame
-		if not is_instance_valid(viewport) or not viewport.is_inside_tree():
-			return
-	if not is_instance_valid(visual) or not visual.is_inside_tree() or not is_instance_valid(portrait_camera):
-		return
-	var neck := Vector3(0.0, 1.55, 0.0)
-	if visual.has_method("head_global_transform"):
-		neck = (visual.call("head_global_transform") as Transform3D).origin
-	var ahead := -visual.global_basis.z
-	ahead.y = 0.0
-	ahead = ahead.normalized() if ahead.length() > 0.01 else Vector3.BACK
-	portrait_camera.fov = 30.0
-	portrait_camera.position = neck + ahead * 0.54
-	portrait_camera.look_at_from_position(portrait_camera.position, neck + Vector3.UP * 0.11, Vector3.UP)
-	portrait_camera.reset_physics_interpolation()
-
-
-func _load_scene(scene_id: String) -> Dictionary:
-	for path in [DATA_PATH, LOCAL_DATA_PATH]:
-		if not FileAccess.file_exists(path):
-			continue
-		var parser := JSON.new()
-		var file := FileAccess.open(path, FileAccess.READ)
-		if file != null and parser.parse(file.get_as_text()) == OK and parser.data is Dictionary:
-			var scenes: Variant = parser.data.get("scenes", {})
-			if scenes is Dictionary:
-				var found: Variant = scenes.get(scene_id, {})
-				if found is Dictionary:
-					return found
-	return {}
-
-
-func _play_sfx(items: Variant) -> void:
-	if not items is Array or not is_inside_tree():
-		return
-	var sfx := get_tree().root.get_node_or_null("Sfx")
-	if sfx == null or not sfx.has_method("play_ui"):
-		return
-	for item: Variant in items:
-		if item is Dictionary and float(item.get("at", 0.0)) <= 0.01:
-			sfx.call("play_ui", StringName(item.get("id", "")))
+func _exit_tree() -> void:
+	_hold_player(false)
 
 
 func _finish() -> void:
 	if _done:
 		return
 	_done = true
-	set_process(false)
-	set_process_input(false)
-	_clear_window()
+	_hold_player(false)
+	for child in get_children():
+		child.queue_free()
 	finished.emit(_token)
 
 
-func _clear_window() -> void:
-	if _stage != null and is_instance_valid(_stage):
-		_stage.queue_free()
-	_stage = null
-	for child in get_children():
-		child.queue_free()
-	_view = null
-	_image = null
-	_caption = null
+# --- the player's own game --------------------------------------------------
+
+func _manager() -> Node:
+	return get_node_or_null("/root/UIManager") if is_inside_tree() else null
 
 
-func _caller_name(call_id: String) -> String:
-	if call_id == "ceo_boomerang":
-		return "LEX SPACEBAR"
-	return call_id.replace("_", " ").to_upper()
+## The game's own cinematic switch: no walking, no aiming. Getting hurt ends the show.
+func _hold_player(on: bool) -> void:
+	if _held == on:
+		return
+	var manager := _manager()
+	if manager == null:
+		return
+	_held = on
+	manager.set_cinematic(on)
+	var body = manager.get("local_player")
+	if not is_instance_valid(body) or not body.has_signal("hurt"):
+		return
+	if on:
+		body.hurt.connect(_on_hurt)
+	elif body.hurt.is_connected(_on_hurt):
+		body.hurt.disconnect(_on_hurt)
 
 
-func _format_pct(value: float) -> String:
-	return "+%.1f%%" % value if value >= 0.0 else "%.1f%%" % value
+func _on_hurt(_from: Vector3, _dealt: float) -> void:
+	_finish()
+
+
+func _sound(id: String) -> void:
+	var sfx := get_node_or_null("/root/Sfx") if is_inside_tree() else null
+	if id != "" and sfx != null:
+		sfx.play_ui(StringName(id), -9.0)
+
+
+## A needle dragged across a record, made on the spot.
+func _scratch() -> void:
+	var rate := 22050
+	var bytes := PackedByteArray()
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 7
+	var phase := 0.0
+	var count := int(rate * 0.42)
+	for i in count:
+		var t := float(i) / count
+		phase += lerpf(2600.0, 380.0, t) * (0.6 + 0.4 * sin(t * 34.0)) / rate
+		var wave := fposmod(phase, 1.0) * 1.2 - 0.6 + noise.randf_range(-0.45, 0.45)
+		var value := int(clampf(wave * (1.0 - t), -1.0, 1.0) * 14000.0)
+		bytes.append(value & 0xff)
+		bytes.append((value >> 8) & 0xff)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.data = bytes
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = -8.0
+	if AudioServer.get_bus_index(&"UI") >= 0:
+		player.bus = &"UI"
+	add_child(player)
+	player.play()
+
+
+# --- the window -------------------------------------------------------------
+
+func _build_window() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	_rect(root, Color.BLACK, 0.0, 1.0)
+	_view = _new_view(PICTURE)
+	root.add_child(_view)
+	_image = TextureRect.new()
+	_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_image.texture = _view.get_texture()
+	_image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_image.material = _filter()
+	root.add_child(_image)
+	_cover = _rect(root, Color.BLACK, 0.0, 1.0)
+	_rect(root, Color.BLACK, 0.0, 0.075)
+	_rect(root, Color.BLACK, 0.865, 1.0)
+	_caption = _label(root, 26, Color("f4f1e4"), 0.865, 1.0)
+	_caption.anchor_left = 0.1
+	_caption.anchor_right = 0.9
+	var hint := _label(root, 13, Color("8a8f98"), 0.0, 0.075)
+	hint.text = "ESC  SKIP"
+	hint.anchor_right = 0.98
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+static func _new_view(size: Vector2i) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = size
+	view.own_world_3d = true
+	view.world_3d = World3D.new()
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	view.gui_disable_input = true
+	return view
+
+
+static func _filter() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = LOOK
+	var filter := ShaderMaterial.new()
+	filter.shader = shader
+	return filter
+
+
+func _rect(parent: Control, color: Color, top: float, bottom: float) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.color = color
+	rect.anchor_right = 1.0
+	rect.anchor_top = top
+	rect.anchor_bottom = bottom
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	return rect
+
+
+func _label(parent: Control, points: int, ink: Color, top: float, bottom: float) -> Label:
+	var label := Label.new()
+	label.anchor_right = 1.0
+	label.anchor_top = top
+	label.anchor_bottom = bottom
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", points)
+	label.add_theme_color_override("font_color", ink)
+	if ResourceLoader.exists(FONT):
+		label.add_theme_font_override("font", load(FONT))
+	parent.add_child(label)
+	return label
+
+
+# --- the caller on the phone ------------------------------------------------
+
+## A live picture of who is calling, for the call page. Null when nobody fits.
+func portrait(call_id: String) -> Control:
+	var who := String(Cast.CALLERS.get(call_id, ""))
+	var body := Cast.build(who)
+	if body == null:
+		return null
+	var frame := PanelContainer.new()
+	var edge := StyleBoxFlat.new()
+	edge.bg_color = Color("0b0d10")
+	edge.border_color = Color("8d8d86")
+	edge.set_border_width_all(2)
+	edge.set_content_margin_all(2)
+	frame.add_theme_stylebox_override("panel", edge)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := TextureRect.new()
+	picture.custom_minimum_size = Vector2(124, 124)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.material = _filter()
+	frame.add_child(picture)
+	var view := _new_view(Vector2i(96, 96))
+	picture.add_child(view)
+	picture.texture = view.get_texture()
+	var room := Node3D.new()
+	view.add_child(room)
+	var world := WorldEnvironment.new()
+	var air := Environment.new()
+	air.background_mode = Environment.BG_COLOR
+	air.background_color = Color("26303a")
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.ambient_light_color = Color("8a93a8")
+	air.ambient_light_energy = 0.6
+	world.environment = air
+	room.add_child(world)
+	for spec: Array in [[Color("ffdcae"), 1.1, -35.0], [Color("6f9dff"), 0.5, 120.0]]:
+		var light := DirectionalLight3D.new()
+		light.light_color = spec[0]
+		light.light_energy = spec[1]
+		light.rotation_degrees = Vector3(-24, spec[2], 0)
+		room.add_child(light)
+	body.rotation.y = PI
+	var lens := Camera3D.new()
+	lens.fov = 30.0
+	room.add_child(lens)
+	lens.position = Vector3(0, 1.66, 1.25)
+	frame.tree_entered.connect(func():
+		room.add_child(body)
+		Cast.dress(body, who)
+		body.play_talk()
+		if body.face() != null:
+			body.face().look_target = lens
+		lens.current = true, CONNECT_ONE_SHOT)
+	var nod := Timer.new()
+	nod.wait_time = 0.5
+	nod.autostart = true
+	nod.timeout.connect(func():
+		body.play_talk()
+		var head: Vector3 = body.head_global_transform().origin
+		lens.position = Vector3(0, head.y + 0.1, 1.25))
+	frame.add_child(nod)
+	return frame

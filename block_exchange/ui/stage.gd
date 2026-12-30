@@ -1,690 +1,605 @@
 extends Node3D
-## Isolated low-resolution set for a Block Exchange cutscene shot.
-## Every game asset is optional and checked with ResourceLoader.exists().
+## Builds one cutscene shot from data: a set, its people, props, light and moves.
+## The words are listed in docs/m4/scenes.md. Anything unknown is left out.
 
-const VISUAL_SCRIPT := "res://scripts/characters/character_visual.gd"
-const TABLE_SCENE := "res://scenes/props/table_2.tscn"
-const CHAIR_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair.glb"
-const CHAIR_BLACK_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair_black.glb"
-const CHAIR_BLUE_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair_blue.glb"
-const CHAIR_GREY_SCENE := "res://assets/Furniture/OFFICE/chairs/conference_chair_grey.glb"
-const MONITOR_SCENE := "res://assets/Furniture/OFFICE/computers/computer_monitor.glb"
-const BOX_SCENE := "res://assets/Clothing/Hats/CardboardBox.glb"
-const MODEL_PATHS := {
-	"caller": "res://assets/Characters/JacketGuy.glb",
-	"lex": "res://assets/Characters/JacketGuy.glb",
-	"board_a": "res://assets/Characters/WhiteGuyWhiteShirt.glb",
-	"board_b": "res://assets/Characters/CyanShirtGuy.glb",
-	"board_c": "res://assets/Characters/AsianGuy.glb",
-	"board_d": "res://assets/Characters/AfricanHappyGuy.glb",
-	"board_e": "res://assets/Characters/GothGirl.glb",
+const Cast := preload("cast.gd")
+const Rigs := preload("../world/rigs.gd")
+const KIT := "res://assets/Furniture/ApartmentFurniturePSX/geometry/Materials/%s.tres"
+const FOLDERS := [
+	"Furniture/ApartmentFurniturePSX/props/", "Furniture/OFFICE/desks/", "Furniture/OFFICE/chairs/",
+	"Furniture/OFFICE/computers/", "Furniture/OFFICE/extras/", "Furniture/OFFICE/couches/",
+	"Furniture/OFFICE/file_cabinets/", "Furniture/KITCHEN/", "Furniture/KITCHEN/Fridge/",
+	"Furniture/GroceryStore/", "Furniture/GasStation/", "Furniture/CASINO/", "Furniture/Racks/",
+	"Buildings/Buildings_Interior/", "Buildings/Buildings_Urban/", "Clothing/Hats/",
+]
+## Hats are modelled on a head: this puts them back on the ground.
+const HAT_DROP := {"TrafficCone": 1.77, "CardboardBox": 1.64, "HardHat": 1.72, "ChickenHat": 1.73, "ChefHat": 1.76}
+const LIGHTS := {
+	"day": {"ambient": "9aa4b4", "level": 0.75, "sun": "ffe9c6", "power": 1.1, "angle": [-48, 32], "sky": "8fa9bf"},
+	"dusk": {"ambient": "7a5a68", "level": 0.7, "sun": "ff9a4c", "power": 1.3, "angle": [-18, 38], "sky": "d9754a"},
+	"night": {"ambient": "3a4a70", "level": 0.6, "sun": "7f9ce0", "power": 0.45, "angle": [-52, -30], "sky": "0b1226"},
+	"room": {"ambient": "5a5460", "level": 0.6, "sun": "ffd9a8", "power": 0.4, "angle": [-60, 25], "sky": "0a0a0e"},
+	"dim": {"ambient": "38405a", "level": 0.5, "sun": "8ea2d8", "power": 0.2, "angle": [-60, -20], "sky": "06070c"},
+	"dark": {"ambient": "20283c", "level": 0.3, "sun": "4a5a8a", "power": 0.06, "angle": [-60, 0], "sky": "020306"},
 }
-const SET_COLORS := {
-	"boardroom": Color("263346"),
-	"tape": Color("121a24"),
-	"default": Color("263346"),
-}
-const WOOD := Color("735239")
-const DARK_WOOD := Color("3a2a26")
-const WALL := Color("8793a1")
-const TRIM := Color("b5c0c9")
-const GLASS := Color("3c6d88")
-const GREEN := Color("4ee178")
-const RED := Color("ff5b63")
 
 var camera: Camera3D
+var _bodies: Dictionary = {}
 var _nodes: Dictionary = {}
-var _visuals: Dictionary = {}
-var _chart_lines: Dictionary = {}
-var _chart_values: Dictionary = {}
-var _chart_materials: Dictionary = {}
-var _ticker_labels: Dictionary = {}
-var _ticker_data: Dictionary = {}
-var _elapsed := 0.0
-var _shot_length := 3.0
-var _current_moves: Array = []
-var _move_origins: Dictionary = {}
-var _move_scales: Dictionary = {}
-var _move_rotations: Dictionary = {}
-var _animated_faces: Dictionary = {}
+var _acts: Array[Dictionary] = []
+var _moves: Array = []
+var _mouths: Array = []
+var _view: Dictionary = {}
+var _clock := 0.0
+var _length := 3.0
 var _shake := 0.0
-var _base_camera := Transform3D.IDENTITY
+## Off while the people take their places; the player starts the shot.
+var running := false
 
 
-func build(shot: Dictionary) -> void:
-	clear()
-	_shot_length = maxf(0.1, float(shot.get("seconds", 3.0)))
-	_elapsed = 0.0
-	var set_name := String(shot.get("set", "default")).to_lower()
-	_add_environment(SET_COLORS.get(set_name, SET_COLORS.default), String(shot.get("light", "day")))
-	if set_name == "boardroom":
-		_build_boardroom()
-	elif set_name == "tape":
-		_build_tape()
-	else:
-		_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(14.0, 0.3, 10.0), DARK_WOOD)
-		_add_box("BackWall", Vector3(0.0, 3.0, -4.5), Vector3(14.0, 6.0, 0.25), WALL)
-	_camera(shot.get("camera", {}))
-	for actor: Variant in shot.get("actors", []):
-		if actor is Dictionary:
-			_add_actor(actor)
-	for prop: Variant in shot.get("props", []):
-		if prop is Dictionary:
-			_add_prop(prop)
-	for actor: Variant in shot.get("actors", []):
-		if actor is Dictionary and actor.has("look_target"):
-			_set_look_target(actor)
-	_shake = float(shot.get("camera", {}).get("shake", 0.0))
-	_current_moves = Array(shot.get("moves", [])).duplicate(true)
-
-
-func clear() -> void:
-	for child in get_children():
-		child.queue_free()
-	_nodes.clear()
-	_visuals.clear()
-	_chart_lines.clear()
-	_chart_values.clear()
-	_chart_materials.clear()
-	_ticker_labels.clear()
-	_ticker_data.clear()
-	_move_origins.clear()
-	_move_scales.clear()
-	_move_rotations.clear()
-	_animated_faces.clear()
-	camera = null
+func build(shot: Dictionary, sets: Dictionary) -> void:
+	_length = maxf(0.1, float(shot.get("s", 3.0)))
+	_moves = shot.get("moves", [])
+	var place: Dictionary = sets.get(String(shot.get("set", "")), {})
+	_light(String(shot.get("light", place.get("light", "room"))), String(shot.get("sky", place.get("sky", ""))))
+	_room(place)
+	for row: Array in place.get("lamps", []) + shot.get("lamps", []):
+		_lamp(row)
+	for row: Array in place.get("props", []) + shot.get("props", []):
+		_prop(row)
+	for row: Dictionary in shot.get("people", []):
+		_person(row)
+	_view = shot.get("cam", {})
+	_shake = float(_view.get("shake", 0.0))
+	camera = Camera3D.new()
+	camera.fov = float(_view.get("fov", 45.0))
+	add_child(camera)
+	camera.current = true
+	_show(0.0)
 
 
 func _process(delta: float) -> void:
-	_elapsed += delta
-	var ratio := clampf(_elapsed / _shot_length, 0.0, 1.0)
-	for move: Variant in _current_moves:
-		if move is Dictionary:
-			_apply_move(move, ratio)
-	for id: String in _chart_lines:
-		_update_chart(id, ratio)
-	for id: String in _ticker_labels:
-		var data: Dictionary = _ticker_data.get(id, {})
-		var pct := float(data.get("pct", 0.0)) * ratio
-		_ticker_labels[id].text = "%s\n%s" % [String(data.get("symbol", "MARKET")), _format_pct(pct)]
-	for face: Variant in _animated_faces:
-		var pair: Array = _animated_faces[face]
-		var show_frown := ratio >= 0.5
-		pair[0].visible = not show_frown
-		pair[1].visible = show_frown
-	if camera != null and _shake > 0.0:
-		var wobble := sin(_elapsed * 38.0) * _shake
-		camera.position = _base_camera.origin + Vector3(wobble, cos(_elapsed * 29.0) * _shake * 0.5, 0.0)
+	if not running:
+		return
+	_clock += delta
+	_show(clampf(_clock / _length, 0.0, 1.0))
 
 
-func _add_environment(color: Color, light: String) -> void:
-	var env := WorldEnvironment.new()
-	var settings := Environment.new()
-	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = Color("0a1018")
-	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("6e7f9a") if light != "night" else Color("33405c")
-	settings.ambient_light_energy = 0.34 if light != "night" else 0.2
-	env.environment = settings
-	add_child(env)
-	var key := DirectionalLight3D.new()
-	key.light_energy = 0.55 if light == "night" else 0.7
-	key.light_color = Color("ffd09b")
-	key.rotation_degrees = Vector3(-62.0, -20.0, 0.0)
-	add_child(key)
-	var fill := OmniLight3D.new()
-	fill.light_energy = 0.28 if light != "neon" else 0.7
-	fill.omni_range = 14.0
-	fill.position = Vector3(0.0, 3.0, -2.5)
-	fill.light_color = Color("77a9e8") if light != "neon" else Color("cb7bff")
+func _show(k: float) -> void:
+	_aim(k)
+	for act in _acts:
+		_perform(act, k)
+	for row: Array in _moves:
+		_move(row, k)
+	for pair: Array in _mouths:
+		var head: Transform3D = pair[1].head_global_transform()
+		var ahead: Vector3 = -pair[1].global_basis.z.normalized()
+		pair[0].global_position = head.origin + Vector3.UP * 0.085 + ahead * 0.115
+		pair[0].global_rotation = Vector3(0, atan2(ahead.x, ahead.z), 0)
+
+
+func _aim(k: float) -> void:
+	var ease_k := k * k * (3.0 - 2.0 * k)
+	var from := _v(_view.get("from", [0, 1.5, 5]))
+	var look := _v(_view.get("look", [0, 1.2, 0]))
+	var at := from.lerp(_v(_view.get("to", _view.get("from", [0, 1.5, 5]))), ease_k)
+	look = look.lerp(_v(_view.get("look2", _view.get("look", [0, 1.2, 0]))), ease_k)
+	if _shake > 0.0:
+		at += Vector3(sin(_clock * 41.0), cos(_clock * 33.0), 0.0) * _shake
+	if not at.is_equal_approx(look):
+		camera.look_at_from_position(at, look, Vector3.UP)
+
+
+# --- light and room ---------------------------------------------------------
+
+func _light(preset: String, sky: String) -> void:
+	var values: Dictionary = LIGHTS.get(preset, LIGHTS.room)
+	var world := WorldEnvironment.new()
+	var air := Environment.new()
+	air.background_mode = Environment.BG_COLOR
+	air.background_color = Color(sky if sky != "" else String(values.sky))
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.ambient_light_color = Color(String(values.ambient))
+	air.ambient_light_energy = values.level
+	world.environment = air
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color(String(values.sun))
+	sun.light_energy = values.power
+	sun.rotation_degrees = Vector3(values.angle[0], values.angle[1], 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 30.0
+	add_child(sun)
+
+
+## [x, y, z, colour, energy, range, id]
+func _lamp(row: Array) -> void:
 	var lamp := OmniLight3D.new()
-	lamp.name = "WarmTableLamp"
-	lamp.light_energy = 2.4
-	lamp.light_color = Color("ffb86b")
-	lamp.omni_range = 4.6
-	lamp.position = Vector3(0.0, 2.6, -0.1)
+	lamp.position = Vector3(row[0], row[1], row[2])
+	lamp.light_color = Color(String(row[3]))
+	lamp.light_energy = row[4]
+	lamp.omni_range = row[5]
 	add_child(lamp)
-	var cord := _mesh(Color("252932"), CylinderMesh.new())
-	(cord.mesh as CylinderMesh).top_radius = 0.025
-	(cord.mesh as CylinderMesh).bottom_radius = 0.025
-	(cord.mesh as CylinderMesh).height = 1.0
-	cord.position = Vector3(0.0, 3.45, -0.1)
-	add_child(cord)
-	var shade := _mesh(Color("8c5534"), CylinderMesh.new())
-	(shade.mesh as CylinderMesh).top_radius = 0.22
-	(shade.mesh as CylinderMesh).bottom_radius = 0.52
-	(shade.mesh as CylinderMesh).height = 0.34
-	shade.position = Vector3(0.0, 3.05, -0.1)
-	add_child(shade)
-	add_child(fill)
+	if row.size() > 6:
+		_nodes[String(row[6])] = lamp
 
 
-func _build_boardroom() -> void:
-	_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(9.6, 0.3, 9.0), Color("202a35"))
-	_add_box("Rug", Vector3(0.0, 0.015, 0.0), Vector3(4.8, 0.035, 6.8), Color("26394a"))
-	_add_box("BackWall", Vector3(0.0, 2.3, -4.25), Vector3(9.6, 4.6, 0.25), Color("3a4651"))
-	_add_box("LeftWall", Vector3(-4.7, 2.3, -0.2), Vector3(0.25, 4.6, 8.3), Color("4b5660"))
-	_add_box("RightWall", Vector3(4.7, 2.3, -0.2), Vector3(0.25, 4.6, 8.3), Color("4b5660"))
-	_add_box("Ceiling", Vector3(0.0, 4.6, -0.2), Vector3(9.6, 0.2, 8.3), Color("202934"))
-	_add_box("TableTop", Vector3(0.0, 0.82, 0.2), Vector3(1.6, 0.18, 5.0), WOOD)
-	_add_box("TableApron", Vector3(0.0, 0.62, 0.2), Vector3(1.38, 0.24, 4.7), DARK_WOOD)
-	for z in [-1.8, 2.2]:
-		_add_box("TableLeg%s" % str(z), Vector3(0.0, 0.36, z), Vector3(1.1, 0.58, 0.22), DARK_WOOD)
-	_add_table_dressing()
-	_add_chair("chair_left_a", Vector3(-1.15, 0.0, -1.65), -70.0, CHAIR_BLACK_SCENE)
-	_add_chair("chair_left_b", Vector3(-1.15, 0.0, 0.0), -70.0, CHAIR_SCENE)
-	_add_chair("chair_left_c", Vector3(-1.15, 0.0, 1.65), -70.0, CHAIR_GREY_SCENE)
-	_add_chair("chair_right_a", Vector3(1.15, 0.0, -0.85), 70.0, CHAIR_BLUE_SCENE)
-	_add_chair("chair_right_b", Vector3(1.15, 0.0, 1.05), 70.0, CHAIR_SCENE)
-	_add_open_door(Vector3(-3.25, 0.0, -4.11))
-	var cooler := _load_scene_node("res://scenes/props/water_cooler.tscn")
-	if cooler != null:
-		cooler.position = Vector3(3.9, 0.0, 2.8)
-		cooler.scale = Vector3.ONE * 0.9
-		add_child(cooler)
-	var board_prop := _load_scene_node("res://scenes/props/whiteboard.tscn")
-	if board_prop != null:
-		board_prop.position = Vector3(3.85, 0.0, -1.8)
-		board_prop.rotation_degrees.y = -90.0
-		board_prop.scale = Vector3.ONE * 0.85
-		add_child(board_prop)
-	var plant := _load_scene_node("res://scenes/props/plant_2.tscn")
-	if plant != null:
-		plant.position = Vector3(3.9, 0.0, -3.35)
-		plant.scale = Vector3.ONE * 0.75
-		add_child(plant)
-
-
-func _build_tape() -> void:
-	_add_box("TapeFloor", Vector3(0.0, -0.15, 0.0), Vector3(8.0, 0.3, 6.0), Color("111a25"))
-	_add_box("TapeBackWall", Vector3(0.0, 2.3, -3.2), Vector3(8.0, 4.6, 0.25), Color("202c39"))
-	_add_box("TapeLeftWall", Vector3(-4.0, 2.3, -0.8), Vector3(0.25, 4.6, 4.8), Color("263646"))
-	_add_box("TapeRightWall", Vector3(4.0, 2.3, -0.8), Vector3(0.25, 4.6, 4.8), Color("263646"))
-	var glow := OmniLight3D.new()
-	glow.light_color = Color("70b9d5")
-	glow.light_energy = 1.2
-	glow.omni_range = 8.0
-	glow.position = Vector3(0.0, 2.1, -1.6)
-	add_child(glow)
-
-
-func _add_open_door(at: Vector3) -> void:
-	var hallway := _add_box("HallwayLight", at + Vector3(0.0, 1.25, 0.08), Vector3(1.65, 2.5, 0.08), Color("8eb4c8"))
-	var hallway_material := _retro_material(Color("9ccdf0"), 1.1)
-	(hallway as MeshInstance3D).material_override = hallway_material
-	_add_box("DoorFrameLeft", at + Vector3(-0.98, 1.35, 0.0), Vector3(0.18, 2.7, 0.22), TRIM)
-	_add_box("DoorFrameRight", at + Vector3(0.98, 1.35, 0.0), Vector3(0.18, 2.7, 0.22), TRIM)
-	_add_box("DoorFrameTop", at + Vector3(0.0, 2.7, 0.0), Vector3(2.15, 0.18, 0.22), TRIM)
-	var leaf := _add_box("OpenDoor", at + Vector3(-0.62, 1.3, 0.18), Vector3(0.1, 2.55, 1.55), Color("29323d"))
-	leaf.rotation_degrees.y = -58.0
-	var hallway_light := OmniLight3D.new()
-	hallway_light.name = "HallwayLight"
-	hallway_light.light_color = Color("9bd6ff")
-	hallway_light.light_energy = 2.0
-	hallway_light.omni_range = 4.0
-	hallway_light.position = at + Vector3(0.0, 1.3, -0.35)
-	add_child(hallway_light)
-
-
-func _add_table_dressing() -> void:
-	for z in [-1.25, 0.25, 1.65]:
-		var paper := _mesh(Color("d8cdb4"), BoxMesh.new())
-		(paper.mesh as BoxMesh).size = Vector3(0.48, 0.025, 0.32)
-		paper.position = Vector3(-0.35, 0.93, z)
-		paper.rotation_degrees.y = 8.0 if z < 1.0 else -12.0
-		add_child(paper)
-	for z in [-0.55, 0.95]:
-		var mug := _mesh(Color("394d59"), CylinderMesh.new())
-		(mug.mesh as CylinderMesh).top_radius = 0.11
-		(mug.mesh as CylinderMesh).bottom_radius = 0.11
-		(mug.mesh as CylinderMesh).height = 0.16
-		mug.position = Vector3(0.34, 0.99, z)
-		add_child(mug)
-	var plate := _label3d("LEX SPACEBAR", Color("e5d69b"), 15)
-	plate.position = Vector3(0.0, 0.96, -2.0)
-	plate.rotation_degrees.y = 180.0
-	add_child(plate)
-
-
-func _camera(data: Variant) -> void:
-	var values: Dictionary = data if data is Dictionary else {}
-	camera = Camera3D.new()
-	camera.name = "StageCamera"
-	camera.current = true
-	camera.fov = float(values.get("fov", 45.0))
-	camera.position = _v3(values.get("from", [3.8, 2.8, 6.5]))
-	add_child(camera)
-	var look := _v3(values.get("look", [0.0, 1.1, 0.0]))
-	camera.look_at_from_position(camera.position, look, Vector3.UP)
-	_base_camera = camera.transform
-	var target := _v3(values.get("to", values.get("from", [3.8, 2.8, 6.5])))
-	if target != camera.position:
-		var tween := create_tween()
-		tween.tween_property(camera, "position", target, _shot_length).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-func _add_actor(data: Dictionary) -> void:
-	var id := String(data.get("id", "actor"))
-	var root := Node3D.new()
-	root.name = id
-	root.position = _v3(data.get("at", [0, 0, 0]))
-	root.rotation_degrees.y = float(data.get("yaw", 0.0))
-	add_child(root)
-	_nodes[id] = root
-	_move_origins[id] = root.position
-	_move_scales[id] = root.scale
-	_move_rotations[id] = root.rotation
-	var look := String(data.get("look", "caller"))
-	if not MODEL_PATHS.has(look):
-		root.queue_free()
-		_nodes.erase(id)
-		_move_origins.erase(id)
-		_move_scales.erase(id)
-		_move_rotations.erase(id)
+## `room` [width, depth, height] has three walls and is open to the camera.
+## Without it the set is outdoors on a wide floor.
+func _room(place: Dictionary) -> void:
+	var floor_look := String(place.get("floor", "floorStone"))
+	if not place.has("room"):
+		_slab(Vector3(70, 0.2, 70), Vector3(0, -0.1, 0), floor_look)
 		return
-	var visual_script: Script = load(VISUAL_SCRIPT) as Script if ResourceLoader.exists(VISUAL_SCRIPT) else null
-	var visual: Node3D = null
-	var model_loaded := false
-	if visual_script != null:
-		visual = visual_script.new() as Node3D
-	if visual != null:
-		var model_path := String(MODEL_PATHS.get(look, MODEL_PATHS.get("caller")))
-		if ResourceLoader.exists(model_path) and visual.has_method("set_model_path"):
-			visual.call("set_model_path", model_path)
-			model_loaded = true
-	if visual != null and model_loaded:
-		if data.has("model_scale"):
-			visual.scale = Vector3.ONE * float(data.get("model_scale", 1.0))
-		root.add_child(visual)
-		_visuals[id] = visual
-		if visual.has_method("set_locomotion"):
-			visual.call("set_locomotion", 0.0)
-		var pose := String(data.get("pose", "idle"))
-		if pose == "walk" or pose == "run":
-			if visual.has_method("set_locomotion"):
-				visual.call("set_locomotion", float(data.get("locomotion", 1.35 if pose == "walk" else 3.0)))
-		elif pose == "sit":
-			if visual.has_method("set_seated"):
-				visual.call("set_seated", true)
-		elif pose == "talk":
-			if visual.has_method("play_body_loop"):
-				visual.call("play_body_loop", &"talk01_loop")
-		else:
-			if visual.has_method("play_idle"):
-				visual.call("play_idle")
-		if visual.has_method("face") and camera != null:
-			var face: Variant = visual.call("face")
-			if face != null:
-				face.look_target = camera
-		if data.has("carry"):
-			var carried := _make_carry_monitor() if String(data.carry) == "monitor" else _load_scene_node(String(data.carry))
-			if carried != null:
-				carried.scale = Vector3.ONE * float(data.get("carry_scale", 0.82))
-				visual.add_child(carried)
-				if visual.has_method("set_carry_prop"):
-					visual.call("set_carry_prop", carried)
-		return
-	var body := _mesh(Color("8b5b4b"), BoxMesh.new())
-	(body.mesh as BoxMesh).size = Vector3(0.62, 1.0, 0.42)
-	body.position.y = 0.62
-	root.add_child(body)
-	var head := _mesh(Color("bf8066"), SphereMesh.new())
-	(head.mesh as SphereMesh).radius = 0.28
-	(head.mesh as SphereMesh).height = 0.56
-	head.position.y = 1.38
-	root.add_child(head)
+	var size := _v(place.room)
+	var wall := String(place.get("wall", "wallPlaster"))
+	_slab(Vector3(size.x, 0.2, size.y + 8.0), Vector3(0, -0.1, 4.0), floor_look)
+	_slab(Vector3(size.x, size.z, 0.2), Vector3(0, size.z / 2, -size.y / 2), wall)
+	for side in [-1, 1]:
+		_slab(Vector3(0.2, size.z, size.y + 8.0), Vector3(side * size.x / 2, size.z / 2, 4.0), wall)
+	_slab(Vector3(size.x, 0.2, size.y + 8.0), Vector3(0, size.z, 4.0), String(place.get("ceil", "ceilingConcrete")))
 
 
-func _set_look_target(data: Dictionary) -> void:
-	var actor := _visuals.get(String(data.get("id", ""))) as Node3D
-	var target := _nodes.get(String(data.get("look_target", ""))) as Node3D
-	if actor == null or target == null or not actor.has_method("face"):
-		return
-	var face: Variant = actor.call("face")
-	if face != null:
-		face.look_target = target
+func _slab(size: Vector3, at: Vector3, look: String) -> MeshInstance3D:
+	if look.is_valid_html_color():
+		return Rigs.box(self, size, at, look)
+	var part := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = at
+	part.material_override = _surface(look)
+	add_child(part)
+	return part
 
 
-func _add_chair(id: String, at: Vector3, yaw: float, scene_path: String = CHAIR_SCENE) -> void:
-	var root := Node3D.new()
-	root.name = id
-	root.position = at
-	root.rotation_degrees.y = yaw
-	add_child(root)
-	_nodes[id] = root
-	_move_origins[id] = root.position
-	_move_scales[id] = root.scale
-	_move_rotations[id] = root.rotation
-	var scene := _load_scene_node(scene_path)
-	if scene != null:
-		root.add_child(scene)
-	var seat := _mesh(Color("1d2937"), BoxMesh.new())
-	(seat.mesh as BoxMesh).size = Vector3(0.85, 0.16, 0.85)
-	seat.position.y = 0.62
-	root.add_child(seat)
-	var back := _mesh(Color("1d2937"), BoxMesh.new())
-	(back.mesh as BoxMesh).size = Vector3(0.85, 1.0, 0.14)
-	back.position = Vector3(0.0, 1.08, 0.34)
-	root.add_child(back)
-
-
-func _add_prop(data: Dictionary) -> void:
-	var id := String(data.get("id", "prop"))
-	var kind := String(data.get("kind", "box"))
-	if kind == "monitor":
-		_add_monitor(data)
-		return
-	if kind == "ticker":
-		_add_ticker(data)
-		return
-	if kind == "chart":
-		_add_chart(data)
-		return
-	if kind == "headline":
-		var headline := _label3d(String(data.get("text", "")), Color.WHITE, 24)
-		headline.name = id
-		headline.position = _v3(data.get("at", [0, 1.2, 0]))
-		headline.rotation_degrees.y = float(data.get("yaw", 0.0))
-		add_child(headline)
-		_nodes[id] = headline
-		return
-	var root := Node3D.new()
-	root.name = id
-	root.position = _v3(data.get("at", [0, 0, 0]))
-	root.rotation_degrees.y = float(data.get("yaw", 0.0))
-	root.scale = Vector3.ONE * float(data.get("scale", 1.0))
-	add_child(root)
-	_nodes[id] = root
-	_move_origins[id] = root.position
-	_move_scales[id] = root.scale
-	_move_rotations[id] = root.rotation
-	var scene_path := String(data.get("scene", ""))
-	if scene_path.is_empty() and kind == "table":
-		scene_path = TABLE_SCENE
-	var scene := _load_scene_node(scene_path)
-	if scene != null:
-		root.add_child(scene)
-	else:
-		var box := _mesh(Color("9b6747"), BoxMesh.new())
-		(box.mesh as BoxMesh).size = Vector3(1.0, 1.0, 1.0)
-		root.add_child(box)
-
-
-func _add_monitor(data: Dictionary) -> void:
-	var id := String(data.get("id", "monitor"))
-	var root := Node3D.new()
-	root.name = id
-	root.position = _v3(data.get("at", [0, 1.8, -3.2]))
-	root.rotation_degrees.y = float(data.get("yaw", 180.0))
-	root.scale = Vector3.ONE * float(data.get("scale", 1.0))
-	add_child(root)
-	_nodes[id] = root
-	_move_origins[id] = root.position
-	_move_scales[id] = root.scale
-	_move_rotations[id] = root.rotation
-	var model := _load_scene_node(MONITOR_SCENE)
-	if model != null:
-		model.scale = Vector3.ONE * 0.42
-		root.add_child(model)
-	var casing := _mesh(Color("4a5056"), BoxMesh.new())
-	(casing.mesh as BoxMesh).size = Vector3(2.2, 1.48, 0.08)
-	casing.position = Vector3(0.0, 0.24, 0.18)
-	root.add_child(casing)
-	var screen := _mesh(Color("09121b"), BoxMesh.new())
-	(screen.mesh as BoxMesh).size = Vector3(1.95, 1.22, 0.055)
-	screen.position = Vector3(0.0, 0.24, 0.22)
-	root.add_child(screen)
-	var smile := Node3D.new()
-	var frown := Node3D.new()
-	_add_smiley(smile, Vector3(0.0, 0.24, 0.27), false)
-	_add_smiley(frown, Vector3(0.0, 0.24, 0.27), true)
-	root.add_child(smile)
-	root.add_child(frown)
-	frown.visible = false
-	if bool(data.get("frown", false)):
-		smile.visible = false
-		frown.visible = true
-	if bool(data.get("turn_face", false)):
-		_animated_faces[root] = [smile, frown]
-	var base := _mesh(Color("202b36"), BoxMesh.new())
-	(base.mesh as BoxMesh).size = Vector3(0.8, 0.14, 0.5)
-	base.position = Vector3(0.0, -0.72, 0.0)
-	root.add_child(base)
-	var screen_light := OmniLight3D.new()
-	screen_light.light_color = Color("ffe47a")
-	screen_light.light_energy = 2.8
-	screen_light.omni_range = 4.0
-	screen_light.position = Vector3(0.0, 0.25, 0.3)
-	root.add_child(screen_light)
-
-
-func _add_smiley(root: Node3D, at: Vector3, frown: bool = false) -> void:
-	var yellow := _retro_material(Color("ffe56f"), 2.2)
-	var pixels: Array[Vector2i] = []
-	for row in range(2, 5):
-		pixels.append(Vector2i(4, row))
-		pixels.append(Vector2i(5, row))
-		pixels.append(Vector2i(10, row))
-		pixels.append(Vector2i(11, row))
-	pixels.append_array([Vector2i(3, 6), Vector2i(12, 6)])
-	pixels.append_array([Vector2i(4, 7), Vector2i(11, 7)])
-	if frown:
-		pixels.append_array([Vector2i(4, 8), Vector2i(11, 8)])
-		for col in range(5, 11):
-			pixels.append(Vector2i(col, 6))
-	else:
-		for col in range(5, 11):
-			pixels.append(Vector2i(col, 8))
-	for pixel: Vector2i in pixels:
-		var x := (float(pixel.x) - 7.5) * 0.105
-		var y := (5.5 - float(pixel.y)) * 0.105
-		_add_pixel(root, at + Vector3(x, y, 0.0), Vector3(0.09, 0.09, 0.035), yellow)
-
-
-func _add_pixel(root: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
-	for depth in [-0.05, 0.05]:
-		var pixel := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		pixel.mesh = mesh
-		pixel.material_override = material
-		pixel.position = at + Vector3(0.0, 0.0, depth)
-		root.add_child(pixel)
-
-
-func _make_carry_monitor() -> Node3D:
-	var root := Node3D.new()
-	var model := _load_scene_node(MONITOR_SCENE)
-	if model != null:
-		model.scale = Vector3.ONE * 0.42
-		root.add_child(model)
-	var casing := _mesh(Color("4a5056"), BoxMesh.new())
-	(casing.mesh as BoxMesh).size = Vector3(0.88, 0.6, 0.04)
-	casing.position = Vector3(0.0, 0.12, 0.08)
-	root.add_child(casing)
-	var screen := _mesh(Color("09121b"), BoxMesh.new())
-	(screen.mesh as BoxMesh).size = Vector3(0.78, 0.48, 0.025)
-	screen.position = Vector3(0.0, 0.12, 0.105)
-	root.add_child(screen)
-	var smile := Node3D.new()
-	var frown := Node3D.new()
-	_add_smiley(smile, Vector3(0.0, 0.12, 0.125), false)
-	_add_smiley(frown, Vector3(0.0, 0.12, 0.125), true)
-	root.add_child(smile)
-	root.add_child(frown)
-	frown.visible = false
-	_animated_faces[root] = [smile, frown]
-	return root
-
-
-func _add_ticker(data: Dictionary) -> void:
-	var id := String(data.get("id", "ticker"))
-	var root := Node3D.new()
-	root.name = id
-	root.position = _v3(data.get("at", [0, 1.5, 0]))
-	root.rotation_degrees.y = float(data.get("yaw", 0.0))
-	root.scale = Vector3.ONE * float(data.get("scale", 1.0))
-	add_child(root)
-	_nodes[id] = root
-	_move_origins[id] = root.position
-	_move_scales[id] = root.scale
-	_move_rotations[id] = root.rotation
-	var panel := _mesh(Color("111c26"), BoxMesh.new())
-	(panel.mesh as BoxMesh).size = Vector3(4.4, 1.45, 0.12)
-	root.add_child(panel)
-	var symbol := String(data.get("symbol", "MARKET"))
-	var pct := float(data.get("pct", 0.0))
-	var label := _label3d("%s\n%s" % [symbol, _format_pct(0.0)], GREEN if pct >= 0.0 else RED, 46)
-	label.name = "TickerLabel"
-	label.position = Vector3(0.0, 0.0, 0.10)
-	root.add_child(label)
-	_ticker_labels[id] = label
-	_ticker_data[id] = {"symbol": symbol, "pct": pct}
-
-
-func _add_chart(data: Dictionary) -> void:
-	var id := String(data.get("id", "chart"))
-	var root := Node3D.new()
-	root.name = id
-	root.position = _v3(data.get("at", [0, 1.5, -0.08]))
-	root.rotation_degrees.y = float(data.get("yaw", 0.0))
-	root.scale = Vector3.ONE * float(data.get("scale", 1.0))
-	add_child(root)
-	_nodes[id] = root
-	_move_origins[id] = root.position
-	_move_scales[id] = root.scale
-	_move_rotations[id] = root.rotation
-	var panel := _mesh(Color("172532"), BoxMesh.new())
-	(panel.mesh as BoxMesh).size = Vector3(4.4, 1.45, 0.08)
-	root.add_child(panel)
-	for x in [-1.65, -0.55, 0.55, 1.65]:
-		var v := _mesh(Color("2b4a5b"), BoxMesh.new())
-		(v.mesh as BoxMesh).size = Vector3(0.018, 1.15, 0.018)
-		v.position = Vector3(x, 0.0, 0.05)
-		root.add_child(v)
-	for y in [-0.42, 0.0, 0.42]:
-		var h := _mesh(Color("2b4a5b"), BoxMesh.new())
-		(h.mesh as BoxMesh).size = Vector3(4.0, 0.018, 0.018)
-		h.position = Vector3(0.0, y, 0.05)
-		root.add_child(h)
-	var line := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = GREEN if float(data.get("value", 0.0)) >= 0.0 else RED
-	material.emission_enabled = true
-	material.emission = material.albedo_color
-	material.emission_energy_multiplier = 0.4
-	line.material_override = material
-	line.position.z = 0.10
-	root.add_child(line)
-	_chart_lines[id] = line
-	_chart_values[id] = float(data.get("value", 0.0))
-	_chart_materials[id] = material
-
-
-func _update_chart(id: String, ratio: float) -> void:
-	var line: MeshInstance3D = _chart_lines.get(id) as MeshInstance3D
-	if line == null:
-		return
-	var final_value := float(_chart_values.get(id, 0.0))
-	var up := final_value >= 0.0
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	var count := maxi(2, int(ceil(16.0 * ratio)))
-	for i in count:
-		var t := float(i) / 15.0
-		var x := lerpf(-1.85, 1.85, t)
-		var shape := sin(t * 8.5) * 0.08 + sin(t * 3.0) * 0.06
-		var y := lerpf(-0.42, 0.50, t) if up else lerpf(0.42, -0.50, t)
-		mesh.surface_add_vertex(Vector3(x, y + shape, 0.0))
-	mesh.surface_end()
-	line.mesh = mesh
-
-
-func _load_scene_node(path: String) -> Node3D:
-	if path.is_empty() or not ResourceLoader.exists(path):
+## A wall or floor of the game's building kit, tiled by position. "name*hex" tints it.
+func _surface(look: String) -> Material:
+	var path := KIT % look.get_slice("*", 0)
+	if not ResourceLoader.exists(path):
 		return null
-	var packed := load(path) as PackedScene
-	return packed.instantiate() as Node3D if packed != null else null
+	var kit := load(path).duplicate() as StandardMaterial3D
+	kit.uv1_triplanar = true
+	kit.uv1_world_triplanar = true
+	kit.uv1_scale = Vector3.ONE * 0.5
+	if look.contains("*"):
+		kit.albedo_color = Color(look.get_slice("*", 1))
+	return kit
 
 
-func _mesh(color: Color, shape: PrimitiveMesh) -> MeshInstance3D:
-	var item := MeshInstance3D.new()
-	var material := _retro_material(color)
-	shape.material = material
-	item.mesh = shape
-	return item
+# --- props ------------------------------------------------------------------
+
+## [what, x, y, z, yaw, scale, id]
+func _prop(row: Array) -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	holder.position = Vector3(row[1], row[2], row[3])
+	_make(holder, String(row[0]))
+	if row.size() > 4:
+		holder.rotation_degrees.y = row[4]
+	if row.size() > 5:
+		holder.scale = Vector3.ONE * float(row[5])
+	if row.size() > 6 and String(row[6]) != "":
+		_remember(String(row[6]), holder)
 
 
-func _retro_material(color: Color, emission: float = 0.0) -> Material:
-	var retro_path := "res://scripts/core/retro_style.gd"
-	if ResourceLoader.exists(retro_path):
-		var retro := load(retro_path) as Script
-		if retro != null:
-			var texture: Variant = retro.call("texture", 1)
-			var material: Variant = retro.call("textured_material", texture, color, emission)
-			if material is Material:
-				return material
-	var fallback := StandardMaterial3D.new()
-	fallback.albedo_color = color
-	fallback.roughness = 0.86
-	fallback.emission_enabled = emission > 0.0
-	fallback.emission = color
-	fallback.emission_energy_multiplier = emission
-	return fallback
+func _remember(id: String, node: Node3D) -> void:
+	_nodes[id] = node
+	node.set_meta("home", node.transform)
 
 
-func _label3d(text_value: String, color: Color, size: int) -> Label3D:
-	var label := Label3D.new()
-	label.text = text_value
-	label.font_size = size
-	label.modulate = color
-	label.outline_size = 8
-	label.outline_modulate = Color("0b1118")
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.set("no_depth_test", true)
-	label.set("render_priority", 10)
-	return label
+## Shapes are written "box:w,h,d:colour:glow", "cyl:radius,height,top:colour:glow",
+## "ball:radius:colour:glow", "text:words:w,h:colour:glow", "fx:kind", "rig:id".
+func _make(parent: Node3D, what: String) -> void:
+	# No colon: a model of the game by its file name.
+	if not what.contains(":"):
+		_model(parent, what)
+		return
+	var part := what.split(":")
+	var tint := part[2] if part.size() > 2 else "888888"
+	var glow := float(part[3]) if part.size() > 3 else 0.0
+	match part[0]:
+		"box":
+			var size := part[1].split_floats(",")
+			Rigs.box(parent, Vector3(size[0], size[1], size[2]), Vector3(0, size[1] / 2, 0), tint, glow)
+		"cyl":
+			var size := part[1].split_floats(",")
+			var drum := CylinderMesh.new()
+			drum.bottom_radius = size[0]
+			drum.top_radius = size[2] if size.size() > 2 else size[0]
+			drum.height = size[1]
+			drum.radial_segments = 14
+			Rigs._part(parent, drum, Vector3(0, size[1] / 2, 0), tint, glow)
+		"ball":
+			_ball(parent, float(part[1]), Vector3.ZERO, tint, glow)
+		"text":
+			var size := part[2].split_floats(",")
+			Rigs.letters(parent, part[1], Vector3.ZERO, Vector2(size[0], size[1]), part[3] if part.size() > 3 else "ffffff", float(part[4]) if part.size() > 4 else 1.2)
+		"rig":
+			parent.add_child(Rigs.build(part[1], part.size() > 2 and part[2] == "broken"))
+		"fx":
+			_burst(parent, part[1])
+		"pigeon":
+			_pigeon(parent, part[1] if part.size() > 1 else "76808e")
+		"sock":
+			_sock(parent, part[1] if part.size() > 1 else "e8dccb")
+		"scooter":
+			_scooter(parent)
+		"rocket":
+			_rocket(parent)
+		"screen":
+			_screen(parent, part[1])
+		"window":
+			_window(parent, part[1])
+		"tower":
+			_mast(parent)
+		"barge":
+			_barge(parent)
+		"fish":
+			_fish(parent, part[1])
 
 
-func _add_box(id: String, at: Vector3, size: Vector3, color: Color) -> Node3D:
-	var item := _mesh(color, BoxMesh.new())
-	(item.mesh as BoxMesh).size = size
-	item.position = at
-	item.name = id
-	add_child(item)
-	_nodes[id] = item
-	return item
+func _model(parent: Node3D, file: String) -> void:
+	for folder: String in FOLDERS:
+		var path: String = "res://assets/" + folder + file + ".glb"
+		if ResourceLoader.exists(path):
+			var model := load(path).instantiate() as Node3D
+			model.position.y -= float(HAT_DROP.get(file, 0.0))
+			parent.add_child(model)
+			return
 
 
-func _apply_move(move: Dictionary, ratio: float) -> void:
-	var node := _nodes.get(String(move.get("id", ""))) as Node3D
+func _ball(parent: Node3D, radius: float, at: Vector3, tint: String, glow := 0.0) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2
+	mesh.radial_segments = 12
+	mesh.rings = 7
+	return Rigs._part(parent, mesh, at, tint, glow)
+
+
+## Faces +Z. The most trusted name in finance.
+func _pigeon(parent: Node3D, tint: String) -> void:
+	_ball(parent, 0.13, Vector3(0, 0.2, 0), tint).scale = Vector3(0.85, 0.85, 1.35)
+	_ball(parent, 0.075, Vector3(0, 0.36, 0.12), Color(tint).darkened(0.15).to_html(false))
+	_ball(parent, 0.078, Vector3(0, 0.29, 0.1), "3f8f72").scale = Vector3(0.9, 0.7, 0.9)
+	Rigs.box(parent, Vector3(0.025, 0.02, 0.07), Vector3(0, 0.35, 0.21), "e6a23c")
+	for side in [-1, 1]:
+		_ball(parent, 0.022, Vector3(side * 0.055, 0.38, 0.16), "ff7a2a", 0.7)
+		_ball(parent, 0.011, Vector3(side * 0.068, 0.382, 0.176), "101010")
+		_ball(parent, 0.1, Vector3(side * 0.1, 0.21, -0.03), Color(tint).darkened(0.3).to_html(false)).scale = Vector3(0.3, 0.7, 1.4)
+		Rigs.box(parent, Vector3(0.02, 0.1, 0.02), Vector3(side * 0.05, 0.05, 0), "d9684a")
+		Rigs.box(parent, Vector3(0.05, 0.015, 0.09), Vector3(side * 0.05, 0.008, 0.03), "d9684a")
+	Rigs.box(parent, Vector3(0.12, 0.02, 0.18), Vector3(0, 0.19, -0.23), Color(tint).darkened(0.4).to_html(false))
+
+
+## A standing sock with a face. Foot forward, very polite.
+func _sock(parent: Node3D, tint: String) -> void:
+	var leg := CylinderMesh.new()
+	leg.bottom_radius = 0.1
+	leg.top_radius = 0.115
+	leg.height = 0.5
+	leg.radial_segments = 12
+	Rigs._part(parent, leg, Vector3(0, 0.33, 0), tint, 0.0)
+	_ball(parent, 0.105, Vector3(0, 0.1, 0.06), tint).scale = Vector3(1, 0.85, 1.9)
+	_ball(parent, 0.1, Vector3(0, 0.1, 0.2), "c8463c").scale = Vector3(0.95, 0.8, 0.8)
+	for y in [0.46, 0.53]:
+		var band := CylinderMesh.new()
+		band.bottom_radius = 0.119
+		band.top_radius = 0.119
+		band.height = 0.035
+		Rigs._part(parent, band, Vector3(0, y, 0), "c8463c", 0.0)
+	for side in [-1, 1]:
+		_ball(parent, 0.032, Vector3(side * 0.045, 0.36, 0.1), "ffffff", 0.3)
+		_ball(parent, 0.015, Vector3(side * 0.045, 0.36, 0.13), "101010")
+	Rigs.box(parent, Vector3(0.08, 0.014, 0.02), Vector3(0, 0.28, 0.105), "3a1a1a")
+
+
+func _scooter(parent: Node3D) -> void:
+	Rigs.box(parent, Vector3(0.16, 0.05, 0.75), Vector3(0, 0.14, 0), "2c3a40")
+	Rigs.box(parent, Vector3(0.12, 0.012, 0.6), Vector3(0, 0.17, -0.02), "e2463a")
+	Rigs.box(parent, Vector3(0.04, 0.95, 0.04), Vector3(0, 0.6, 0.38), "b8c2c8").rotation.x = 0.12
+	Rigs.box(parent, Vector3(0.5, 0.04, 0.04), Vector3(0, 1.06, 0.43), "2c3a40")
+	for z in [-0.36, 0.38]:
+		var wheel := CylinderMesh.new()
+		wheel.bottom_radius = 0.1
+		wheel.top_radius = 0.1
+		wheel.height = 0.05
+		Rigs._part(parent, wheel, Vector3(0, 0.1, z), "16181a", 0.0).rotation.z = PI / 2
+
+
+## A water heater with dreams.
+func _rocket(parent: Node3D) -> void:
+	_make(parent, "cyl:0.42,1.9:d8d4c8")
+	for y in [0.35, 1.0, 1.6]:
+		var ring := CylinderMesh.new()
+		ring.bottom_radius = 0.435
+		ring.top_radius = 0.435
+		ring.height = 0.05
+		Rigs._part(parent, ring, Vector3(0, y, 0), "8a8478", 0.0)
+	var nose := CylinderMesh.new()
+	nose.bottom_radius = 0.42
+	nose.top_radius = 0.02
+	nose.height = 0.7
+	Rigs._part(parent, nose, Vector3(0, 2.25, 0), "b98a55", 0.0)
+	for i in 4:
+		var fin := Rigs.box(parent, Vector3(0.04, 0.7, 0.45), Vector3(0, 0.3, 0.6).rotated(Vector3.UP, i * PI / 2 + PI / 4), "b98a55")
+		fin.rotation.y = i * PI / 2 + PI / 4
+	Rigs.box(parent, Vector3(0.3, 0.2, 0.04), Vector3(0, 1.3, 0.42), "3a3f44")
+	_ball(parent, 0.05, Vector3(0.07, 1.33, 0.44), "ff4a2a", 2.0)
+	Rigs.letters(parent, "MOON", Vector3(0, 0.75, 0.45), Vector2(0.5, 0.2), "c8372c", 0.2)
+
+
+## An old computer whose whole face is its screen. Faces: smile, frown, flat, blank.
+func _screen(parent: Node3D, mood: String) -> void:
+	Rigs.box(parent, Vector3(1.0, 0.82, 0.12), Vector3(0, 0.55, 0), "c9c2ae")
+	Rigs.box(parent, Vector3(0.78, 0.66, 0.4), Vector3(0, 0.55, -0.24), "b3ac98")
+	Rigs.box(parent, Vector3(0.84, 0.66, 0.02), Vector3(0, 0.57, 0.062), "0c1f1c")
+	Rigs.box(parent, Vector3(0.24, 0.12, 0.24), Vector3(0, 0.1, -0.1), "a39c88")
+	Rigs.box(parent, Vector3(0.56, 0.05, 0.4), Vector3(0, 0.025, -0.08), "b3ac98")
+	Rigs.box(parent, Vector3(0.05, 0.03, 0.02), Vector3(0.4, 0.19, 0.065), "59e070", 2.0)
+	var faces := {
+		"smile": ["..............", "...##....##...", "...##....##...", "...##....##...", "..............", ".#..........#.", ".##........##.", "..##########..", "...########..."],
+		"frown": ["..............", "...##....##...", "...##....##...", "...##....##...", "..............", "...########...", "..##########..", ".##........##.", ".#..........#."],
+		"flat": ["..............", "..............", "..####..####..", "...##....##...", "..............", "..............", "..##########..", "..............", ".............."],
+	}
+	for each: String in ["smile", "frown"] if mood == "sulk" else [mood]:
+		var face := Node3D.new()
+		face.name = each
+		parent.add_child(face)
+		var rows: Array = faces.get(each, [])
+		for y in rows.size():
+			for x in 14:
+				if rows[y][x] == "#":
+					Rigs.box(face, Vector3(0.052, 0.062, 0.015), Vector3((x - 6.5) * 0.053, 0.835 - y * 0.064, 0.076), "ffe45c", 2.4)
+		if mood == "sulk":
+			_nodes["mood_" + each] = face
+			face.visible = each == "smile"
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("ffe48a")
+	glow.light_energy = 0.9
+	glow.omni_range = 2.6
+	glow.position = Vector3(0, 0.6, 0.6)
+	parent.add_child(glow)
+
+
+## A window from inside: "window:w,h" with the night city behind it.
+func _window(parent: Node3D, size_text: String) -> void:
+	var size := size_text.split_floats(",")
+	Rigs.box(parent, Vector3(size[0], size[1], 0.03), Vector3.ZERO, "1b2c4e", 0.5)
+	for i in int(size[0] * size[1] * 5):
+		var at := Vector3(fposmod(i * 0.619, 1.0) - 0.5, fposmod(i * 0.377, 0.72) - 0.45, 0) * Vector3(size[0], size[1], 0) * 0.92
+		Rigs.box(parent, Vector3(0.05, 0.08, 0.02), at + Vector3(0, 0, 0.02), ["ffd070", "ffe8b0", "8fc0ff"][i % 3], 1.6)
+	for x in [-0.5, 0.0, 0.5]:
+		Rigs.box(parent, Vector3(0.07, size[1] + 0.07, 0.09), Vector3(x * size[0], 0, 0.03), "54402e")
+	for y in [-0.5, 0.5]:
+		Rigs.box(parent, Vector3(size[0] + 0.12, 0.08, 0.1), Vector3(0, y * size[1], 0.03), "54402e")
+
+
+func _mast(parent: Node3D) -> void:
+	for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var leg := Rigs.box(parent, Vector3(0.08, 5.0, 0.08), Vector3(side.x * 0.35, 2.5, side.y * 0.35), "a9b2b8")
+		leg.rotation = Vector3(-side.y * 0.06, 0, side.x * 0.06)
+	for y in 9:
+		Rigs.box(parent, Vector3(1.0 - y * 0.07, 0.05, 0.05), Vector3(0, 0.4 + y * 0.55, 0.4 - y * 0.03), "c84a3c" if y % 2 else "d8d8d8")
+	for i in 3:
+		var dish := Rigs.box(parent, Vector3(0.3, 0.9, 0.12), Vector3(0, 4.4, 0.45).rotated(Vector3.UP, i * TAU / 3), "e4e4e0")
+		dish.rotation.y = i * TAU / 3
+	_ball(parent, 0.1, Vector3(0, 5.15, 0), "ff3020", 3.0)
+
+
+func _barge(parent: Node3D) -> void:
+	Rigs.box(parent, Vector3(5.0, 0.8, 2.0), Vector3(0, 0.3, 0), "7a3328")
+	Rigs.box(parent, Vector3(5.1, 0.14, 2.1), Vector3(0, 0.74, 0), "3a3230")
+	Rigs.box(parent, Vector3(1.1, 1.0, 1.3), Vector3(-1.8, 1.3, 0), "e8e0cc")
+	Rigs.box(parent, Vector3(0.6, 0.35, 0.03), Vector3(-1.8, 1.5, 0.66), "20344a", 0.3)
+	for i in 6:
+		_make_at(parent, "cyl:0.32,0.8:e2b52c", Vector3(-0.6 + (i % 3) * 0.85, 0.8, -0.4 + (i / 3) * 0.8))
+	Rigs.letters(parent, "FRY OIL", Vector3(0.6, 0.36, 1.02), Vector2(1.7, 0.42), "ffd84a", 0.7)
+
+
+## Leaps to the right. The goggles were its own idea.
+func _fish(parent: Node3D, tint: String) -> void:
+	_ball(parent, 0.17, Vector3.ZERO, tint, 0.9).scale = Vector3(1.7, 0.95, 0.6)
+	var tail := Rigs.box(parent, Vector3(0.2, 0.2, 0.04), Vector3(-0.34, 0, 0), tint, 0.9)
+	tail.rotation.z = PI / 4
+	Rigs.box(parent, Vector3(0.12, 0.12, 0.03), Vector3(0, 0.17, 0), tint, 0.9).rotation.z = PI / 4
+	Rigs.box(parent, Vector3(0.05, 0.05, 0.23), Vector3(0.1, 0.04, 0), "20242a")
+	_ball(parent, 0.055, Vector3(0.13, 0.04, 0.1), "20242a")
+	_ball(parent, 0.042, Vector3(0.135, 0.04, 0.125), "d8f4ff", 0.8)
+	_ball(parent, 0.016, Vector3(0.14, 0.04, 0.165), "101010")
+
+
+func _make_at(parent: Node3D, what: String, at: Vector3) -> void:
+	var holder := Node3D.new()
+	holder.position = at
+	parent.add_child(holder)
+	_make(holder, what)
+
+
+## Particles: kind -> [colours, amount, life, speed, spread, gravity, size, glow]
+const FX := {
+	"smoke": [["6a6a70", "8c8c92"], 22, 2.2, 0.9, 16.0, 0.35, 0.13, 0.0],
+	"fire": [["ff7a1c", "ffb52a", "ff3c14"], 46, 0.8, 1.7, 18.0, 0.9, 0.15, 3.0],
+	"spark": [["ffe27a", "ffffff"], 40, 0.7, 3.4, 60.0, -6.0, 0.028, 4.0],
+	"money": [["6fae6a", "8cc488"], 60, 2.4, 3.2, 48.0, -3.2, 0.09, 0.2],
+	"confetti": [["ff4a5a", "ffd23c", "4ac0ff", "7ae070"], 90, 2.6, 3.4, 55.0, -2.6, 0.055, 0.8],
+	"feather": [["c8ccd4", "8a94a2"], 34, 2.2, 1.6, 70.0, -0.9, 0.05, 0.0],
+	"steam": [["d8dee4"], 26, 2.0, 0.8, 14.0, 0.25, 0.1, 0.15],
+	"bubble": [["7ae0ff", "c8f4ff"], 30, 1.6, 0.9, 20.0, 0.5, 0.04, 1.6],
+	"splash": [["9ccdf0", "e0f2ff"], 60, 0.9, 4.2, 34.0, -8.0, 0.055, 0.5],
+	"corn": [["ffd84a", "ffb52a"], 70, 2.0, 3.0, 50.0, -5.0, 0.05, 0.6],
+	"coin": [["d8dce0", "b87a48"], 90, 2.0, 3.0, 40.0, -7.0, 0.045, 0.4],
+	"paper": [["f0ece0", "dcd6c6"], 60, 2.6, 2.4, 60.0, -1.8, 0.08, 0.1],
+	"rain": [["8fb4e0"], 160, 0.7, 9.0, 3.0, -4.0, 0.03, 0.4],
+}
+
+
+func _burst(parent: Node3D, kind: String) -> void:
+	if not FX.has(kind):
+		return
+	var spec: Array = FX[kind]
+	var dust := CPUParticles3D.new()
+	dust.amount = spec[1]
+	dust.lifetime = spec[2]
+	dust.preprocess = 0.6
+	dust.direction = Vector3.DOWN if kind == "rain" else Vector3.UP
+	dust.spread = spec[4]
+	dust.initial_velocity_min = spec[3] * 0.6
+	dust.initial_velocity_max = spec[3]
+	dust.gravity = Vector3(0, spec[5], 0)
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(6, 0.1, 4) if kind == "rain" else Vector3(0.16, 0.05, 0.16)
+	dust.angular_velocity_max = 240.0
+	dust.angle_max = 180.0
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(spec[6], spec[6] * (9.0 if kind == "rain" else 1.0), spec[6] * (0.12 if kind in ["money", "paper", "confetti", "feather"] else 1.0))
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if spec[7] > 0.1 else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	mesh.material = skin
+	dust.mesh = mesh
+	var ramp := Gradient.new()
+	ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	var tints: Array = spec[0]
+	ramp.offsets = PackedFloat32Array(range(tints.size()).map(func(i): return float(i) / tints.size()))
+	ramp.colors = PackedColorArray(tints.map(func(hex): return Color(String(hex))))
+	dust.color_initial_ramp = ramp
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 0.7))
+	shrink.add_point(Vector2(0.4, 1.0))
+	shrink.add_point(Vector2(1, 0.1))
+	dust.scale_amount_curve = shrink
+	parent.add_child(dust)
+
+
+# --- people -----------------------------------------------------------------
+
+## {who, at [x, z] or [x, y, z], yaw (0 faces the camera, 90 right), do, to, when [a, b],
+## then, turn (yaw after arriving), hold (a prop), hold_scale, mouth (a prop), seat (a chair under them), id, scale}
+func _person(row: Dictionary) -> void:
+	var who := String(row.get("who", ""))
+	var body := Cast.build(who)
+	var mark := Node3D.new()
+	add_child(mark)
+	mark.position = _spot(row.get("at", [0, 0]))
+	mark.rotation_degrees.y = 180.0 + float(row.get("yaw", 0.0))
+	mark.scale = Vector3.ONE * float(row.get("scale", 1.0))
+	_remember(String(row.get("id", who)), mark)
+	if body == null:
+		return
+	if row.has("seat"):
+		var chair := Node3D.new()
+		add_child(chair)
+		chair.position = Vector3(mark.position.x, 0, mark.position.z)
+		chair.rotation.y = mark.rotation.y
+		_make(chair, String(row.seat))
+		# The flat's dining chairs are modelled the other way round.
+		if String(row.seat).trim_prefix("chair").is_valid_int():
+			chair.rotate_y(PI)
+	mark.add_child(body)
+	Cast.dress(body, who)
+	_bodies[String(row.get("id", who))] = body
+	if row.has("hold"):
+		var thing := Node3D.new()
+		_make(thing, String(row.hold))
+		thing.scale = Vector3.ONE * float(row.get("hold_scale", 1.0))
+		body.add_child(thing)
+		body.set_carry_prop(thing)
+	if row.has("mouth"):
+		var bite := Node3D.new()
+		add_child(bite)
+		_make(bite, String(row.mouth))
+		_mouths.append([bite, body])
+	var act := {"body": body, "mark": mark, "row": row, "from": mark.position}
+	_acts.append(act)
+	_perform(act, 0.0)
+
+
+func _perform(act: Dictionary, k: float) -> void:
+	var row: Dictionary = act.row
+	var body = act.body
+	if not row.has("to"):
+		_pose(body, String(row.get("do", "idle")))
+		return
+	var when: Array = row.get("when", [0.0, 1.0])
+	var goal := _spot(row.to)
+	var way: Vector3 = goal - act.from
+	var t := clampf(inverse_lerp(when[0], when[1], k), 0.0, 1.0)
+	act.mark.position = act.from + way * t
+	if t <= 0.0 or t >= 1.0:
+		_pose(body, String(row.get("then" if t >= 1.0 else "do", "idle")))
+		if t >= 1.0 and row.has("turn"):
+			act.mark.rotation_degrees.y = 180.0 + float(row.turn)
+		return
+	if not row.get("back", false):
+		act.mark.rotation.y = PI + atan2(way.x, way.z)
+	body.set_locomotion(maxf(1.0, way.length() / ((when[1] - when[0]) * _length)))
+
+
+func _pose(body, pose: String) -> void:
+	match pose:
+		"sit":
+			body.set_seated(true)
+		"talk":
+			body.play_talk()
+		"cheer":
+			body.play_body_loop(&"hands_up")
+		"phone":
+			body.set_using_phone(true)
+		"crouch":
+			body.set_locomotion(0.0, true)
+		"march":
+			body.set_locomotion(1.4)
+		"jog":
+			body.set_locomotion(4.0)
+		"fall":
+			body.play_fall()
+		"smoke", "homeless", "sleep_position":
+			body.play_body_loop(StringName(pose))
+		_:
+			body.play_idle()
+
+
+# --- moves ------------------------------------------------------------------
+
+## [id, what, start, end, x, y, z]. Times are shares of the shot.
+func _move(row: Array, k: float) -> void:
+	var node: Node3D = _nodes.get(String(row[0]))
 	if node == null:
 		return
-	var from := float(move.get("from", 0.0))
-	var to := float(move.get("to", 1.0))
-	var t := clampf(inverse_lerp(from, to, ratio), 0.0, 1.0)
-	var value := _v3(move.get("value", [0, 0, 0]))
-	var origin: Vector3 = _move_origins.get(node.name, node.position)
-	var original_scale: Vector3 = _move_scales.get(node.name, node.scale)
-	var original_rotation: Vector3 = _move_rotations.get(node.name, node.rotation)
-	match String(move.get("what", "move")):
-		"move": node.position = origin + value * t
-		"spin": node.rotation = original_rotation + value * t
-		"shake": node.rotation = original_rotation + Vector3(0.0, 0.0, sin(ratio * 50.0) * value.z)
-		"grow": node.scale = original_scale.lerp(value, t)
-		"hide": node.visible = t < 1.0
-		"show": node.visible = t > 0.0
-		"drop": node.position = origin + Vector3.DOWN * value.y * t
-		"spray": node.scale = original_scale * (1.0 + sin(ratio * 20.0) * value.x * t)
+	var what := String(row[1])
+	var t := clampf(inverse_lerp(row[2], row[3], k), 0.0, 1.0)
+	var amount := Vector3(row[4] if row.size() > 4 else 0.0, row[5] if row.size() > 5 else 0.0, row[6] if row.size() > 6 else 0.0)
+	var home: Transform3D = node.get_meta("home", node.transform)
+	match what:
+		"move":
+			node.position = home.origin + amount * (t * t * (3.0 - 2.0 * t))
+		"fall":
+			node.position = home.origin + amount * t * t
+		"rise":
+			node.position = home.origin + amount * t * t * t
+		"tip":
+			node.basis = home.basis * Basis.from_euler(amount * (PI / 180.0) * t * t)
+		"spin":
+			node.basis = home.basis * Basis(Vector3.UP, amount.x * TAU * t)
+		"shake":
+			if t > 0.0 and t < 1.0:
+				node.position = home.origin + Vector3(sin(_clock * 47.0), 0, cos(_clock * 39.0)) * amount.x
+		"bob":
+			node.position = home.origin + Vector3(0, absf(sin(_clock * amount.y)) * amount.x, 0)
+		"grow":
+			node.scale = home.basis.get_scale() * lerpf(1.0, amount.x, t)
+		"show":
+			node.visible = k >= row[2]
+		"hide":
+			node.visible = k < row[2]
 
 
-func _format_pct(value: float) -> String:
-	return "+%.1f%%" % value if value >= 0.0 else "%.1f%%" % value
+func _spot(value: Array) -> Vector3:
+	return Vector3(value[0], 0, value[1]) if value.size() == 2 else _v(value)
 
 
-func _v3(value: Variant) -> Vector3:
-	if value is Vector3:
-		return value
-	if value is Array and value.size() >= 3:
-		return Vector3(float(value[0]), float(value[1]), float(value[2]))
-	return Vector3.ZERO
+func _v(value: Array) -> Vector3:
+	return Vector3(value[0], value[1], value[2])
