@@ -105,6 +105,9 @@ func test_cage_tracks_repair_and_swapped_farms(t) -> void:
 			for surface in mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0:
 				renderable = renderable and mesh_instance.get_active_material(surface) != null
 		t.check(renderable, "twelve-rig refresh keeps bay %02d renderable" % (i + 1))
+	var unchanged := depot.get_node("BitcornDepotFurnishing/OwnedRigs/Bay01").get_child(0)
+	depot.refresh()
+	t.check(depot.get_node("BitcornDepotFurnishing/OwnedRigs/Bay01").get_child(0) == unchanged, "unchanged refresh reuses rig nodes")
 	depot.free()
 	world.free()
 
