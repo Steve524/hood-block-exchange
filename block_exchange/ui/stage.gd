@@ -21,6 +21,7 @@ const MODEL_PATHS := {
 }
 const SET_COLORS := {
 	"boardroom": Color("263346"),
+	"tape": Color("121a24"),
 	"default": Color("263346"),
 }
 const WOOD := Color("735239")
@@ -45,6 +46,7 @@ var _current_moves: Array = []
 var _move_origins: Dictionary = {}
 var _move_scales: Dictionary = {}
 var _move_rotations: Dictionary = {}
+var _animated_faces: Dictionary = {}
 var _shake := 0.0
 var _base_camera := Transform3D.IDENTITY
 
@@ -57,6 +59,8 @@ func build(shot: Dictionary) -> void:
 	_add_environment(SET_COLORS.get(set_name, SET_COLORS.default), String(shot.get("light", "day")))
 	if set_name == "boardroom":
 		_build_boardroom()
+	elif set_name == "tape":
+		_build_tape()
 	else:
 		_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(14.0, 0.3, 10.0), DARK_WOOD)
 		_add_box("BackWall", Vector3(0.0, 3.0, -4.5), Vector3(14.0, 6.0, 0.25), WALL)
@@ -87,6 +91,7 @@ func clear() -> void:
 	_move_origins.clear()
 	_move_scales.clear()
 	_move_rotations.clear()
+	_animated_faces.clear()
 	camera = null
 
 
@@ -102,6 +107,11 @@ func _process(delta: float) -> void:
 		var data: Dictionary = _ticker_data.get(id, {})
 		var pct := float(data.get("pct", 0.0)) * ratio
 		_ticker_labels[id].text = "%s\n%s" % [String(data.get("symbol", "MARKET")), _format_pct(pct)]
+	for face: Variant in _animated_faces:
+		var pair: Array = _animated_faces[face]
+		var show_frown := ratio >= 0.5
+		pair[0].visible = not show_frown
+		pair[1].visible = show_frown
 	if camera != null and _shake > 0.0:
 		var wobble := sin(_elapsed * 38.0) * _shake
 		camera.position = _base_camera.origin + Vector3(wobble, cos(_elapsed * 29.0) * _shake * 0.5, 0.0)
@@ -183,6 +193,19 @@ func _build_boardroom() -> void:
 		plant.position = Vector3(3.9, 0.0, -3.35)
 		plant.scale = Vector3.ONE * 0.75
 		add_child(plant)
+
+
+func _build_tape() -> void:
+	_add_box("TapeFloor", Vector3(0.0, -0.15, 0.0), Vector3(8.0, 0.3, 6.0), Color("111a25"))
+	_add_box("TapeBackWall", Vector3(0.0, 2.3, -3.2), Vector3(8.0, 4.6, 0.25), Color("202c39"))
+	_add_box("TapeLeftWall", Vector3(-4.0, 2.3, -0.8), Vector3(0.25, 4.6, 4.8), Color("263646"))
+	_add_box("TapeRightWall", Vector3(4.0, 2.3, -0.8), Vector3(0.25, 4.6, 4.8), Color("263646"))
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("70b9d5")
+	glow.light_energy = 1.2
+	glow.omni_range = 8.0
+	glow.position = Vector3(0.0, 2.1, -1.6)
+	add_child(glow)
 
 
 func _add_open_door(at: Vector3) -> void:
@@ -279,7 +302,7 @@ func _add_actor(data: Dictionary) -> void:
 		var pose := String(data.get("pose", "idle"))
 		if pose == "walk" or pose == "run":
 			if visual.has_method("set_locomotion"):
-				visual.call("set_locomotion", 1.35 if pose == "walk" else 3.0)
+				visual.call("set_locomotion", float(data.get("locomotion", 1.35 if pose == "walk" else 3.0)))
 		elif pose == "sit":
 			if visual.has_method("set_seated"):
 				visual.call("set_seated", true)
@@ -294,7 +317,7 @@ func _add_actor(data: Dictionary) -> void:
 			if face != null:
 				face.look_target = camera
 		if data.has("carry"):
-			var carried := _load_scene_node(String(data.carry))
+			var carried := _make_carry_monitor() if String(data.carry) == "monitor" else _load_scene_node(String(data.carry))
 			if carried != null:
 				carried.scale = Vector3.ONE * float(data.get("carry_scale", 0.82))
 				visual.add_child(carried)
@@ -411,7 +434,18 @@ func _add_monitor(data: Dictionary) -> void:
 	(screen.mesh as BoxMesh).size = Vector3(1.95, 1.22, 0.055)
 	screen.position = Vector3(0.0, 0.24, 0.22)
 	root.add_child(screen)
-	_add_smiley(root, Vector3(0.0, 0.24, 0.27))
+	var smile := Node3D.new()
+	var frown := Node3D.new()
+	_add_smiley(smile, Vector3(0.0, 0.24, 0.27), false)
+	_add_smiley(frown, Vector3(0.0, 0.24, 0.27), true)
+	root.add_child(smile)
+	root.add_child(frown)
+	frown.visible = false
+	if bool(data.get("frown", false)):
+		smile.visible = false
+		frown.visible = true
+	if bool(data.get("turn_face", false)):
+		_animated_faces[root] = [smile, frown]
 	var base := _mesh(Color("202b36"), BoxMesh.new())
 	(base.mesh as BoxMesh).size = Vector3(0.8, 0.14, 0.5)
 	base.position = Vector3(0.0, -0.72, 0.0)
@@ -424,7 +458,7 @@ func _add_monitor(data: Dictionary) -> void:
 	root.add_child(screen_light)
 
 
-func _add_smiley(root: Node3D, at: Vector3) -> void:
+func _add_smiley(root: Node3D, at: Vector3, frown: bool = false) -> void:
 	var yellow := _retro_material(Color("ffe56f"), 2.2)
 	var pixels: Array[Vector2i] = []
 	for row in range(2, 5):
@@ -434,8 +468,13 @@ func _add_smiley(root: Node3D, at: Vector3) -> void:
 		pixels.append(Vector2i(11, row))
 	pixels.append_array([Vector2i(3, 6), Vector2i(12, 6)])
 	pixels.append_array([Vector2i(4, 7), Vector2i(11, 7)])
-	for col in range(5, 11):
-		pixels.append(Vector2i(col, 8))
+	if frown:
+		pixels.append_array([Vector2i(4, 8), Vector2i(11, 8)])
+		for col in range(5, 11):
+			pixels.append(Vector2i(col, 6))
+	else:
+		for col in range(5, 11):
+			pixels.append(Vector2i(col, 8))
 	for pixel: Vector2i in pixels:
 		var x := (float(pixel.x) - 7.5) * 0.105
 		var y := (5.5 - float(pixel.y)) * 0.105
@@ -451,6 +490,31 @@ func _add_pixel(root: Node3D, at: Vector3, size: Vector3, material: Material) ->
 		pixel.material_override = material
 		pixel.position = at + Vector3(0.0, 0.0, depth)
 		root.add_child(pixel)
+
+
+func _make_carry_monitor() -> Node3D:
+	var root := Node3D.new()
+	var model := _load_scene_node(MONITOR_SCENE)
+	if model != null:
+		model.scale = Vector3.ONE * 0.42
+		root.add_child(model)
+	var casing := _mesh(Color("4a5056"), BoxMesh.new())
+	(casing.mesh as BoxMesh).size = Vector3(0.88, 0.6, 0.04)
+	casing.position = Vector3(0.0, 0.12, 0.08)
+	root.add_child(casing)
+	var screen := _mesh(Color("09121b"), BoxMesh.new())
+	(screen.mesh as BoxMesh).size = Vector3(0.78, 0.48, 0.025)
+	screen.position = Vector3(0.0, 0.12, 0.105)
+	root.add_child(screen)
+	var smile := Node3D.new()
+	var frown := Node3D.new()
+	_add_smiley(smile, Vector3(0.0, 0.12, 0.125), false)
+	_add_smiley(frown, Vector3(0.0, 0.12, 0.125), true)
+	root.add_child(smile)
+	root.add_child(frown)
+	frown.visible = false
+	_animated_faces[root] = [smile, frown]
+	return root
 
 
 func _add_ticker(data: Dictionary) -> void:
@@ -470,7 +534,7 @@ func _add_ticker(data: Dictionary) -> void:
 	root.add_child(panel)
 	var symbol := String(data.get("symbol", "MARKET"))
 	var pct := float(data.get("pct", 0.0))
-	var label := _label3d("%s\n%s" % [symbol, _format_pct(0.0)], GREEN if pct >= 0.0 else RED, 32)
+	var label := _label3d("%s\n%s" % [symbol, _format_pct(0.0)], GREEN if pct >= 0.0 else RED, 46)
 	label.name = "TickerLabel"
 	label.position = Vector3(0.0, 0.0, 0.10)
 	root.add_child(label)

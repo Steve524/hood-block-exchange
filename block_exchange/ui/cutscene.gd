@@ -51,43 +51,32 @@ func play(token: int, scene_id: String, tape: Dictionary) -> void:
 func portrait(call_id: String) -> Control:
 	var panel := PanelContainer.new()
 	panel.name = "CallerPortrait"
-	panel.custom_minimum_size = Vector2(188.0, 228.0)
+	panel.custom_minimum_size = Vector2(188.0, 128.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("17212c")
-	style.border_color = Color("6dd3ff")
-	style.set_border_width_all(3)
-	style.corner_radius_top_left = 6
-	style.corner_radius_top_right = 6
-	style.corner_radius_bottom_left = 6
-	style.corner_radius_bottom_right = 6
+	style.bg_color = Color("0d141b")
+	style.border_color = Color("687783")
+	style.set_border_width_all(1)
 	panel.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(column)
 	var viewport := SubViewport.new()
 	viewport.name = "PortraitViewport"
-	viewport.size = Vector2i(180, 190)
-	viewport.size_2d_override = Vector2i(180, 190)
+	viewport.size = Vector2i(180, 120)
+	viewport.size_2d_override = Vector2i(180, 120)
 	viewport.own_world_3d = true
 	viewport.world_3d = World3D.new()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
 	viewport.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var container := SubViewportContainer.new()
-	container.custom_minimum_size = Vector2(180.0, 190.0)
+	container.custom_minimum_size = Vector2(180.0, 120.0)
 	container.stretch = true
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	container.add_child(viewport)
 	column.add_child(container)
-	var name_label := Label.new()
-	name_label.text = _caller_name(call_id)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_size_override("font_size", 16)
-	name_label.add_theme_color_override("font_color", Color("f2d37b"))
-	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(name_label)
 	_build_portrait_world(viewport)
 	return panel
 
@@ -205,7 +194,7 @@ func _show_shot() -> void:
 	_caption.text = String(shot.get("caption", ""))
 	_play_sfx(shot.get("sfx", []))
 	if _index == _shots.size() - 1:
-		_caption.text = String(_tape.get("headline", "")) + "\n" + String(_tape.get("symbol", "MARKET")) + "  " + _format_pct(float(_tape.get("pct", 0.0)))
+		_caption.text = ""
 		if bool(_tape.get("twist", false)):
 			_play_sfx([{"id": "record_scratch", "at": 0.0}])
 			_hard_cut()
@@ -229,15 +218,15 @@ func _tape_shot() -> Dictionary:
 	var pct := float(_tape.get("pct", 0.0))
 	var good := pct >= 0.0
 	return {
-		"set": "boardroom",
-		"seconds": 2.4,
+		"set": "tape",
+		"seconds": 2.0,
 		"caption": "",
 		"light": "neon" if good else "fire",
 		"props": [
 			{"id": "ticker", "kind": "ticker", "at": [0.0, 2.25, -1.25], "scale": 1.0,
 				"symbol": String(_tape.get("symbol", "MARKET")), "pct": pct},
 			{"id": "chart", "kind": "chart", "at": [0.0, 0.65, -1.20], "scale": 1.0, "value": pct},
-			{"id": "headline", "kind": "headline", "at": [0.0, -0.35, -1.2], "text": String(_tape.get("headline", ""))},
+			{"id": "headline", "kind": "headline", "at": [0.0, 0.02, -1.2], "text": String(_tape.get("headline", ""))},
 		],
 		"camera": {"from": [0.0, 2.35, 5.2], "to": [0.0, 2.35, 3.9], "look": [0.0, 1.0, -1.0], "fov": 38.0},
 	}
@@ -279,8 +268,6 @@ func _build_portrait_world(viewport: SubViewport) -> void:
 			var portrait_camera := Camera3D.new()
 			portrait_camera.fov = 30.0
 			var neck := Vector3(0.0, 1.55, 0.0)
-			if visual.has_method("head_global_transform"):
-				neck = (visual.call("head_global_transform") as Transform3D).origin
 			viewport.add_child(portrait_camera)
 			portrait_camera.current = true
 			portrait_camera.position = neck + Vector3(0.0, 0.11, 0.58)
@@ -296,9 +283,16 @@ func _build_portrait_world(viewport: SubViewport) -> void:
 
 
 func _settle_portrait(viewport: SubViewport, visual: Node3D, portrait_camera: Camera3D) -> void:
+	if not is_instance_valid(viewport) or not viewport.is_inside_tree():
+		return
+	var scene_tree := viewport.get_tree()
+	if scene_tree == null:
+		return
 	for i in 4:
-		await get_tree().process_frame
-	if not is_instance_valid(viewport) or not is_instance_valid(visual) or not is_instance_valid(portrait_camera):
+		await scene_tree.process_frame
+		if not is_instance_valid(viewport) or not viewport.is_inside_tree():
+			return
+	if not is_instance_valid(visual) or not visual.is_inside_tree() or not is_instance_valid(portrait_camera):
 		return
 	var neck := Vector3(0.0, 1.55, 0.0)
 	if visual.has_method("head_global_transform"):
