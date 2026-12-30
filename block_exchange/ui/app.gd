@@ -43,8 +43,8 @@ func build(page: VBoxContainer, ui, ctx) -> void:
 	_page.add_theme_constant_override("separation", 3)
 	_page.visibility_changed.connect(_visibility_changed)
 	_page.tree_exiting.connect(_page_exiting)
-	if _ui.phone.has_signal("closed") and not _ui.phone.closed.is_connected(_disconnect):
-		_ui.phone.closed.connect(_disconnect)
+	if _ui.phone.has_signal("closed") and not _ui.phone.closed.is_connected(_phone_closed):
+		_ui.phone.closed.connect(_phone_closed)
 	_render()
 	_visibility_changed()
 
@@ -60,10 +60,19 @@ func open_depot() -> void:
 	_render()
 
 
+## The phone also calls this while it opens: it goes to its home screen first, so
+## the app last on screen "closes". Hanging up here would drop every incoming call.
 func on_close(_unused_page = null, _phone = null) -> void:
-	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+	_disconnect()
+
+
+## The player put the phone away. Before a choice that hangs up; after one the
+## outcome still lands.
+func _phone_closed() -> void:
+	if _route == "call" and is_instance_valid(_ctx) and _ctx.has_method("active_call"):
 		var active: Dictionary = _ctx.active_call()
-		if not active.is_empty(): _ctx.call_hangup(int(active.get("token", 0)))
+		if String(active.get("status", "")) in ["ringing", "choosing"]:
+			_ctx.call_hangup(int(active.get("token", 0)))
 	_disconnect()
 
 

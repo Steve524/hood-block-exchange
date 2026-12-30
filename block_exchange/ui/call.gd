@@ -20,9 +20,9 @@ func build_ringing(page: VBoxContainer, ui, ctx, token: int) -> void:
 	_page.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.add_theme_constant_override("separation", 10)
 	_page.add_child(_status_bar())
-	_add_centered(_ui.label("INCOMING CALL", 14))
+	_add_centered(_ui.label("INCOMING CALL", 14, true))
 	_add_centered(_ui.label("UNKNOWN NUMBER", 28))
-	_add_centered(_ui.label("Calling...", 18))
+	_add_centered(_ui.label("Calling...", 18, true))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
@@ -44,7 +44,7 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 	_page.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.add_theme_constant_override("separation", 8)
 	_page.add_child(_status_bar())
-	_add_centered(_ui.label("CONNECTED", 14))
+	_add_centered(_ui.label("CONNECTED", 14, true))
 	_add_centered(_ui.label(String(call.get("caller", "UNKNOWN NUMBER")), 24))
 	_portrait_provider = _load_cutscene_script()
 	if _portrait_provider != null and _portrait_provider.has_method("portrait"):
@@ -66,7 +66,7 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 	_page.add_child(_opener)
 	var status := String(call.get("status", "choosing"))
 	if status == "chosen":
-		_add_centered(_ui.label("CALLER REPLY", 13))
+		_add_centered(_ui.label("CALLER REPLY", 13, true))
 		var reply: Label = _ui.label(String(call.get("reply", "")), 16)
 		reply.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		reply.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -89,7 +89,10 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 		_page.add_child(row)
 		_hint = _ui.label("Click the story to finish reading", 12)
 		_add_centered(_hint)
-	_start_typewriter(String(call.get("opener", "")))
+	if status == "chosen":
+		_opener.text = String(call.get("opener", ""))
+	else:
+		_start_typewriter(String(call.get("opener", "")))
 
 func build_result(page: VBoxContainer, ui, ctx, result: Dictionary) -> void:
 	_page = page
@@ -99,7 +102,7 @@ func build_result(page: VBoxContainer, ui, ctx, result: Dictionary) -> void:
 	_page.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.add_theme_constant_override("separation", 10)
 	_page.add_child(_status_bar())
-	_add_centered(_ui.label("MARKET UPDATE", 14))
+	_add_centered(_ui.label("MARKET UPDATE", 14, true))
 	var headline: Label = _ui.label(String(result.get("headline", "")), 20)
 	headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -157,17 +160,28 @@ func _add_centered(control: Control) -> void:
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page.add_child(control)
 
+## The phone's own status bar, from the same parts. PhoneWindow keeps every label
+## its _make_status_bar() makes, and these pages come and go, so it is built here.
 func _status_bar() -> Control:
+	var phone = _ui.phone
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var name_label: Label = _ui.label("TENANT", 14)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
-	row.add_child(_ui.label("▮▮▮", 14))
-	var clock: Label = _ui.label(_clock_text(), 14)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var owner_name: Label = phone._mono_label(_owner_name(), phone.FONT_STATUS, phone.FG)
+	owner_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	owner_name.clip_text = true
+	owner_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(owner_name)
+	row.add_child(phone._make_signal_bars())
+	var clock: Label = phone._mono_label(_clock_text(), phone.FONT_CLOCK, phone.FG)
 	clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(clock)
 	return _ui.padded(row, 8, 8, 8, 6)
+
+func _owner_name() -> String:
+	var player: Variant = _ctx.hood.player() if is_instance_valid(_ctx) and is_instance_valid(_ctx.hood) else null
+	var name := String(player.get("display_name")).strip_edges() if is_instance_valid(player) and player.get("display_name") != null else ""
+	return name if name != "" else "Tenant"
 
 func _back_hint() -> Control:
 	var row := HBoxContainer.new()
@@ -182,10 +196,7 @@ func _back_hint() -> Control:
 
 func _clock_text() -> String:
 	var state: Variant = _ctx.hood.get_autoload("GameState") if is_instance_valid(_ctx) and is_instance_valid(_ctx.hood) else null
-	if state == null or state.get("time_of_day") == null:
-		return "00:00"
-	var minutes := int(clampf(float(state.get("time_of_day")), 0.0, 0.999999) * 1440.0)
-	return "%02d:%02d" % [minutes / 60, minutes % 60]
+	return String(state.clock_string()) if is_instance_valid(state) and state.has_method("clock_string") else "00:00"
 
 func _format_pct(value: float) -> String:
 	return "+%.1f%%" % value if value >= 0.0 else "%.1f%%" % value

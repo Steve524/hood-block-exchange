@@ -240,3 +240,35 @@ func test_unanswered_and_answered_timeouts(t) -> void:
 	t.check(not answered._active.is_empty(), "answered call survives forty four seconds")
 	answered.tick(0.0, true, 1.0)
 	t.check(answered._active.is_empty(), "answered call times out at forty five seconds")
+
+
+class FakeCallCtx extends RefCounted:
+	signal ticked
+	signal news_posted(item: Dictionary)
+	var status := "ringing"
+	var hangups := 0
+
+	func active_call() -> Dictionary:
+		return {"token": 1, "status": status}
+
+	func call_hangup(_token: int) -> void:
+		hangups += 1
+
+
+func test_opening_the_phone_never_hangs_up_but_putting_it_away_does(t) -> void:
+	var app = load("res://block_exchange/ui/app.gd").new()
+	var ctx := FakeCallCtx.new()
+	app._ctx = ctx
+	app._route = "home"
+	app.on_close()
+	app._route = "call"
+	app.on_close()
+	t.check(ctx.hangups == 0, "leaving the page while the phone opens keeps the call")
+	app._phone_closed()
+	t.check(ctx.hangups == 1, "putting the phone away while it rings hangs up")
+	ctx.status = "choosing"
+	app._phone_closed()
+	t.check(ctx.hangups == 2, "putting it away before choosing hangs up")
+	ctx.status = "chosen"
+	app._phone_closed()
+	t.check(ctx.hangups == 2, "putting it away after choosing keeps the outcome")
