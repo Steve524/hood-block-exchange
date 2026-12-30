@@ -6,6 +6,7 @@ signal ended(token: int)
 
 const RING_SECONDS := 25.0
 const ANSWER_SECONDS := 45.0
+const SCENE_SECONDS := 20.0
 var _calls: Array[Dictionary] = []
 var _market
 var _rng: RandomNumberGenerator
@@ -135,7 +136,7 @@ func tape(token: int) -> Dictionary:
 		"twist": String(_active.get("outcome", "")) == "twist", "shots": choice.get("shots", []).duplicate(true),
 		"reply": String(choice.get("reply", ""))}
 
-func choose(token: int, account: String, index: int) -> Dictionary:
+func choose(token: int, account: String, index: int, timeout: float = SCENE_SECONDS) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer active."}
 	if _active.get("status") != "choosing" or String(_active.get("owner")) != account: return {"ok": false, "error": "You do not own this call."}
 	var call := _call_by_id(String(_active.id))
@@ -145,7 +146,7 @@ func choose(token: int, account: String, index: int) -> Dictionary:
 	_active.choice = index
 	_active.outcome = outcome
 	# Keep the reply and reel on screen before the host applies the effect.
-	_active.deadline = _real_time + 20.0
+	_active.deadline = _real_time + timeout
 	return {"ok": true, "outcome": outcome, "reply": String(call.choices[index].get("reply", "")), "shots": call.choices[index].get("shots", []).duplicate(true)}
 
 func land(token: int) -> void:
