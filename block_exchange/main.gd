@@ -985,6 +985,8 @@ func _net_apply(packet: Dictionary) -> void:
 		var own: Dictionary = packet.own
 		portfolio.from_save(own.get("portfolio", {}))
 		farm.from_save(own.get("portfolio", {}).get("farm", {}))
+		if is_instance_valid(_depot):
+			_depot.refresh()
 		achievements.from_save(own.get("portfolio", {}).get("achievements", {}))
 		portfolio.setup(market.assets())
 		_client_cash = maxi(0, int(own.get("cash", 0)))

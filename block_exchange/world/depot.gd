@@ -3,12 +3,15 @@ extends Node3D
 ## Bitcorn Depot lives inside the vacant map storage unit. The unit's walls and
 ## door belong to HOOD. This script only furnishes the shop and its interactions.
 const DEPOT_AT := Vector3(-25.7, 0.1, 23.7)
+const Cage := preload("cage.gd")
 const Rigs := preload("rigs.gd")
 const PROP_ROOT := "res://scenes/props/"
 var _ctx
 var _world: Node
 var _root: Node3D
-var _owned_root: Node3D
+var _cage: Cage
+var _kev: Node3D
+var _line_index := 0
 
 func build(world: Node, ctx) -> void:
 	_world = world
@@ -24,23 +27,12 @@ func build(world: Node, ctx) -> void:
 	_build_displays()
 	_build_cage()
 	_build_silo()
-	_refresh_owned()
-	_add_map_marker()
+	refresh()
 	call_deferred("_open_storage_door")
 
 func refresh() -> void:
-	_refresh_owned()
-
-func _refresh_owned() -> void:
-	if not is_instance_valid(_owned_root) or _ctx == null: return
-	for child in _owned_root.get_children(): child.queue_free()
-	var rows: Array = _ctx.farm_slots()
-	for row: Dictionary in rows:
-		var slot := int(row.get("slot", 0))
-		var at := Vector3(-1.65 + float(slot % 4) * 1.1, 0.35 + float(slot / 4) * 0.84, 3.35)
-		var rig := Rigs.build(String(row.get("id", "toaster")), bool(row.get("broken", false)))
-		rig.position = at
-		_owned_root.add_child(rig)
+	if _ctx != null:
+		_cage.refresh(_ctx.farm_slots())
 
 func _build_street_sign() -> void:
 	var sign := Node3D.new()
@@ -69,38 +61,77 @@ func _warm_light(at: Vector3, radius: float, energy: float) -> void:
 	_root.add_child(light)
 
 func _build_lighting() -> void:
-	for at in [Vector3(-1.7, 2.9, -2.0), Vector3(1.8, 2.8, 2.7), Vector3(-1.5, 2.7, 5.4)]:
-		var light := OmniLight3D.new()
-		light.position = at
-		light.light_color = Color("ffd79a")
-		light.light_energy = 2.1
-		light.omni_range = 6.0
-		_root.add_child(light)
-	var strip := MeshInstance3D.new()
-	var mesh := BoxMesh.new(); mesh.size = Vector3(3.5, 0.06, 0.18)
-	var mat := StandardMaterial3D.new(); mat.albedo_color = Color("ffd98b"); mat.emission_enabled = true; mat.emission = Color("ff9e3d"); mat.emission_energy_multiplier = 2.0
-	mesh.material = mat; strip.mesh = mesh; strip.position = Vector3(0, 3.45, 0.0); _root.add_child(strip)
+	_warm_light(Vector3(0.35, 2.64, -0.93), 4.8, 1.4)
+	Rigs.box(_root, Vector3(3.5, 0.06, 0.18), Vector3(0, 3.45, 0), "ffd98b", 1.5)
 
 func _build_counter() -> void:
-	_box(Vector3(4.65, 1.05, 0.78), Vector3(0, 0.64, -1.65), Color("69472e"), true)
-	_box(Vector3(4.7, 0.08, 0.86), Vector3(0, 1.19, -1.65), Color("c68d4d"), false)
-	_prop("cash_register.tscn", Vector3(-0.95, 1.25, -1.7), 0.75, PI)
-	_prop_path("res://assets/Furniture/OFFICE/computers/computer_monitor.glb", Vector3(-0.2, 1.55, -1.65), 0.38, PI)
-	_prop_path("res://assets/Furniture/OFFICE/computers/computer_tower.glb", Vector3(0.42, 1.3, -1.55), 0.32, 0.0)
-	_build_kev(Vector3(1.15, 0.0, -1.3))
-	_label("KERNEL KEV", Vector3(1.15, 2.18, -1.28), 46, Color("fff0c4"))
+	# Leave a full standing bay behind the register and a space for the hopper.
+	var counter := StaticBody3D.new()
+	counter.position = Vector3(0.6, 0.5, -1.57)
+	_root.add_child(counter)
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(3.38, 1.0, 0.66)
+	counter.add_child(shape)
+	Rigs.box(counter, shape.shape.size, Vector3.ZERO, "573625")
+	for i in 14:
+		Rigs.box(counter, Vector3(0.23, 0.84, 0.04), Vector3(-1.56 + i * 0.24, 0, 0.34), ["91603a", "815335", "754830"][i % 3])
+	Rigs.box(counter, Vector3(3.42, 0.11, 0.74), Vector3(0, -0.435, 0), Rigs.INK)
+	Rigs.box(counter, Vector3(3.47, 0.09, 0.79), Vector3(0, 0.48, 0), "bd8b56")
+	Rigs.box(counter, Vector3(1.06, 0.24, 0.056), Vector3(-0.09, 0.25, 0.394), Rigs.INK)
+	Rigs.letters(counter, "KERNEL KEV", Vector3(-0.09, 0.25, 0.435), Vector2(0.91, 0.12), "ffce60")
+	_prop("cash_register.tscn", Vector3(-0.62, 1.025, -1.55), 0.87, PI)
+	_prop_path("res://assets/Furniture/OFFICE/computers/computer_monitor.glb", Vector3(1.47, 1.025, -1.6), 0.78, PI)
+	_prop_path("res://assets/Furniture/OFFICE/computers/computer_tower.glb", Vector3(1.97, 1.025, -1.6), 0.76, 0.0)
+	_build_kev()
 
-func _build_kev(at: Vector3) -> void:
-	if not ResourceLoader.exists("res://assets/Characters/BaseCharacterPSX.glb"): return
-	var packed := load("res://assets/Characters/BaseCharacterPSX.glb") as PackedScene
-	if packed == null: return
-	var kev := packed.instantiate() as Node3D
-	if kev == null: return
-	kev.name = "KernelKev"
-	kev.position = at
-	kev.rotation.y = PI
-	kev.scale = Vector3.ONE * 0.92
-	_root.add_child(kev)
+func _build_kev() -> void:
+	const VISUAL := "res://scripts/characters/character_visual.gd"
+	if not ResourceLoader.exists(VISUAL):
+		return
+	_kev = load(VISUAL).new()
+	_kev.name = "KernelKev"
+	_kev.position = Vector3(0.51, 0, -2.24)
+	_kev.rotation.y = PI
+	_root.add_child(_kev)
+	var clothes = load("res://scripts/props/clothing_catalog.gd")
+	_kev.set_worn_pieces(clothes.worn_pieces("hat:baseball_cap,body:flannel_green,pants:jeans_dark,gloves:work_gloves"))
+	var bubble = load("res://scripts/npc/dialogue_bubble.gd").new()
+	bubble.position.y = 1.99
+	bubble.text_size = 37
+	bubble.max_width = 560.0
+	_kev.add_child(bubble)
+	var talk := _interactable("Kernel Kev", "Talk", Vector3(0.51, 1.44, -1.76), 2.85)
+	talk.interacted.connect(func(_player):
+		bubble.say(_next_line()))
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_kev):
+		return
+	var customer := _ctx.hood.player() as Node3D
+	var yaw := PI
+	if is_instance_valid(customer):
+		var offset := customer.global_position - _kev.global_position
+		if offset.length() < 4.2 and offset.z > 0:
+			yaw += atan2(offset.x, offset.z)
+	_kev.rotation.y = lerp_angle(_kev.rotation.y, yaw, 1.0 - exp(-delta * 4.0))
+
+func _next_line() -> String:
+	var lines := [
+		_ctx.hood.t("Electricity? Never seen one. Seen plenty of corn."),
+		_ctx.hood.t("Keep it down. The meter reads lips."),
+		_ctx.hood.t("Grew that first kernel in a two-slot toaster."),
+		_ctx.hood.t("Power company sent a man. I sold him a fridge."),
+		_ctx.hood.t("See those fans? Hand pollination."),
+		_ctx.hood.t("They call it a grid so you forget it's a field."),
+		_ctx.hood.t("My crop came in overnight. No rain. No witnesses."),
+		_ctx.hood.t("That hum is the corn thinking."),
+		_ctx.hood.t("I know a scarecrow when I see a utility pole."),
+		_ctx.hood.t("Every ear in here reports to me."),
+	]
+	var line := String(lines[_line_index])
+	_line_index = (_line_index + 1) % lines.size()
+	return line
 
 func _build_displays() -> void:
 	# The west entrance looks down +X. Keep a clear aisle to the back row.
@@ -168,13 +199,10 @@ func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
 		tag.add_child(label)
 
 func _build_cage() -> void:
-	_box(Vector3(4.5, 0.12, 4.9), Vector3(0, 0.08, 3.05), Color("24272b"), true)
-	for x in [-2.15, -1.43, -0.71, 0.0, 0.71, 1.43, 2.15]:
-		_cage_bar(Vector3(x, 1.55, 0.65)); _cage_bar(Vector3(x, 1.55, 5.45))
-	for z in [0.65, 1.85, 3.05, 4.25, 5.45]:
-		_cage_bar(Vector3(-2.15, 1.55, z)); _cage_bar(Vector3(2.15, 1.55, z))
-	_label("ACTIVE CAGE  /  12 SLOTS", Vector3(0, 3.0, 5.32), 13, Color("ffdf67"), PI)
-	_owned_root = Node3D.new(); _owned_root.name = "OwnedRigs"; _root.add_child(_owned_root)
+	_cage = Cage.new()
+	_cage.position = Vector3(0, 0, 1.48)
+	_root.add_child(_cage)
+	_cage.build()
 
 func _build_silo() -> void:
 	var at := Vector3(1.55, 0.8, 6.2)
@@ -196,7 +224,6 @@ func _add_buy(at: Vector3, tier_id: String, yaw: float, size: Vector3) -> void:
 			return "Buy %s  $%d" % [String(tier.get("name", tier_id)), int(tier.get("price", 0))])
 	if area.has_signal("interacted"): area.connect("interacted", func(_player):
 		var result: Dictionary = _ctx.buy_farmer(tier_id)
-		if result.get("ok", false): refresh()
 		if is_instance_valid(_ctx.hood): _ctx.hood.ui.toast("Rig installed in the cage." if result.get("ok", false) else String(result.get("error", "Purchase failed.")), 1 if result.get("ok", false) else 2, 3.0))
 
 func _interactable(name: String, verb: String, at: Vector3, distance: float, size := Vector3(0.95, 1.1, 0.95)) -> Area3D:
@@ -221,10 +248,6 @@ func _interactable(name: String, verb: String, at: Vector3, distance: float, siz
 	area.add_child(shape)
 	_root.add_child(area)
 	return area
-
-func _add_map_marker() -> void:
-	var map_script := load("res://scripts/ui/map_window.gd") if ResourceLoader.exists("res://scripts/ui/map_window.gd") else null
-	if map_script != null and map_script.has_method("set_marker"): map_script.call("set_marker", global_position + Vector3(0, 0.1, -4.5))
 
 func _open_storage_door() -> void:
 	# Several shops have a StorageDoor. Only use this unit's normal swing
@@ -258,7 +281,6 @@ func _tier(id: String) -> Dictionary:
 			if String(tier.get("id", "")) == id: return tier
 	return {"id":id, "name":id.capitalize(), "price":0, "hash":0}
 
-func _cage_bar(at: Vector3) -> void: _box(Vector3(0.045, 2.8, 0.045), at, Color("a9b2b5"), false)
 func _mat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new(); mat.albedo_color = color; mat.roughness = 0.8; return mat
 func _label(text: String, at: Vector3, size: int, color: Color, yaw := 0.0) -> void:

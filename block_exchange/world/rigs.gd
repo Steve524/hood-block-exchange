@@ -68,6 +68,11 @@ static func build(id: String, broken: bool) -> Node3D:
 		"silo": rig._silo()
 		_: rig.set_process(false)
 	if broken:
+		# Use overrides so one fault cannot dim the shared showroom materials.
+		for part in rig.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _finish("343638", 0)
+		for lamp in rig.find_children("*", "Light3D", true, false):
+			lamp.visible = false
 		rig._smoke()
 	return rig
 
@@ -84,14 +89,19 @@ func _smoke() -> void:
 	smoke.name = "FaultVapor"
 	smoke.amount = 14
 	smoke.lifetime = 1.8
-	smoke.position.y = 0.58
+	smoke.position.y = 0.49 if name == "Rig_toaster" else 0.93
+	smoke.position.z = 0.32
 	smoke.direction = Vector3.UP
 	smoke.spread = 25.0
-	smoke.gravity = Vector3(0, 0.65, 0)
+	smoke.gravity = Vector3(0, 0.43, 0.16)
 	smoke.color = Color(0.34, 0.34, 0.36, 0.42)
 	smoke.scale_amount_min = 0.04
-	smoke.scale_amount_max = 0.13
+	smoke.scale_amount_max = 0.19
 	smoke.mesh = BoxMesh.new()
+	var ash := StandardMaterial3D.new()
+	ash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ash.albedo_color = Color(0.65, 0.62, 0.57, 0.66)
+	smoke.mesh.material = ash
 	add_child(smoke)
 
 func _model(path: String, at: Vector3, yaw := 0.0) -> Node3D:
