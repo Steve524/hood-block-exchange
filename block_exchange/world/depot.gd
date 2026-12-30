@@ -131,7 +131,8 @@ func _display(id: String, at: Vector3, yaw: float, depth: float, height: float) 
 	var tag_height := 0.52 if id == "toaster" else 0.18
 	if id == "cart":
 		tag_height = 0.42
-	_price_tag(stand, _tier(id), Vector3(0, tag_height, depth))
+	var tag_x := -0.09 if id == "fridge" else 0.0
+	_price_tag(stand, _tier(id), Vector3(tag_x, tag_height, depth))
 	# Aiming at the price card should select the same miner as the case.
 	var center := Vector3(0, height / 2, 0.08).rotated(Vector3.UP, yaw)
 	_add_buy(at + center, id, yaw, Vector3(0.97, height, depth * 2))
@@ -144,7 +145,7 @@ func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
 	if tier.id == "cart":
 		Rigs.box(stand, Vector3(0.47, 0.056, 0.12), Vector3(0, 0.49, 0.34), "303332")
 	else:
-		Rigs.box(stand, Vector3(0.06, at.y, 0.05), Vector3(0, at.y / 2, at.z - 0.05), "303332")
+		Rigs.box(stand, Vector3(0.06, at.y, 0.05), Vector3(at.x, at.y / 2, at.z - 0.05), "303332")
 	Rigs.box(tag, Vector3(0.8, 0.296, 0.044), Vector3.ZERO, "172329")
 	Rigs.box(tag, Vector3(0.77, 0.11, 0.01), Vector3(0, 0.078, 0.024), "ffbd39", 0.54)
 	var price := "$%d / %d GH/s"

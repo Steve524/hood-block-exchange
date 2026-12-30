@@ -149,7 +149,11 @@ func _toaster() -> void:
 			_drum(Vector3(x, row[0], 0), row[2], row[1], row[3])
 	for z in [-0.075, 0.075]:
 		box(self, Vector3(0.5, 0.016, 0.102), Vector3(0, 0.328, z), INK)
-		box(self, Vector3(0.472, 0.015, 0.074), Vector3(0, 0.335, z), "ff5c0a", 2.5)
+		box(self, Vector3(0.472, 0.015, 0.074), Vector3(0, 0.335, z), "ff4d08", 1.6)
+	# The chrome lip catches a narrow highlight above a darker seam.
+	box(self, Vector3(0.36, 0.014, 0.009), Vector3(0, 0.216, 0.184), "46555b")
+	for x in [-0.175, 0.175]:
+		_drum(Vector3(x, 0.216, 0), 0.185, 0.014, "46555b")
 	box(self, Vector3(0.49, 0.235, 0.02), Vector3(0, 0.47, -0.084), "247553")
 	box(self, Vector3(0.46, 0.196, 0.065), Vector3(0, 0.472, -0.045), "394048")
 	box(self, Vector3(0.022, 0.285, 0.104), Vector3(-0.246, 0.465, -0.053), CHROME)
@@ -169,9 +173,9 @@ func _cart() -> void:
 		cart.scale *= 1.1
 	# Beef up the thin rails and the handle so the cart reads at a distance.
 	for z in [-0.28, 0.28]:
-		_cable([Vector3(-0.39, 0.13, z), Vector3(-0.45, 1.1, z), Vector3(-0.54, 1.13, z)], STEEL, 0.022)
+		_cable([Vector3(-0.39, 0.13, z), Vector3(-0.462, 1.106, z)], STEEL, 0.022)
 		box(self, Vector3(0.89, 0.034, 0.034), Vector3(0.037, 0.99, z), STEEL)
-	_drum(Vector3(-0.54, 1.13, 0), 0.038, 0.62, "c63119").rotation.x = PI / 2
+	_drum(Vector3(-0.462, 1.106, 0), 0.038, 0.62, "c63119").rotation.x = PI / 2
 	_tower(Vector3(-0.195, 0.912, -0.015), 0.14, false, 0.81)
 	_tower(Vector3(0.047, 0.969, -0.015), -0.01, true, 0.81)
 	_tower(Vector3(0.268, 0.865, -0.015), -0.19, false, 0.81)
@@ -206,7 +210,10 @@ func _arcade() -> void:
 	box(self, Vector3(0.605, 0.51, 0.04), Vector3(0, 1.405, 0.276), "153384", 0.7)
 	for y in [1.19, 1.62]:
 		box(self, Vector3(0.54, 0.012, 0.01), Vector3(0, y, 0.3), MINT, 1.4)
-	# A little pixel invader blinks above the player's ship.
+	# The player fires at a little pixel invader.
+	for x in [-0.236, 0.236]:
+		for i in 3:
+			box(self, Vector3(0.018, 0.019, 0.008), Vector3(x, 1.31 + 0.1 * i, 0.3), "abc2ff", 0.9)
 	var sprite := ["0100010", "0011100", "1111111", "1011101", "0111110", "0100010"]
 	for y in sprite.size():
 		for x in sprite[y].length():
@@ -239,7 +246,7 @@ func _fridge() -> void:
 	if fridge:
 		var door := fridge.find_child("Fridge_Door", true, false) as Node3D
 		if door:
-			door.rotate_y(1.12)
+			door.rotate_y(1.37)
 	for y in [0.42, 0.86, 1.28]:
 		box(self, Vector3(0.73, 0.043, 0.15), Vector3(0, y, 0.29), INK)
 		box(self, Vector3(0.69, 0.024, 0.03), Vector3(0, y, 0.37), "34ff57", 1.4)
@@ -271,20 +278,27 @@ func _tub() -> void:
 	for y in [0.14, 0.56]:
 		_drum(Vector3(0, y, 0), 0.71, 0.065, INK)
 		_drum(Vector3(0, y, 0), 0.713, 0.033, STEEL)
-	_drum(Vector3(0, 0.657, 0), 0.638, 0.039, "087de9", 0.85)
+	_drum(Vector3(0, 0.657, 0), 0.638, 0.039, "086dda", 0.8)
+	for i in 3:
+		var ripple := TorusMesh.new()
+		ripple.inner_radius = 0.12 + i * 0.026
+		ripple.outer_radius = ripple.inner_radius + 0.014
+		ripple.rings = 16
+		ripple.ring_segments = 6
+		_part(self, ripple, Vector3(-0.24 + i * 0.24, 0.676, 0.323 - i * 0.022), "50cfff", 0.8)
 	_tower(Vector3(-0.205, 0.54, -0.026), 0.19, true)
 	_tower(Vector3(0.191, 0.52, 0), -0.13)
 	if _fault:
 		return
-	for i in 12:
-		var angle := i * TAU / 12
-		var bubble := _ball(Vector3(0, 0.67, 0.47).rotated(Vector3.UP, angle), 0.028 + (i % 3) * 0.012, "8afaff", 1.4)
+	for i in 18:
+		var angle := i * TAU / 18
+		var bubble := _ball(Vector3(0, 0.67, 0.47).rotated(Vector3.UP, angle), 0.037 + (i % 3) * 0.014, "8afaff", 1.15)
 		bubble.ready.connect(_bubble.bind(bubble, i), CONNECT_ONE_SHOT)
 
 func _bubble(bubble: Node3D, i: int) -> void:
 	var rise := bubble.create_tween().set_loops()
-	rise.tween_property(bubble, "position:y", 0.88 + i % 4 * 0.055, 0.65 + i * 0.06).from(0.65)
-	rise.parallel().tween_property(bubble, "scale", Vector3.ZERO, 0.65 + i * 0.06).from(Vector3.ONE)
+	rise.tween_property(bubble, "position:y", 0.88 + i % 4 * 0.055, 0.61 + i * 0.041).from(0.65)
+	rise.parallel().tween_property(bubble, "scale", Vector3.ZERO, 0.61 + i * 0.041).from(Vector3.ONE)
 
 func _silo() -> void:
 	_drum(Vector3(0, 1.035, 0), 0.487, 2.07, "899297")
