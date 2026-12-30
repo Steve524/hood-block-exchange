@@ -38,7 +38,6 @@ static func _gather(parent: Node3D, transform: Transform3D, separate: Array, gro
 				surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 				groups[material] = surface
 			groups[material].append_from(mesh, i, local)
-		child.material_override = null
 		child.free()
 
 static func _fallback() -> StandardMaterial3D:
