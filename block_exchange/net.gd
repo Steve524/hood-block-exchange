@@ -134,21 +134,15 @@ func _receive(peer: int, data: Variant) -> void:
 	if op == "sync":
 		if allow(peer, "sync", 1, 2000): send(peer, _ctx._net_snapshot(peer))
 		return
-	if op in ["call_answer", "call_choose", "call_hangup"]:
-		if not data.get("id") is int or int(data.id) <= 0 or not data.get("args") is Array: return
+	if not valid_request(data): return
+	if op.begins_with("call_"):
 		if not allow(peer, "call", 4, 1000) or int(data.id) <= int(_last_ids.get(peer, 0)): return
 		_last_ids[peer] = int(data.id)
-		var args: Array = data.args
-		var result: Dictionary = {}
-		if op == "call_answer" and args.size() == 1 and args[0] is int: result = _ctx.call_answer(int(args[0]), _ctx._account_for(peer))
-		elif op == "call_choose" and args.size() == 2 and args[0] is int and args[1] is int and int(args[1]) in [0, 1]: result = _ctx.call_choose(int(args[0]), int(args[1]), _ctx._account_for(peer))
-		elif op == "call_hangup" and args.size() == 1 and args[0] is int: _ctx.call_hangup(int(args[0]), _ctx._account_for(peer)); result = {"ok": true}
-		else: result = {"ok": false, "error": "Malformed call request."}
+		var result: Dictionary = _ctx._net_call(peer, op, data.args)
 		result["request_id"] = data.id
 		result["op"] = op
 		send(peer, {"type": "result", "result": result})
 		return
-	if not valid_request(data): return
 	var result: Dictionary
 	if not allow(peer, "trade", 4, 1000):
 		result = {"ok": false, "error": "Slow down. Wait a second between trades."}

@@ -16,7 +16,7 @@ var _token := 0
 var _heard := {}
 var _active: Dictionary = {}
 var _later: Array[Dictionary] = []
-var _participants := 1
+var _participants: Array[String] = []
 var _last_id := ""
 
 func setup(calls: Array, market, rng) -> void:
@@ -36,7 +36,17 @@ func setup(calls: Array, market, rng) -> void:
 			row.erase("real")
 			_calls.append(row)
 
-func set_participants(count: int) -> void: _participants = maxi(1, count)
+func set_participants(accounts: Array[String]) -> void:
+	_participants = accounts
+	if _active.get("status") == "ringing":
+		_check_hangups()
+
+func _check_hangups() -> void:
+	for account in _participants:
+		if not _active.hangups.has(account):
+			return
+	if not _active.hangups.is_empty():
+		ignore(_active.token)
 
 func tick(delta_days: float, may_ring: bool = true, real_seconds: float = -1.0) -> void:
 	if not is_finite(delta_days) or delta_days < 0.0: return
@@ -77,12 +87,18 @@ func answer(token: int, account: String) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer ringing."}
 	if String(_active.get("status", "")) != "ringing": return {"ok": false, "error": "That call was already answered."}
 	if account.is_empty(): return {"ok": false, "error": "A player account is required."}
+	if _active.hangups.has(account): return {"ok": false, "error": "You hung up on this call."}
 	var call := _call_by_id(String(_active.id))
 	if call.is_empty(): return {"ok": false, "error": "Unknown call."}
 	_active.status = "choosing"
 	_active.owner = account
 	_active.deadline = _real_time + ANSWER_SECONDS
 	return {"ok": true, "id": String(call.id), "symbol": String(_active.symbol)}
+
+func view_for(account: String) -> Dictionary:
+	if _active.is_empty() or _active.hangups.has(account): return {}
+	if _active.status != "ringing" and _active.owner != account: return {}
+	return view(_active.token)
 
 func view(token: int) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {}
@@ -149,11 +165,11 @@ func land(token: int) -> void:
 
 func hangup(token: int, account: String) -> void:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return
-	if String(_active.get("status", "")) == "chosen": return
-	var hangups: Dictionary = _active.get("hangups", {})
-	hangups[account] = true
-	_active.hangups = hangups
-	if hangups.size() >= _participants: ignore(token)
+	if _active.status == "choosing" and _active.owner == account:
+		ignore(token)
+	elif _active.status == "ringing" and not account.is_empty():
+		_active.hangups[account] = true
+		_check_hangups()
 
 func ignore(token: int) -> void:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return
@@ -209,7 +225,7 @@ func _apply_news(symbol: String, outcome: Dictionary) -> void:
 	_market.apply_effect(symbol, outcome.get("effect", {}))
 	var asset: Dictionary = _market.asset(symbol)
 	var jump := float(outcome.get("effect", {}).get("jump", 0.0))
-	_market.news.emit({"day": _market.day, "headline": _fill(String(outcome.get("headline", "")), asset), "body": _fill(String(outcome.get("body", "")), asset), "symbols": PackedStringArray([symbol]), "tone": "good" if jump > 0 else ("bad" if jump < 0 else "wild"), "call_id": String(_active.get("id", ""))})
+	_market.news.emit({"day": _market.day, "headline": _fill(String(outcome.get("headline", "")), asset), "body": _fill(String(outcome.get("body", "")), asset), "symbols": PackedStringArray([symbol]), "tone": "good" if jump > 0 else ("bad" if jump < 0 else "wild")})
 
 func _schedule_later(symbol: String, later: Variant, outcome: Dictionary) -> void:
 	if not later is Dictionary or not _number(later.get("after_days")): return

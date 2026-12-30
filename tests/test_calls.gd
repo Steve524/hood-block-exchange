@@ -51,11 +51,13 @@ func test_main_active_call_exposes_page_data(t) -> void:
 	var token := int(calls._active.token)
 	calls.answer(token, "host")
 	var main := Main.new()
+	main._host_account = "host"
 	main.calls = calls
 	var page := main.active_call()
 	t.check(page.get("caller", "") != "", "main view has caller")
 	t.check(page.get("opener", "") != "", "main view has opener")
 	t.check(Array(page.get("choices", [])).size() == 2, "main view has two choice labels")
+	t.check(calls.view_for("guest").is_empty(), "other accounts cannot see the answered page")
 	main.free()
 
 func test_calls_choice_waits_twenty_seconds_and_lands_once(t) -> void:
