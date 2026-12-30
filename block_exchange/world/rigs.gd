@@ -54,10 +54,24 @@ var _rotors: Array[Node3D] = []
 var _bulbs: Array[Node3D] = []
 var _time := 0.0
 var _bubbles: Array[Node3D] = []
+static var _packed: Dictionary = {}
 
 # All models sit at y = 0 and face +Z. Import just the visual models,
 # never the game's interactive storage, physics bodies or save hooks.
 static func build(id: String, broken: bool) -> Node3D:
+	var key := id + ("_broken" if broken else "_working")
+	if _packed.has(key):
+		var stored: Node3D = _packed[key].instantiate()
+		var cached := new()
+		cached.name = "Rig_" + id
+		cached._fault = broken
+		while stored.get_child_count() > 0:
+			var child := stored.get_child(0)
+			stored.remove_child(child)
+			cached.add_child(child)
+		stored.free()
+		cached._collect_motion()
+		return cached
 	var rig := new()
 	rig.name = "Rig_" + id
 	rig._fault = broken
@@ -87,7 +101,34 @@ static func build(id: String, broken: bool) -> Node3D:
 	for rotor in rig._rotors:
 		Batch.merge(rotor)
 	Batch.merge(rig, rig._rotors + rig._bulbs + rig._bubbles)
+	rig._label_motion()
+	var stored := Node3D.new()
+	for child in rig.get_children():
+		stored.add_child(child.duplicate())
+	var packed := PackedScene.new()
+	packed.pack(stored)
+	stored.free()
+	_packed[key] = packed
 	return rig
+
+func _label_motion() -> void:
+	for i in _rotors.size():
+		_rotors[i].name = "Rotor_%d" % i
+	for i in _bulbs.size():
+		_bulbs[i].name = "Bulb_%d" % i
+	for i in _bubbles.size():
+		_bubbles[i].name = "Bubble_%d" % i
+
+func _collect_motion() -> void:
+	_rotors.clear()
+	_bulbs.clear()
+	_bubbles.clear()
+	for node in find_children("Rotor_*", "Node3D", true, false):
+		_rotors.append(node)
+	for node in find_children("Bulb_*", "Node3D", true, false):
+		_bulbs.append(node)
+	for node in find_children("Bubble_*", "Node3D", true, false):
+		_bubbles.append(node)
 
 func _process(delta: float) -> void:
 	_time += delta

@@ -2,6 +2,8 @@ extends RefCounted
 
 ## Bake rigid props in their parent's local space. Each material contributes
 ## one surface. Labels, lights, collisions and moving nodes stay independent.
+static var _fallback_material: StandardMaterial3D
+
 static func merge(root: Node3D, separate: Array = []) -> void:
 	var groups := {}
 	_gather(root, Transform3D.IDENTITY, separate, groups)
@@ -28,6 +30,8 @@ static func _gather(parent: Node3D, transform: Transform3D, separate: Array, gro
 		var mesh: Mesh = child.mesh
 		for i in mesh.get_surface_count():
 			var material: Material = child.get_active_material(i)
+			if material == null:
+				material = _fallback()
 			if not groups.has(material):
 				var surface := SurfaceTool.new()
 				surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -35,3 +39,10 @@ static func _gather(parent: Node3D, transform: Transform3D, separate: Array, gro
 			groups[material].append_from(mesh, i, local)
 		child.material_override = null
 		child.free()
+
+static func _fallback() -> StandardMaterial3D:
+	if _fallback_material == null:
+		_fallback_material = StandardMaterial3D.new()
+		_fallback_material.albedo_color = Color(0.72, 0.72, 0.72)
+		_fallback_material.roughness = 0.82
+	return _fallback_material
