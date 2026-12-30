@@ -339,3 +339,21 @@ func test_completion_validation_and_timeout(t) -> void:
 	crew.flush()
 	t.check(crew.host._feed.size() == 1, "late finish ignored")
 	crew.cleanup()
+
+
+func test_remote_scene_survives_a_save_and_restores_once(t) -> void:
+	var crew := Crew.new(t)
+	crew.ring()
+	crew.a.call_answer(1)
+	crew.flush()
+	crew.a.call_choose(1, 0)
+	crew.flush()
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(crew.host.calls.to_save()))
+	t.check(crew.host._feed.is_empty() and crew.host.calls._active.status == "chosen", "checkpoint leaves live scene running")
+	var restored := Crew.new(t)
+	restored.host.calls.from_save(saved)
+	restored.flush()
+	t.check(restored.host._feed.size() == 1 and restored.host._feed[0].headline == crew.a._client_tape.headline, "restore lands the original roll")
+	t.check(restored.host.calls._later.size() == 1 and restored.host.calls.to_save().active.is_empty(), "next checkpoint cannot land it again")
+	restored.cleanup()
+	crew.cleanup()

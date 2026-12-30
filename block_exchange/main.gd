@@ -886,7 +886,8 @@ func _on_day_changed(next_day: int) -> void:
 func _on_saved() -> void:
 	if not can_play() or _is_client() or _store == null:
 		return
-	if is_instance_valid(calls) and calls._active.get("status") == "chosen": _land_call(int(calls._active.get("token", -1)))
+	if calls._active.get("status") == "chosen" and calls._active.owner == _host_account:
+		_land_call(calls._active.token)
 	var saved: Variant = _call(market, "to_save", [], {})
 	if saved is Dictionary and is_instance_valid(calls): saved["calls"] = calls.to_save()
 	if not saved is Dictionary or saved.is_empty():

@@ -183,12 +183,19 @@ func ignore(token: int) -> void:
 	_next_due = _time + _rng.randf_range(0.6, 1.0)
 
 func to_save() -> Dictionary:
-	# Ringing and choosing are transient. A selected outcome is made durable by
-	# landing before the host checkpoints, so a restore cannot duplicate it.
-	return {"time": _time, "real_time": _real_time, "next_due": _next_due, "heard": _heard.duplicate(), "later": _later.duplicate(true), "active": ({"token": _active.token, "id": _active.id, "symbol": _active.symbol, "status": "chosen", "owner": _active.owner, "choice": _active.choice, "outcome": _active.outcome, "landed": true} if _active.get("status") == "chosen" and _active.get("landed", false) else {})}
+	# A host autosave must not cut short a remote player's scene. Keep the
+	# already rolled choice with the pre-effect market until it actually lands.
+	var pending := {}
+	if _active.get("status") == "chosen":
+		pending = {"id": _active.id, "symbol": _active.symbol, "status": "chosen",
+			"choice": _active.choice, "outcome": _active.outcome}
+	return {"time": _time, "real_time": _real_time, "next_due": _next_due,
+		"heard": _heard.duplicate(), "later": _later.duplicate(true), "active": pending}
 
 func from_save(data: Dictionary) -> void:
-	_active.clear(); _later.clear(); _heard.clear()
+	_active.clear()
+	_later.clear()
+	_heard.clear()
 	if not data is Dictionary: return
 	_time = maxf(0.0, float(data.get("time", 0.0))) if _number(data.get("time")) else 0.0
 	_real_time = maxf(0.0, float(data.get("real_time", 0.0))) if _number(data.get("real_time")) else 0.0
@@ -197,11 +204,20 @@ func from_save(data: Dictionary) -> void:
 	if data.get("later") is Array:
 		for row in data.later:
 			if row is Dictionary and _number(row.get("due")) and row.get("symbol") is String and row.get("outcome") is Dictionary: _later.append(row.duplicate(true))
-	# Chosen states are only accepted when already marked landed. They are not
-	# replayed, since the news and price were checkpointed together.
 	var active: Variant = data.get("active")
-	if active is Dictionary and active.get("landed") == true:
-		_heard[String(active.get("id", ""))] = true
+	if not active is Dictionary or not active.get("id") is String: return
+	if active.get("landed") == true:
+		_heard[active.id] = true
+		return
+	if active.get("status") != "chosen" or not active.get("symbol") is String: return
+	if not _number(active.get("choice")) or int(active.choice) not in [0, 1]: return
+	if active.get("outcome") not in ["main", "twist"] or _heard.has(active.id): return
+	var call := _call_by_id(active.id)
+	if call.get("choices", []).size() <= int(active.choice) or _market.asset(active.symbol).is_empty(): return
+	_token += 1
+	_active = {"token": _token, "status": "chosen", "id": active.id, "symbol": active.symbol,
+		"choice": int(active.choice), "outcome": active.outcome, "owner": "", "hangups": {}}
+	land(_token)
 
 func _resolve_symbol(call: Dictionary) -> String:
 	if call.get("symbol") is String and not String(call.symbol).is_empty():
