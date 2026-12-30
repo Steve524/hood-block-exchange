@@ -26,7 +26,7 @@ static func box(parent: Node3D, size: Vector3, at: Vector3, tint: String, glow :
 	mesh.size = size
 	return _part(parent, mesh, at, tint, glow)
 
-static func letters(parent: Node3D, caption: String, at: Vector3, size: Vector2, tint: String) -> void:
+static func letters(parent: Node3D, caption: String, at: Vector3, size: Vector2, tint: String, glow := 1.5) -> void:
 	var mesh := TextMesh.new()
 	if ResourceLoader.exists(BOLD):
 		mesh.font = load(BOLD)
@@ -36,7 +36,7 @@ static func letters(parent: Node3D, caption: String, at: Vector3, size: Vector2,
 	var bounds := mesh.get_aabb()
 	if bounds.size.x <= 0 or bounds.size.y <= 0:
 		return
-	var text := _part(parent, mesh, at, tint, 1.5)
+	var text := _part(parent, mesh, at, tint, glow)
 	text.scale = Vector3(size.x / bounds.size.x, size.y / bounds.size.y, 1.0)
 	text.position -= bounds.get_center() * text.scale
 
@@ -70,7 +70,15 @@ static func build(id: String, broken: bool) -> Node3D:
 	if broken:
 		# Use overrides so one fault cannot dim the shared showroom materials.
 		for part in rig.find_children("*", "MeshInstance3D", true, false):
-			part.material_override = _finish("343638", 0)
+			var original: Material = part.get_active_material(0)
+			if original is ShaderMaterial:
+				var color: Color = original.get_shader_parameter("albedo_color")
+				part.material_override = _finish(color.darkened(0.54).to_html(false), 0.0)
+			elif original is StandardMaterial3D:
+				var dull := original.duplicate() as StandardMaterial3D
+				dull.emission_enabled = false
+				dull.albedo_color = Color("797470")
+				part.material_override = dull
 		for lamp in rig.find_children("*", "Light3D", true, false):
 			lamp.visible = false
 		rig._smoke()
@@ -87,20 +95,28 @@ func _process(delta: float) -> void:
 func _smoke() -> void:
 	var smoke := CPUParticles3D.new()
 	smoke.name = "FaultVapor"
-	smoke.amount = 14
-	smoke.lifetime = 1.8
-	smoke.position.y = 0.49 if name == "Rig_toaster" else 0.93
-	smoke.position.z = 0.32
+	smoke.amount = 17
+	smoke.lifetime = 1.58
+	smoke.preprocess = 1.5
+	smoke.position.y = 0.49 if name == "Rig_toaster" else 1.12
+	smoke.position.z = 0.54
 	smoke.direction = Vector3.UP
 	smoke.spread = 25.0
-	smoke.gravity = Vector3(0, 0.43, 0.16)
-	smoke.color = Color(0.34, 0.34, 0.36, 0.42)
-	smoke.scale_amount_min = 0.04
-	smoke.scale_amount_max = 0.19
-	smoke.mesh = BoxMesh.new()
+	smoke.gravity = Vector3(0.12, 0.34, 0.17)
+	smoke.initial_velocity_min = 0.23
+	smoke.initial_velocity_max = 0.39
+	smoke.color_ramp = Gradient.new()
+	smoke.color_ramp.colors = PackedColorArray([Color(0.27, 0.26, 0.25, 0.85), Color(0.95, 0.9, 0.83, 0)])
+	smoke.scale_amount_min = 0.095
+	smoke.scale_amount_max = 0.255
+	var puff := SphereMesh.new()
+	puff.radial_segments = 7
+	puff.rings = 4
+	smoke.mesh = puff
 	var ash := StandardMaterial3D.new()
 	ash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ash.albedo_color = Color(0.65, 0.62, 0.57, 0.66)
+	ash.vertex_color_use_as_albedo = true
+	ash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smoke.mesh.material = ash
 	add_child(smoke)
 

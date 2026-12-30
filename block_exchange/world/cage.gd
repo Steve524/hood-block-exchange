@@ -22,9 +22,9 @@ func build() -> void:
 		var x := (col - 3) * BAY
 		Rigs.box(self, Vector3(0.053, 2.84, 0.058), Vector3(x, 1.42, 0.45), RUST)
 		_post(x, -0.518, 0.058)
-		for i in range(1, 4):
+		for i in range(1, 3):
 			if col < 6:
-				_post(x + BAY * i / 4.0, -0.51, 0.014)
+				_post(x + BAY * i / 3.0, -0.51, 0.014)
 	for side in [-1, 1]:
 		for i in range(1, 7):
 			_post(side * WIDTH / 2, -0.52 + i * 0.17, 0.025)
@@ -81,8 +81,8 @@ func _post(x: float, z: float, width: float) -> void:
 func _gate() -> void:
 	for x in [-BAY, BAY]:
 		_post(x, -0.57, 0.071)
-	for y in [0.08, 2.64]:
-		Rigs.box(self, Vector3(1.54, 0.07, 0.075), Vector3(0, y, -0.57), RUST)
+	for y in [0.026, 2.64]:
+		Rigs.box(self, Vector3(1.54, 0.05, 0.075), Vector3(0, y, -0.57), RUST)
 	for y in [0.3, 2.36]:
 		Rigs.box(self, Vector3(0.18, 0.16, 0.056), Vector3(BAY, y, -0.636), ZINC)
 		Rigs.box(self, Vector3(0.05, 0.2, 0.06), Vector3(BAY, y, -0.664), RUST)
@@ -101,6 +101,11 @@ func refresh(rows: Array) -> void:
 			continue
 		var bay := _bays[i]
 		for child in bay.get_children():
+			# Detach per-instance overrides before retiring an imported mesh.
+			# Otherwise the renderer retains the freed cart's material RID.
+			for part in child.find_children("*", "MeshInstance3D", true, false):
+				if part.material_override != null:
+					part.material_override = null
 			bay.remove_child(child)
 			child.queue_free()
 		if row.is_empty():
@@ -111,4 +116,7 @@ func refresh(rows: Array) -> void:
 		if id == "fridge":
 			model.position.z = -0.21
 		bay.add_child(model)
+		if row.broken:
+			for x in [-0.17, 0.17]:
+				Rigs.box(bay, Vector3(0.078, 0.048, 0.028), Vector3(x, -0.074, 0.558), "ff421e", 1.8)
 	_rows.assign(rows)

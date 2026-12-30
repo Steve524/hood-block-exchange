@@ -27,19 +27,19 @@ func build() -> void:
 	funnel.bottom_radius = 0.12
 	funnel.height = 0.34
 	funnel.radial_segments = 10
-	var spout := Rigs._part(self, funnel, Vector3(0, 0.662, 0.36), STEEL, 0)
+	var spout := Rigs._part(self, funnel, Vector3(0, 0.662, 0.401), STEEL, 0)
 	spout.scale.z = 0.39
-	Rigs.box(self, Vector3(0.28, 0.093, 0.28), Vector3(0, 0.494, 0.405), INK)
-	Rigs.box(self, Vector3(0.55, 0.051, 0.27), Vector3(0, 0.198, 0.46), STEEL)
+	Rigs.box(self, Vector3(0.28, 0.093, 0.28), Vector3(0, 0.494, 0.452), INK)
+	Rigs.box(self, Vector3(0.55, 0.051, 0.27), Vector3(0, 0.215, 0.46), STEEL)
 	for x in [-0.268, 0.268]:
-		Rigs.box(self, Vector3(0.037, 0.131, 0.27), Vector3(x, 0.24, 0.46), STEEL)
-	Rigs.box(self, Vector3(0.71, 0.122, 0.04), Vector3(0, 0.709, 0.53), INK)
+		Rigs.box(self, Vector3(0.037, 0.131, 0.27), Vector3(x, 0.255, 0.46), STEEL)
+	Rigs.box(self, Vector3(0.71, 0.122, 0.04), Vector3(0, 0.236, 0.612), INK)
 	_readout = Label3D.new()
 	_readout.font_size = 48
 	_readout.pixel_size = 0.0016
 	_readout.double_sided = false
 	_readout.modulate = Color("86ffd8")
-	_readout.position = Vector3(0, 0.709, 0.557)
+	_readout.position = Vector3(0, 0.236, 0.642)
 	add_child(_readout)
 
 func _window() -> void:

@@ -670,6 +670,7 @@ func _portfolio() -> void:
 	_host_note()
 
 func _farm() -> void:
+	_body.add_theme_constant_override("separation", 4)
 	var silo := _line("", 14, DIM)
 	silo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var value := _line("", 26)
@@ -689,14 +690,16 @@ func _farm() -> void:
 	rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var switches := _row(_body)
 	var modes: Array[Button] = []
+	var labels := [_t("CHILL"), _t("NORMAL"), _t("COOKING")]
+	var effects := ["0.6x / 0%", "1x / 2%", "1.7x / 12%"]
 	for i in 3:
 		var dial := _button("", func(): _farm_result(_ctx.farm_mode(i)), 13)
+		dial.text = "%s\n%s" % [labels[i], effects[i]]
 		dial.toggle_mode = true
+		dial.add_theme_color_override("font_pressed_color", Color.BLACK)
 		dial.custom_minimum_size.y = 48
 		switches.add_child(dial)
 		modes.append(dial)
-	var labels := [_t("CHILL"), _t("NORMAL"), _t("COOKING")]
-	var effects := ["0.6x / 0%", "1x / 2%", "1.7x / 12%"]
 	var key := _line("Output / daily chance of breaking", 12, DIM)
 	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rule()
@@ -710,7 +713,9 @@ func _farm() -> void:
 		var title := _label("", 14)
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(title)
-		row.add_child(_label("RUNNING", 13, UP))
+		var running := _label("RUNNING", 13, UP)
+		running.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(running)
 		var repair := _button("", func(): _farm_result(_ctx.farm_repair(i)), 13)
 		repair.size_flags_horizontal = Control.SIZE_SHRINK_END
 		row.add_child(repair)
@@ -731,8 +736,6 @@ func _farm() -> void:
 		for i in modes.size():
 			var selected := i == int(s.mode)
 			modes[i].set_pressed_no_signal(selected)
-			modes[i].text = "%s\n%s" % [labels[i], effects[i]]
-			modes[i].add_theme_color_override("font_pressed_color", GOLD)
 		header.text = _t("YOUR RIGS   %d / 12") % slots.size()
 		for i in rows.size():
 			var row := rows[i]

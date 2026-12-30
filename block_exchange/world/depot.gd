@@ -82,8 +82,8 @@ func _build_counter() -> void:
 	Rigs.box(counter, Vector3(3.42, 0.11, 0.74), Vector3(0, -0.435, 0), Rigs.INK)
 	Rigs.box(counter, Vector3(3.47, 0.09, 0.79), Vector3(0, 0.48, 0), "bd8b56")
 	Rigs.box(counter, Vector3(1.06, 0.24, 0.056), Vector3(-0.09, 0.25, 0.394), Rigs.INK)
-	Rigs.letters(counter, "KERNEL KEV", Vector3(-0.09, 0.25, 0.435), Vector2(0.91, 0.12), "ffce60")
-	_prop("cash_register.tscn", Vector3(-0.62, 1.025, -1.55), 0.87, PI)
+	Rigs.letters(counter, "KERNEL KEV", Vector3(-0.09, 0.25, 0.435), Vector2(0.91, 0.12), "ffc759", 0.52)
+	_prop_path(PROP_ROOT + "cash_register.tscn", Vector3(-0.62, 1.025, -1.55), 0.87, PI)
 	_prop_path("res://assets/Furniture/OFFICE/computers/computer_monitor.glb", Vector3(1.47, 1.025, -1.6), 0.78, PI)
 	_prop_path("res://assets/Furniture/OFFICE/computers/computer_tower.glb", Vector3(1.97, 1.025, -1.6), 0.76, 0.0)
 	_build_kev()
@@ -101,8 +101,8 @@ func _build_kev() -> void:
 	_kev.set_worn_pieces(clothes.worn_pieces("hat:baseball_cap,body:flannel_green,pants:jeans_dark,gloves:work_gloves"))
 	var bubble = load("res://scripts/npc/dialogue_bubble.gd").new()
 	bubble.position.y = 1.99
-	bubble.text_size = 37
-	bubble.max_width = 560.0
+	bubble.text_size = 41
+	bubble.max_width = 695.0
 	_kev.add_child(bubble)
 	var talk := _interactable("Kernel Kev", "Talk", Vector3(0.51, 1.44, -1.76), 2.85)
 	talk.interacted.connect(func(_player):
@@ -223,6 +223,8 @@ func _build_hopper() -> void:
 		return _ctx.hood.t("Collect %.4f BCRST ($%d)") % [stats.silo, roundi(stats.silo_value)]
 	area.interacted.connect(func(_player):
 		var result: Dictionary = _ctx.farm_collect()
+		if result.get("pending", false):
+			return
 		if result.get("ok", false):
 			_ctx.hood.ui.toast(_ctx.hood.t("Collected %.4f BCRST.") % result.coin, 1, 3.0)
 		else:
@@ -235,9 +237,16 @@ func _add_buy(at: Vector3, tier_id: String, yaw: float, size: Vector3) -> void:
 		area.set("prompt_provider", func(_player):
 			var tier := _tier(tier_id)
 			return "Buy %s  $%d" % [String(tier.get("name", tier_id)), int(tier.get("price", 0))])
-	if area.has_signal("interacted"): area.connect("interacted", func(_player):
+	if not area.has_signal("interacted"):
+		return
+	area.connect("interacted", func(_player):
 		var result: Dictionary = _ctx.buy_farmer(tier_id)
-		if is_instance_valid(_ctx.hood): _ctx.hood.ui.toast("Rig installed in the cage." if result.get("ok", false) else String(result.get("error", "Purchase failed.")), 1 if result.get("ok", false) else 2, 3.0))
+		if result.get("pending", false):
+			return
+		if result.get("ok", false):
+			_ctx.hood.ui.toast(_ctx.hood.t("Rig installed in the cage."), 1, 3.0)
+		else:
+			_ctx.hood.ui.toast(result.error, 2, 3.0))
 
 func _interactable(name: String, verb: String, at: Vector3, distance: float, size := Vector3(0.95, 1.1, 0.95)) -> Area3D:
 	var area := Area3D.new()
@@ -274,23 +283,19 @@ func _open_storage_door() -> void:
 	if not door.get("is_open"):
 		door.call("server_toggle_open", self)
 
-func _prop(file_name: String, at: Vector3, scale_factor: float, yaw: float) -> Node3D:
-	return _prop_to(_root, file_name, at, scale_factor, yaw)
-func _prop_to(parent: Node3D, file_name: String, at: Vector3, scale_factor: float, yaw: float) -> Node3D:
-	return _prop_path_to(parent, PROP_ROOT + file_name, at, scale_factor, yaw)
-func _prop_path(path: String, at: Vector3, scale_factor: float, yaw: float) -> Node3D:
-	return _prop_path_to(_root, path, at, scale_factor, yaw)
-func _prop_path_to(parent: Node3D, path: String, at: Vector3, scale_factor: float, yaw: float) -> Node3D:
-	if not ResourceLoader.exists(path): return null
+func _prop_path(path: String, at: Vector3, scale_factor: float, yaw: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
 	var packed := load(path) as PackedScene
-	if packed == null: return null
+	if packed == null:
+		return
 	var node := packed.instantiate() as Node3D
-	if node == null: return null
+	if node == null:
+		return
 	node.position = at
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * scale_factor
-	parent.add_child(node)
-	return node
+	_root.add_child(node)
 
 func _tier(id: String) -> Dictionary:
 	if _ctx != null:
