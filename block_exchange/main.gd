@@ -442,6 +442,14 @@ func can_play() -> bool:
 		and hood.net != null and hood.net.is_online() and (hood.net.is_host() or _synced) and is_instance_valid(market)
 
 
+func show_depot_on_map() -> void:
+	if not is_instance_valid(_depot):
+		return
+	var map = load("res://scripts/ui/map_window.gd")
+	map.set_marker(_depot.global_position + Vector3(-4.8, 0, 0))
+	hood.ui.toast(hood.t("Bitcorn Depot marked on the map."), 1, 3.0)
+
+
 func open_depot() -> void:
 	if is_instance_valid(hood):
 		hood.phone.open(_mod_id)

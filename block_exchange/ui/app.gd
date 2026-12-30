@@ -670,39 +670,99 @@ func _portfolio() -> void:
 	_host_note()
 
 func _farm() -> void:
-	_line("BITCORN DEPOT / YOUR CAGE", 13, DIM)
-	var stats := _line("", 15, GOLD)
+	var silo := _line("", 14, DIM)
+	silo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var value := _line("", 26)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var level := ProgressBar.new()
+	level.show_percentage = false
+	level.custom_minimum_size.y = 6
+	level.max_value = 1.0
+	level.step = 0.001
+	level.add_theme_stylebox_override("background", _bar_color(Color("37372f")))
+	level.add_theme_stylebox_override("fill", _bar_color(GOLD))
+	_body.add_child(level)
+	var collect := _button("", func(): _farm_result(_ctx.farm_collect()))
+	_body.add_child(collect)
+	_rule()
+	var rate := _line("", 14)
+	rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var switches := _row(_body)
+	var modes: Array[Button] = []
+	for i in 3:
+		var dial := _button("", func(): _farm_result(_ctx.farm_mode(i)), 13)
+		dial.toggle_mode = true
+		dial.custom_minimum_size.y = 48
+		switches.add_child(dial)
+		modes.append(dial)
+	var labels := [_t("CHILL"), _t("NORMAL"), _t("COOKING")]
+	var effects := ["0.6x / 0%", "1x / 2%", "1.7x / 12%"]
+	var key := _line("Output / daily chance of breaking", 12, DIM)
+	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rule()
+	var header := _line("", 14, DIM)
+	var names := {}
+	for tier: Dictionary in _ctx.farm_rigs():
+		names[tier.id] = String(tier.name).trim_suffix(" Rig")
+	var rows: Array[HBoxContainer] = []
+	for i in 12:
+		var row := _row(_body)
+		var title := _label("", 14)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(title)
+		row.add_child(_label("RUNNING", 13, UP))
+		var repair := _button("", func(): _farm_result(_ctx.farm_repair(i)), 13)
+		repair.size_flags_horizontal = Control.SIZE_SHRINK_END
+		row.add_child(repair)
+		rows.append(row)
+	_rule()
+	_line("Buy rigs in the brick alley storage unit.", 14)
+	_body.add_child(_button("SHOW ON MAP", func(): _ctx.show_depot_on_map(), 15))
 	_updates.append(func():
 		var s: Dictionary = _ctx.farm_stats()
-		stats.text = _t("%d / 12 rigs  /  %d GH/s  /  %s per day  /  silo %.4f BCRST  (%s)") % [int(s.count), int(s.hash), _money(int(s.daily)), float(s.silo), _money(int(s.silo_value))]
+		var slots: Array = _ctx.farm_slots()
+		var filled := float(s.silo) / float(s.capacity) if s.capacity > 0 else 0.0
+		silo.text = _t("SILO   %d%% FULL") % floori(filled * 100)
+		level.value = filled
+		value.text = _money(s.silo_value)
+		collect.text = _t("COLLECT %.5f BCRST") % s.silo if s.silo > 0 else _t("SILO EMPTY")
+		collect.disabled = s.silo <= 0
+		rate.text = _t("%d GH/s    %s / day") % [s.hash, _money(s.daily, false)]
+		for i in modes.size():
+			var selected := i == int(s.mode)
+			modes[i].set_pressed_no_signal(selected)
+			modes[i].text = "%s\n%s" % [labels[i], effects[i]]
+			modes[i].add_theme_color_override("font_pressed_color", GOLD)
+		header.text = _t("YOUR RIGS   %d / 12") % slots.size()
+		for i in rows.size():
+			var row := rows[i]
+			row.visible = i < slots.size()
+			if not row.visible:
+				continue
+			var slot: Dictionary = slots[i]
+			row.get_child(0).text = "%02d  %s" % [i + 1, names.get(slot.id, slot.id)]
+			row.get_child(1).visible = not slot.broken
+			var repair := row.get_child(2) as Button
+			repair.visible = slot.broken
+			if slot.broken:
+				repair.text = _t("REPAIR $%d") % _ctx.farm_repair_cost(i)
+				row.get_child(0).add_theme_color_override("font_color", DOWN)
+			else:
+				row.get_child(0).remove_theme_color_override("font_color")
 	)
-	_rule()
-	_line("Buy rigs at the real depot. The phone collects and repairs.", 12, DIM)
-	_line("CHILL / NORMAL / COOKING changes output and breakdown risk.", 11, DIM)
-	var collect := _button("COLLECT SILO", func(): _ctx.farm_collect(); _refresh())
-	_body.add_child(collect)
-	var dials := HBoxContainer.new()
-	for i in 3:
-		var dial := _button(["CHILL / 0% BREAK", "NORMAL / 2% BREAK", "COOKING / 12% BREAK"][i], func(): _ctx.farm_mode(i); _refresh())
-		dials.add_child(dial)
-	_body.add_child(dials)
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 5)
-	_body.add_child(rows)
-	for rig: Dictionary in _ctx.farm_slots():
-		var slot := int(rig.slot)
-		var button := _button("", func():
-			var result: Dictionary = _ctx.farm_repair(slot)
-			if result.get("ok", false): _ctx.hood.ui.toast(_t("Rig repaired."), 1, 3.0)
-			else: _ctx.hood.ui.toast(_t(String(result.get("error", "Repair failed."))), 2, 3.0)
-			_refresh(), 13)
-		rows.add_child(button)
-		_updates.append(func():
-			button.text = _t("SLOT %d  %s\n%s") % [slot + 1, String(rig.id).to_upper(), "BROKEN / REPAIR $%d" % _ctx.farm_repair_cost(slot) if bool(rig.broken) else "RUNNING"]
-			button.custom_minimum_size.y = 52
-			button.disabled = not bool(rig.broken)
-		)
 	_host_note()
+
+
+func _bar_color(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	return style
+
+
+func _farm_result(result: Dictionary) -> void:
+	if not result.get("ok", false):
+		_ctx.hood.ui.toast(_t(String(result.get("error", "The farm is unavailable."))), 2, 3.0)
+	_refresh()
 
 
 func _news_headline(item: Dictionary) -> String:
