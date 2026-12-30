@@ -369,3 +369,97 @@ Goal: a public GitHub repo and a Workshop item a stranger can install and enjoy.
 
 - **readme writer**: `README.md` (pitch, features, install by Workshop and by hand, settings table, co-op notes incl. money rules and LAN trust, FAQ, credits, license, "fan-made, not affiliated"), `docs/workshop.txt` (Steam BBCode description, under 8000 chars), `CHANGELOG.md` body text.
 - **polish writer**: proofread every data file for typos, repeated phrasing, headline length, and tone; add 1–2 more headline variants to the 20 most frequently fired arcs; never change effects, chances, or structure (text only).
+
+## Milestone 4: the phone rings, the corn grows
+
+Replaces the first draft on this branch (`phone_calls.json`, phone code inside `events.gd`, the floating depot sign, flat-dollar rigs). None of that shipped: delete it, no migration.
+
+**The loop.** The phone rings. A business owner is having the worst day of their life. You pick one of two bad ideas. A short 3D cutscene shows what you did, and the stock moves. Between calls you buy Bitcorn miners at a real shop. They pay in BCRST, so a call about BitCrust hits your farm too.
+
+The 20 scripts are final copy: [docs/m4/calls.json](docs/m4/calls.json). `real` says which 2026 event a call parodies; it never appears in game. `stage` is direction for whoever builds the shots; it never appears in game.
+
+### Calls (owner: **switchboard**)
+
+Files: `core/calls.gd` (pure, new), `data/calls.json`, `ui/call.gd` (new), hooks in `main.gd`, `net.gd`, `ui/app.gd`.
+
+- Calls are their own small system, not event arcs. `events.gd` and `market.gd` go back to `main`'s version, plus only what a call needs to apply an effect and post news.
+- One call at a time. The first comes 0.15 to 0.3 market days into a session's play; then one every 0.6 to 1.0 days. No repeat until all available calls have been heard. Skip calls whose asset is dead or halted. `sector` targets resolve to the live asset in that sector when the call is picked.
+- **Ringing:** 25 s, the game's own `phone_ring` sound, and a screen that matches the game's incoming-call page. It says **UNKNOWN NUMBER**: the caller and company stay hidden until you answer, so nobody can buy first. HANG UP or no answer runs `ignored`.
+- Never ring over the game's own calls (`QuestLog.ringing_call()`, `PhoneWindow._ring_left`), a blocking window, another mod's window, or while the player is dead, driving or in a fight. Wait and try again.
+- **Answered:** caller name and place, a live 3D caller portrait, `opener` typed out, then two full-width choice buttons with the whole label visible (wrap, never cut with "..."). The page is modal: no trading from it. 45 s without choosing counts as `ignored`.
+- **Outcome:** 80% `main`, 20% `twist`, rolled by the host with the market's RNG when you choose. Order: `reply` line, cutscene, then the effect and headline land together. If the cutscene is skipped or fails, the outcome still lands exactly once.
+- **Later:** after an answered call, `later.after_days` on, `up` or `down` fires at 50/50. `ignored` has no later.
+- A call in progress and a scheduled `later` save with the market. A save made while ringing or choosing restores as no call, not a lost effect. A save made after choosing restores with the outcome landed.
+- Setting `calls` (default true, "Phone calls"): off means no ringing at all.
+- **Co-op:** the host picks the call and it rings for everyone. First to answer owns it; it stops ringing for the rest. The owner sees the choices and the cutscene; everyone gets the headline and the price. New ops `call_answer [call_token]`, `call_choose [call_token, 0|1]`, `call_hangup [call_token]` (hangs up only for that player) go through the existing validated request path. Owner leaves: `ignored`.
+
+```gdscript
+# core/calls.gd
+signal rang(call: Dictionary)            # {"token": int, "id": String}
+signal ended(token: int)
+func setup(calls: Array, market, rng) -> void
+func tick(delta_days: float, may_ring: bool) -> void
+func answer(token: int, account: String) -> Dictionary        # {"ok", "id", "symbol", "error"}
+func choose(token: int, account: String, index: int) -> Dictionary  # {"ok", "outcome": "main"|"twist", "error"}
+func land(token: int) -> void                                  # applies effect + news once; safe to repeat
+func ignore(token: int) -> void
+func to_save() -> Dictionary
+func from_save(data: Dictionary) -> void
+```
+
+### Cutscenes (owner: **projector**, then **directors**)
+
+Files: `ui/cutscene.gd` (player, new), `ui/stage.gd` (builds sets, actors and props, new), `data/cutscenes.json`.
+
+- Real staged 3D, not text. A fullscreen window with letterbox bars holding a low-resolution `SubViewport` with its own world, scaled up with a nearest filter so it matches the game's PSX look. Actors are the game's character models, props are the game's GLBs plus simple meshes built in code. Read `estate_cinematic_window.gd` and `contact_portrait.gd` first: they solve HUD hiding, camera handover, idle poses and lighting.
+- Each scene is the call's two `shots` (about 3 s each) and then a shared **tape** shot (2 s): the ticker, a chart line drawn up or down and the % move, in green or red. So a scene is about 8 s. ESC or RMB skips.
+- 40 scenes: 20 calls x 2 choices. A `twist` plays the same two shots, then a record-scratch cut to the tape going the other way with the twist headline.
+- A cutscene never moves the player, pauses the world or changes world state. Being hit, dying, or the session ending closes it and gives the camera and HUD back.
+- Reference game assets by `res://` path. Never copy a game asset into this repo. A missing asset is skipped, never an error on screen.
+
+```json
+{"scenes": {"ceo_boomerang/0": {"shots": [{
+  "set": "boardroom", "seconds": 3.0, "caption": "...", "light": "day|night|neon|fire",
+  "actors": [{"id": "lex", "look": "caller|cop|suit|vest|mask|chef|crowd|...", "at": [0,0,0], "yaw": 180, "pose": "idle|talk|walk|run|sit|cheer|point|dance"}],
+  "props": [{"id": "tv", "kind": "monitor", "at": [0,1,0], "yaw": 0, "scale": 1.0, "text": "optional"}],
+  "moves": [{"id": "lex", "what": "move|spin|shake|drop|grow|hide|show|spray", "from": 0.2, "to": 0.8, "value": [0,0,2]}],
+  "camera": {"from": [2,1.6,4], "to": [1,1.5,2.5], "look": [0,1.2,0], "fov": 45, "shake": 0.0},
+  "sfx": [{"at": 0.5, "id": "phone_ring"}]
+}]}}}
+```
+
+```gdscript
+# ui/cutscene.gd
+signal finished(token: int)     # exactly once: played, skipped or failed
+func play(token: int, scene_id: String, tape: Dictionary) -> void   # tape: {symbol, name, pct, headline, twist}
+func portrait(call_id: String) -> Control                           # live talking bust for the call page
+```
+
+### Bitcorn Depot and the farm (owner: **depot**)
+
+Files: `core/farm.gd` (rewrite), `world/depot.gd` (new), farm page in `ui/app.gd`, hooks in `main.gd`, `net.gd`.
+
+- **A real shop on the map**, on its own ground, not text in another shop's window. A shipping-container storefront with a roll-up shutter, a proper lit BITCORN DEPOT sign built as geometry, warm light, a counter and a person: **Kernel Kev**. Find an open lot near downtown by looking in the live game. Not on a road, a sidewalk path, a door, a story spot or a place shops can be bought. It needs solid walls and floor, and a map marker.
+- **Buying happens in the shop.** The rigs stand on display with price tags. Look at one, `E  Buy Toaster Rig  $250`, and it is yours. Use the game's `Interactable` as is; no input polling. The phone's farm page shows, collects and repairs, but does not sell.
+- **You can see your farm.** Behind the counter is a cage with 12 slots. Your rigs stand in it with blinking lights and fans. Broken ones smoke. In co-op each player sees their own rigs.
+- **Rigs pay in BCRST.** Mined coin fills a silo; collect it at the silo or on the phone. It joins your portfolio with a cost basis equal to its value at that moment. The silo holds 3 days of output, then mining stops, so come back.
+
+| id | name | price | value per day at a $39,850 coin | GH/s |
+| --- | --- | --- | --- | --- |
+| toaster | Toaster Rig | $250 | $16 | 12 |
+| cart | Shopping Cart Rig | $1,200 | $80 | 64 |
+| arcade | Arcade Cabinet Rig | $4,000 | $280 | 230 |
+| fridge | Quantum Fridge | $12,000 | $880 | 760 |
+| hottub | Liquid Cooled Hot Tub | $35,000 | $2,700 | 2,400 |
+| silo | The Corn Silo | $90,000 | $7,300 | 6,600 |
+
+- **One dial, whole farm:** CHILL (x0.6, never breaks), NORMAL (x1, 2% a day per rig), COOKING (x1.7, 12% a day per rig). A broken rig mines nothing until repaired for 15% of its price. Coin yield is fixed per rig, so the dollar value moves with the market.
+- State saves per account under the existing `farm` key. Co-op ops `rig_buy [tier]`, `farm_collect []`, `farm_repair [slot]`, `farm_mode [0|1|2]`, checked on the host; `rig_buy` also checks the player is near the shop.
+- No infinite money: extend `tools/balance_sim.gd` with a farm run and put the payback table in `docs/balance.md`. Target payback at NORMAL: 11 to 18 days.
+
+### Done means
+
+- `python tools/dev.py unit`, `tools/strings.py --check` and `tools/privacy_check.py` pass.
+- Every one of the 40 scenes was played in the real game and looked at, one contact sheet per call in `docs/verification/`.
+- One unbroken recording in the real game: ring, answer, choose, cutscene, chart moves. Another: walk to the depot, buy a rig, see it in the cage, collect corn.
+- A two-player run: a client answers a call, and a client buys a rig.
