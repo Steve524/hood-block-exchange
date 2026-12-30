@@ -3,12 +3,12 @@ extends Node3D
 ## Bitcorn Depot lives inside the vacant map storage unit. The unit's walls and
 ## door belong to HOOD. This script only furnishes the shop and its interactions.
 const DEPOT_AT := Vector3(-25.7, 0.1, 23.7)
+const Rigs := preload("rigs.gd")
 const PROP_ROOT := "res://scenes/props/"
 var _ctx
 var _world: Node
 var _root: Node3D
 var _owned_root: Node3D
-const Rigs := preload("rigs.gd")
 
 func build(world: Node, ctx) -> void:
 	_world = world
@@ -27,7 +27,6 @@ func build(world: Node, ctx) -> void:
 	_refresh_owned()
 	_add_map_marker()
 	call_deferred("_open_storage_door")
-
 
 func refresh() -> void:
 	_refresh_owned()
@@ -105,17 +104,18 @@ func _build_kev(at: Vector3) -> void:
 
 func _build_displays() -> void:
 	# The west entrance looks down +X. Keep a clear aisle to the back row.
-	_display("toaster", Vector3(-2.88, 0, 1.61), PI, 0.4, 0.52)
-	_display("cart", Vector3(3.18, 0, -1.23), 0, 0.46, 0.18)
-	_display("arcade", Vector3(5.19, 0, -0.05), -PI / 2, 0.52, 0.18)
-	_display("fridge", Vector3(5.33, 0, 1.53), -PI / 2, 0.65, 0.18)
-	_display("hottub", Vector3(3.18, 0, 1.76), PI, 0.76, 0.18)
-	_display("silo", Vector3(5.19, 0, -1.32), -PI / 2, 0.63, 0.18)
+	_display("toaster", Vector3(-2.88, 0, 1.61), PI, 0.4, 1.54)
+	_display("cart", Vector3(3.18, 0, -1.23), 0, 0.46, 1.37)
+	_display("arcade", Vector3(5.19, 0, -0.05), -PI / 2, 0.52, 2.0)
+	_display("fridge", Vector3(5.33, 0, 1.53), -PI / 2, 0.65, 1.87)
+	_display("hottub", Vector3(3.18, 0, 1.76), PI, 0.76, 1.18)
+	_display("silo", Vector3(5.19, 0, -1.32), -PI / 2, 0.63, 2.52)
 	_warm_light(Vector3(3.9, 2.7, -0.86), 5.0, 2.0)
 	_warm_light(Vector3(3.95, 2.7, 1.15), 4.5, 1.6)
 
-func _display(id: String, at: Vector3, yaw: float, depth: float, tag_height: float) -> void:
+func _display(id: String, at: Vector3, yaw: float, depth: float, height: float) -> void:
 	var stand := Node3D.new()
+	stand.name = "Display_" + id
 	stand.position = at
 	stand.rotation.y = yaw
 	_root.add_child(stand)
@@ -128,8 +128,11 @@ func _display(id: String, at: Vector3, yaw: float, depth: float, tag_height: flo
 		Rigs.box(stand, Vector3(0.98, 0.06, 0.59), Vector3(0, 0.15, 0), "394747")
 		Rigs.box(stand, Vector3(1.12, 0.104, 0.74), Vector3(0, 0.88, 0), "ab7039")
 		rig.position.y = 0.932
+	var tag_height := 0.52 if id == "toaster" else 0.18
 	_price_tag(stand, _tier(id), Vector3(0, tag_height, depth))
-	_add_buy(at + Vector3(0, 1.05, depth * 0.45).rotated(Vector3.UP, yaw), id)
+	# Aiming at the price card should select the same miner as the case.
+	var center := Vector3(0, height / 2, 0.08).rotated(Vector3.UP, yaw)
+	_add_buy(at + center, id, yaw, Vector3(0.97, height, depth * 2))
 
 func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
 	var tag := Node3D.new()
@@ -145,8 +148,14 @@ func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
 		label.font_size = 64
 		if ResourceLoader.exists(Rigs.BOLD):
 			label.font = load(Rigs.BOLD)
-		label.text = tier.name if line == 0 else "$%d  /  %d GH/s" % [tier.price, tier.hash]
-		label.pixel_size = minf(0.00165, 0.71 / label.font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x) if label.font else 0.001
+		var price := "$%d / %d GH/s"
+		if _ctx.hood != null:
+			price = _ctx.hood.t("$%d / %d GH/s")
+		label.text = tier.name if line == 0 else price % [tier.price, tier.hash]
+		label.pixel_size = 0.001
+		if label.font:
+			var width := label.font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+			label.pixel_size = minf(0.00165, 0.71 / width)
 		label.modulate = Color("161612") if line == 0 else Color("fff3ce")
 		label.outline_size = 0
 		label.position = Vector3(0, 0.078 if line == 0 else -0.063, 0.034)
@@ -172,9 +181,9 @@ func _build_silo() -> void:
 		var result: Dictionary = _ctx.farm_collect()
 		if is_instance_valid(_ctx.hood): _ctx.hood.ui.toast("Collected %.4f BCRST." % float(result.get("coin", 0.0)) if result.get("ok", false) else String(result.get("error", "The silo is empty.")), 1 if result.get("ok", false) else 2, 3.0))
 
-
-func _add_buy(at: Vector3, tier_id: String) -> void:
-	var area := _interactable(String(_tier(tier_id).get("name", tier_id)), "Buy", at, 2.1)
+func _add_buy(at: Vector3, tier_id: String, yaw: float, size: Vector3) -> void:
+	var area := _interactable(String(_tier(tier_id).get("name", tier_id)), "Buy", at, 2.1, size)
+	area.rotation.y = yaw
 	if area.get_script() != null:
 		area.set("prompt_provider", func(_player):
 			var tier := _tier(tier_id)
@@ -184,14 +193,28 @@ func _add_buy(at: Vector3, tier_id: String) -> void:
 		if result.get("ok", false): refresh()
 		if is_instance_valid(_ctx.hood): _ctx.hood.ui.toast("Rig installed in the cage." if result.get("ok", false) else String(result.get("error", "Purchase failed.")), 1 if result.get("ok", false) else 2, 3.0))
 
-func _interactable(name: String, verb: String, at: Vector3, distance: float) -> Area3D:
-	var area := Area3D.new(); area.name = name.replace(" ", "")
+func _interactable(name: String, verb: String, at: Vector3, distance: float, size := Vector3(0.95, 1.1, 0.95)) -> Area3D:
+	var area := Area3D.new()
+	area.name = name.replace(" ", "")
 	var interact_script := load("res://scripts/gameplay/interactable.gd") as Script if ResourceLoader.exists("res://scripts/gameplay/interactable.gd") else null
 	if interact_script == null:
 		_root.add_child(area)
 		return area
-	area.set_script(interact_script); area.display_name = name; area.verb = verb; area.max_distance = distance; area.interact_priority = 8; area.position = at; area.collision_layer = 8; area.collision_mask = 0
-	var shape := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(0.95, 1.1, 0.95); shape.shape = box; area.add_child(shape); _root.add_child(area); return area
+	area.set_script(interact_script)
+	area.display_name = name
+	area.verb = verb
+	area.max_distance = distance
+	area.interact_priority = 8
+	area.position = at
+	area.collision_layer = 8
+	area.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	area.add_child(shape)
+	_root.add_child(area)
+	return area
 
 func _add_map_marker() -> void:
 	var map_script := load("res://scripts/ui/map_window.gd") if ResourceLoader.exists("res://scripts/ui/map_window.gd") else null
