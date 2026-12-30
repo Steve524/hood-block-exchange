@@ -64,12 +64,12 @@ func build(shot: Dictionary) -> void:
 	for actor: Variant in shot.get("actors", []):
 		if actor is Dictionary:
 			_add_actor(actor)
-	for actor: Variant in shot.get("actors", []):
-		if actor is Dictionary and actor.has("look_target"):
-			_set_look_target(actor)
 	for prop: Variant in shot.get("props", []):
 		if prop is Dictionary:
 			_add_prop(prop)
+	for actor: Variant in shot.get("actors", []):
+		if actor is Dictionary and actor.has("look_target"):
+			_set_look_target(actor)
 	_shake = float(shot.get("camera", {}).get("shake", 0.0))
 	_current_moves = Array(shot.get("moves", [])).duplicate(true)
 
@@ -111,10 +111,10 @@ func _add_environment(color: Color, light: String) -> void:
 	var env := WorldEnvironment.new()
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = Color("101721")
+	settings.background_color = Color("0a1018")
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	settings.ambient_light_color = Color("6e7f9a") if light != "night" else Color("33405c")
-	settings.ambient_light_energy = 0.42 if light != "night" else 0.25
+	settings.ambient_light_energy = 0.34 if light != "night" else 0.2
 	env.environment = settings
 	add_child(env)
 	var key := DirectionalLight3D.new()
@@ -132,77 +132,76 @@ func _add_environment(color: Color, light: String) -> void:
 	lamp.light_energy = 2.4
 	lamp.light_color = Color("ffb86b")
 	lamp.omni_range = 4.6
-	lamp.position = Vector3(0.0, 3.8, -0.2)
+	lamp.position = Vector3(0.0, 3.45, -0.1)
 	add_child(lamp)
 	var cord := _mesh(Color("252932"), CylinderMesh.new())
 	(cord.mesh as CylinderMesh).top_radius = 0.025
 	(cord.mesh as CylinderMesh).bottom_radius = 0.025
 	(cord.mesh as CylinderMesh).height = 1.0
-	cord.position = Vector3(0.0, 4.85, -0.2)
+	cord.position = Vector3(0.0, 4.45, -0.1)
 	add_child(cord)
 	var shade := _mesh(Color("8c5534"), CylinderMesh.new())
 	(shade.mesh as CylinderMesh).top_radius = 0.22
 	(shade.mesh as CylinderMesh).bottom_radius = 0.52
 	(shade.mesh as CylinderMesh).height = 0.34
-	shade.position = Vector3(0.0, 4.25, -0.2)
+	shade.position = Vector3(0.0, 3.9, -0.1)
 	add_child(shade)
 	add_child(fill)
 
 
 func _build_boardroom() -> void:
-	_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(12.0, 0.3, 11.0), Color("202a35"))
-	_add_box("Rug", Vector3(0.0, 0.015, 0.0), Vector3(5.8, 0.035, 8.0), Color("26394a"))
-	_add_box("BackWall", Vector3(0.0, 3.0, -5.2), Vector3(12.0, 6.0, 0.25), Color("3a4651"))
-	_add_box("LeftWall", Vector3(-5.9, 3.0, -0.2), Vector3(0.25, 6.0, 10.0), Color("4b5660"))
-	_add_box("RightWall", Vector3(5.9, 3.0, -0.2), Vector3(0.25, 6.0, 10.0), Color("4b5660"))
-	_add_box("Ceiling", Vector3(0.0, 6.05, -0.2), Vector3(12.0, 0.2, 10.0), Color("202934"))
+	_add_box("Floor", Vector3(0.0, -0.15, 0.0), Vector3(9.6, 0.3, 9.0), Color("202a35"))
+	_add_box("Rug", Vector3(0.0, 0.015, 0.0), Vector3(4.8, 0.035, 6.8), Color("26394a"))
+	_add_box("BackWall", Vector3(0.0, 2.3, -4.25), Vector3(9.6, 4.6, 0.25), Color("3a4651"))
+	_add_box("LeftWall", Vector3(-4.7, 2.3, -0.2), Vector3(0.25, 4.6, 8.3), Color("4b5660"))
+	_add_box("RightWall", Vector3(4.7, 2.3, -0.2), Vector3(0.25, 4.6, 8.3), Color("4b5660"))
+	_add_box("Ceiling", Vector3(0.0, 4.6, -0.2), Vector3(9.6, 0.2, 8.3), Color("202934"))
 	var detailed_table := _load_scene_node(TABLE_SCENE)
 	if detailed_table != null:
 		detailed_table.position = Vector3(0.0, 0.0, 0.0)
 		detailed_table.rotation_degrees.y = 90.0
-		detailed_table.scale = Vector3(2.35, 1.0, 1.15)
+		detailed_table.scale = Vector3(1.75, 1.0, 0.9)
 		add_child(detailed_table)
 	else:
-		_add_box("TableTop", Vector3(0.0, 0.9, 0.0), Vector3(1.85, 0.22, 7.0), WOOD)
-		for z in [-2.6, 2.6]:
+		_add_box("TableTop", Vector3(0.0, 0.9, 0.0), Vector3(1.85, 0.22, 6.4), WOOD)
+		for z in [-2.45, 2.45]:
 			_add_box("TableLeg%s" % str(z), Vector3(0.0, 0.42, z), Vector3(1.2, 0.75, 0.24), DARK_WOOD)
 		_add_box("TableApron", Vector3(0.0, 0.68, 0.0), Vector3(1.55, 0.25, 6.7), DARK_WOOD)
-	_add_chair("chair_near_a", Vector3(-2.6, 0.0, 1.38), 180.0, CHAIR_BLACK_SCENE)
-	_add_chair("chair_near_b", Vector3(-0.65, 0.0, 1.38), 180.0, CHAIR_SCENE)
-	_add_chair("chair_near_c", Vector3(1.3, 0.0, 1.38), 180.0, CHAIR_GREY_SCENE)
-	_add_chair("chair_far_a", Vector3(-1.65, 0.0, -1.38), 0.0, CHAIR_BLUE_SCENE)
-	_add_chair("chair_far_b", Vector3(0.55, 0.0, -1.38), 0.0, CHAIR_SCENE)
-	var door := _load_scene_node("res://scenes/world/interior/kit_door_dark.tscn")
-	if door != null:
-		door.position = Vector3(-4.6, 0.0, -4.95)
-		door.rotation_degrees.y = 90.0
-		door.scale = Vector3.ONE * 1.25
-		add_child(door)
-	else:
-		_add_box("DoorFrameLeft", Vector3(-4.55, 1.45, -5.05), Vector3(0.18, 2.9, 0.22), TRIM)
-		_add_box("DoorFrameRight", Vector3(-2.55, 1.45, -5.05), Vector3(0.18, 2.9, 0.22), TRIM)
-		_add_box("DoorFrameTop", Vector3(-3.55, 2.88, -5.05), Vector3(2.18, 0.18, 0.22), TRIM)
-		_add_box("Door", Vector3(-3.55, 1.42, -5.14), Vector3(1.82, 2.72, 0.12), Color("29323d"))
-	for x in [-3.8, 0.0, 3.8]:
-		_add_box("Window%s" % str(x), Vector3(x, 3.15, -5.03), Vector3(2.7, 1.55, 0.08), GLASS)
-		for slat in range(7):
-			_add_box("Blind%s_%s" % [str(x), str(slat)], Vector3(x - 1.1 + slat * 0.37, 3.15, -5.12), Vector3(0.06, 1.5, 0.04), Color("536779"))
+	_add_open_door(Vector3(-3.25, 0.0, -4.11))
 	var cooler := _load_scene_node("res://scenes/props/water_cooler.tscn")
 	if cooler != null:
-		cooler.position = Vector3(4.9, 0.0, 2.8)
+		cooler.position = Vector3(3.9, 0.0, 2.8)
 		cooler.scale = Vector3.ONE * 0.9
 		add_child(cooler)
 	var board_prop := _load_scene_node("res://scenes/props/whiteboard.tscn")
 	if board_prop != null:
-		board_prop.position = Vector3(4.85, 0.0, -1.8)
+		board_prop.position = Vector3(3.85, 0.0, -1.8)
 		board_prop.rotation_degrees.y = -90.0
 		board_prop.scale = Vector3.ONE * 0.85
 		add_child(board_prop)
 	var plant := _load_scene_node("res://scenes/props/plant_2.tscn")
 	if plant != null:
-		plant.position = Vector3(4.75, 0.0, -3.75)
+		plant.position = Vector3(3.9, 0.0, -3.35)
 		plant.scale = Vector3.ONE * 0.75
 		add_child(plant)
+
+
+func _add_open_door(at: Vector3) -> void:
+	var hallway := _add_box("HallwayLight", at + Vector3(0.0, 1.25, 0.08), Vector3(1.65, 2.5, 0.08), Color("8eb4c8"))
+	var hallway_material := _retro_material(Color("9ccdf0"), 1.1)
+	(hallway as MeshInstance3D).material_override = hallway_material
+	_add_box("DoorFrameLeft", at + Vector3(-0.98, 1.35, 0.0), Vector3(0.18, 2.7, 0.22), TRIM)
+	_add_box("DoorFrameRight", at + Vector3(0.98, 1.35, 0.0), Vector3(0.18, 2.7, 0.22), TRIM)
+	_add_box("DoorFrameTop", at + Vector3(0.0, 2.7, 0.0), Vector3(2.15, 0.18, 0.22), TRIM)
+	var leaf := _add_box("OpenDoor", at + Vector3(-0.62, 1.3, 0.18), Vector3(0.1, 2.55, 1.55), Color("29323d"))
+	leaf.rotation_degrees.y = -58.0
+	var hallway_light := OmniLight3D.new()
+	hallway_light.name = "HallwayLight"
+	hallway_light.light_color = Color("9bd6ff")
+	hallway_light.light_energy = 2.0
+	hallway_light.omni_range = 4.0
+	hallway_light.position = at + Vector3(0.0, 1.3, -0.35)
+	add_child(hallway_light)
 
 
 func _camera(data: Variant) -> void:
@@ -372,7 +371,7 @@ func _add_monitor(data: Dictionary) -> void:
 	var id := String(data.get("id", "monitor"))
 	var root := Node3D.new()
 	root.name = id
-	root.position = _v3(data.get("at", [0, 1.4, -1.8]))
+	root.position = _v3(data.get("at", [0, 1.8, -3.2]))
 	root.rotation_degrees.y = float(data.get("yaw", 180.0))
 	root.scale = Vector3.ONE * float(data.get("scale", 1.0))
 	add_child(root)
@@ -383,14 +382,14 @@ func _add_monitor(data: Dictionary) -> void:
 	var model := _load_scene_node(MONITOR_SCENE)
 	if model != null:
 		root.add_child(model)
-	var screen := _mesh(Color("101a23"), BoxMesh.new())
-	(screen.mesh as BoxMesh).size = Vector3(1.7, 1.0, 0.055)
-	screen.position = Vector3(0.0, 0.16, 0.14)
+	var screen := _mesh(Color("09121b"), BoxMesh.new())
+	(screen.mesh as BoxMesh).size = Vector3(2.25, 1.45, 0.055)
+	screen.position = Vector3(0.0, 0.24, 0.22)
 	root.add_child(screen)
-	_add_smiley(root, Vector3(0.0, 0.16, 0.19))
+	_add_smiley(root, Vector3(0.0, 0.24, 0.27))
 	var base := _mesh(Color("202b36"), BoxMesh.new())
-	(base.mesh as BoxMesh).size = Vector3(0.62, 0.12, 0.38)
-	base.position = Vector3(0.0, -0.55, 0.0)
+	(base.mesh as BoxMesh).size = Vector3(0.8, 0.14, 0.5)
+	base.position = Vector3(0.0, -0.72, 0.0)
 	root.add_child(base)
 	var screen_light := OmniLight3D.new()
 	screen_light.light_color = Color("ffe47a")
@@ -402,28 +401,22 @@ func _add_monitor(data: Dictionary) -> void:
 
 func _add_smiley(root: Node3D, at: Vector3) -> void:
 	var yellow := _retro_material(Color("ffe56f"), 2.2)
-	for x in [-0.22, 0.22]:
-		var eye := MeshInstance3D.new()
-		var eye_mesh := SphereMesh.new()
-		eye_mesh.radius = 0.075
-		eye_mesh.height = 0.15
-		eye_mesh.material = yellow
-		eye.mesh = eye_mesh
-		eye.position = at + Vector3(x, 0.17, 0.0)
-		root.add_child(eye)
-	var mouth := MeshInstance3D.new()
-	var curve := ImmediateMesh.new()
-	curve.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	for i in 13:
-		var t := float(i) / 12.0
-		var x := lerpf(-0.28, 0.28, t)
-		var y := -0.08 - sin(t * PI) * 0.12
-		curve.surface_add_vertex(Vector3(x, y, 0.0))
-	curve.surface_end()
-	mouth.mesh = curve
-	mouth.material_override = yellow
-	mouth.position = at + Vector3(0.0, -0.03, 0.0)
-	root.add_child(mouth)
+	for x in [-0.42, 0.42]:
+		_add_pixel(root, at + Vector3(x, 0.23, 0.0), Vector3(0.22, 0.28, 0.035), yellow)
+	for x in [-0.52, -0.26, 0.0, 0.26, 0.52]:
+		_add_pixel(root, at + Vector3(x, -0.22, 0.0), Vector3(0.22, 0.18, 0.035), yellow)
+	for x in [-0.38, 0.38]:
+		_add_pixel(root, at + Vector3(x, -0.08, 0.0), Vector3(0.22, 0.18, 0.035), yellow)
+
+
+func _add_pixel(root: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
+	var pixel := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	pixel.mesh = mesh
+	pixel.material_override = material
+	pixel.position = at
+	root.add_child(pixel)
 
 
 func _add_ticker(data: Dictionary) -> void:
