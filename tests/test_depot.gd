@@ -73,6 +73,29 @@ func test_depot_builds_headless(t) -> void:
 	depot.free()
 	world.free()
 
+func test_cage_tracks_repair_and_swapped_farms(t) -> void:
+	var world := Node3D.new()
+	var depot := Depot.new()
+	var ctx := FakeContext.new()
+	ctx.farm.from_save({"slots": [{"id": "cart", "broken": true}], "silo_coin": 0.001})
+	depot.build(world, ctx)
+	var bay := depot.get_node("BitcornDepotFurnishing/OwnedRigs/Bay01")
+	t.check(bay.has_node("Rig_cart/FaultVapor"), "restored faults smoke")
+	t.check(depot._hopper._grain.visible_instance_count > 0, "restored hopper displays corn")
+	ctx.farm.repair(0)
+	depot.refresh()
+	t.check(bay.has_node("Rig_cart") and not bay.has_node("Rig_cart/FaultVapor"), "repair removes smoke")
+	var first := bay.get_child(0)
+	ctx.farm.buy("fridge")
+	depot.refresh()
+	t.check(bay.get_child(0) == first, "new purchase does not restart other rigs")
+	t.check(bay.get_parent().has_node("Bay02/Rig_fridge"), "new rig is in the next bay")
+	ctx.farm = Farm.new()
+	depot.refresh()
+	t.check(bay.get_child_count() == 0 and depot._hopper._grain.visible_instance_count == 0, "swapping to empty farm clears models and corn")
+	depot.free()
+	world.free()
+
 func test_rig_models(t) -> void:
 	for tier in Farm.TIERS:
 		for broken in [false, true]:
