@@ -8,18 +8,18 @@
           "caption": "He was gone twelve days. He brought back the same sandwich.",
           "light": "night",
           "actors": [
-            {"id": "board_a", "look": "board_a", "at": [-1.45, 0.72, -1.65], "yaw": 90, "pose": "sit", "look_target": "tv"},
-            {"id": "board_b", "look": "board_b", "at": [-1.45, 0.72, 0.0], "yaw": 90, "pose": "sit", "look_target": "tv"},
-            {"id": "board_c", "look": "board_c", "at": [-1.45, 0.72, 1.65], "yaw": 90, "pose": "sit", "look_target": "tv"},
-            {"id": "board_d", "look": "board_d", "at": [1.45, 0.72, -0.85], "yaw": -90, "pose": "sit", "look_target": "tv"},
-            {"id": "board_e", "look": "board_e", "at": [1.45, 0.72, 1.05], "yaw": -90, "pose": "sit", "look_target": "tv"},
-            {"id": "lex", "look": "lex", "at": [-3.4, 0, -3.85], "yaw": 15, "pose": "walk", "carry": "res://assets/Clothing/Hats/CardboardBox.glb", "carry_scale": 0.95}
+            {"id": "board_a", "look": "board_a", "at": [-1.15, 0.72, -1.65], "yaw": -70, "pose": "sit", "look_target": "tv"},
+            {"id": "board_b", "look": "board_b", "at": [-1.15, 0.72, 0.0], "yaw": -70, "pose": "sit", "look_target": "tv"},
+            {"id": "board_c", "look": "board_c", "at": [-1.15, 0.72, 1.65], "yaw": -70, "pose": "sit", "look_target": "tv"},
+            {"id": "board_d", "look": "board_d", "at": [1.15, 0.72, -0.85], "yaw": 70, "pose": "sit", "look_target": "tv"},
+            {"id": "board_e", "look": "board_e", "at": [1.15, 0.72, 1.05], "yaw": 70, "pose": "sit", "look_target": "tv"},
+            {"id": "lex", "look": "lex", "at": [-3.25, 0, -3.9], "yaw": 180, "pose": "walk", "carry": "res://assets/Clothing/Hats/CardboardBox.glb", "carry_scale": 0.95}
           ],
           "props": [
             {"id": "tv", "kind": "monitor", "at": [0.0, 1.86, -3.25], "yaw": 0, "scale": 1.32, "text": ":)"}
           ],
           "moves": [
-            {"id": "lex", "what": "move", "from": 0.42, "to": 0.98, "value": [0.2, 0, 3.1]}
+            {"id": "lex", "what": "move", "from": 0.1, "to": 0.95, "value": [0.0, 0, 2.2]}
           ],
           "camera": {
             "from": [0.0, 1.32, 7.15],

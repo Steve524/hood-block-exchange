@@ -132,19 +132,19 @@ func _add_environment(color: Color, light: String) -> void:
 	lamp.light_energy = 2.4
 	lamp.light_color = Color("ffb86b")
 	lamp.omni_range = 4.6
-	lamp.position = Vector3(0.0, 3.45, -0.1)
+	lamp.position = Vector3(0.0, 2.6, -0.1)
 	add_child(lamp)
 	var cord := _mesh(Color("252932"), CylinderMesh.new())
 	(cord.mesh as CylinderMesh).top_radius = 0.025
 	(cord.mesh as CylinderMesh).bottom_radius = 0.025
 	(cord.mesh as CylinderMesh).height = 1.0
-	cord.position = Vector3(0.0, 4.45, -0.1)
+	cord.position = Vector3(0.0, 3.45, -0.1)
 	add_child(cord)
 	var shade := _mesh(Color("8c5534"), CylinderMesh.new())
 	(shade.mesh as CylinderMesh).top_radius = 0.22
 	(shade.mesh as CylinderMesh).bottom_radius = 0.52
 	(shade.mesh as CylinderMesh).height = 0.34
-	shade.position = Vector3(0.0, 3.9, -0.1)
+	shade.position = Vector3(0.0, 3.05, -0.1)
 	add_child(shade)
 	add_child(fill)
 
@@ -156,17 +156,16 @@ func _build_boardroom() -> void:
 	_add_box("LeftWall", Vector3(-4.7, 2.3, -0.2), Vector3(0.25, 4.6, 8.3), Color("4b5660"))
 	_add_box("RightWall", Vector3(4.7, 2.3, -0.2), Vector3(0.25, 4.6, 8.3), Color("4b5660"))
 	_add_box("Ceiling", Vector3(0.0, 4.6, -0.2), Vector3(9.6, 0.2, 8.3), Color("202934"))
-	var detailed_table := _load_scene_node(TABLE_SCENE)
-	if detailed_table != null:
-		detailed_table.position = Vector3(0.0, 0.0, 0.0)
-		detailed_table.rotation_degrees.y = 90.0
-		detailed_table.scale = Vector3(1.75, 1.0, 0.9)
-		add_child(detailed_table)
-	else:
-		_add_box("TableTop", Vector3(0.0, 0.9, 0.0), Vector3(1.85, 0.22, 6.4), WOOD)
-		for z in [-2.45, 2.45]:
-			_add_box("TableLeg%s" % str(z), Vector3(0.0, 0.42, z), Vector3(1.2, 0.75, 0.24), DARK_WOOD)
-		_add_box("TableApron", Vector3(0.0, 0.68, 0.0), Vector3(1.55, 0.25, 6.7), DARK_WOOD)
+	_add_box("TableTop", Vector3(0.0, 0.82, 0.2), Vector3(1.6, 0.18, 5.0), WOOD)
+	_add_box("TableApron", Vector3(0.0, 0.62, 0.2), Vector3(1.38, 0.24, 4.7), DARK_WOOD)
+	for z in [-1.8, 2.2]:
+		_add_box("TableLeg%s" % str(z), Vector3(0.0, 0.36, z), Vector3(1.1, 0.58, 0.22), DARK_WOOD)
+	_add_table_dressing()
+	_add_chair("chair_left_a", Vector3(-1.15, 0.0, -1.65), -70.0, CHAIR_BLACK_SCENE)
+	_add_chair("chair_left_b", Vector3(-1.15, 0.0, 0.0), -70.0, CHAIR_SCENE)
+	_add_chair("chair_left_c", Vector3(-1.15, 0.0, 1.65), -70.0, CHAIR_GREY_SCENE)
+	_add_chair("chair_right_a", Vector3(1.15, 0.0, -0.85), 70.0, CHAIR_BLUE_SCENE)
+	_add_chair("chair_right_b", Vector3(1.15, 0.0, 1.05), 70.0, CHAIR_SCENE)
 	_add_open_door(Vector3(-3.25, 0.0, -4.11))
 	var cooler := _load_scene_node("res://scenes/props/water_cooler.tscn")
 	if cooler != null:
@@ -202,6 +201,26 @@ func _add_open_door(at: Vector3) -> void:
 	hallway_light.omni_range = 4.0
 	hallway_light.position = at + Vector3(0.0, 1.3, -0.35)
 	add_child(hallway_light)
+
+
+func _add_table_dressing() -> void:
+	for z in [-1.25, 0.25, 1.65]:
+		var paper := _mesh(Color("d8cdb4"), BoxMesh.new())
+		(paper.mesh as BoxMesh).size = Vector3(0.48, 0.025, 0.32)
+		paper.position = Vector3(-0.35, 0.93, z)
+		paper.rotation_degrees.y = 8.0 if z < 1.0 else -12.0
+		add_child(paper)
+	for z in [-0.55, 0.95]:
+		var mug := _mesh(Color("394d59"), CylinderMesh.new())
+		(mug.mesh as CylinderMesh).top_radius = 0.11
+		(mug.mesh as CylinderMesh).bottom_radius = 0.11
+		(mug.mesh as CylinderMesh).height = 0.16
+		mug.position = Vector3(0.34, 0.99, z)
+		add_child(mug)
+	var plate := _label3d("LEX SPACEBAR", Color("e5d69b"), 15)
+	plate.position = Vector3(0.0, 0.96, -2.0)
+	plate.rotation_degrees.y = 180.0
+	add_child(plate)
 
 
 func _camera(data: Variant) -> void:
@@ -281,10 +300,6 @@ func _add_actor(data: Dictionary) -> void:
 				visual.add_child(carried)
 				if visual.has_method("set_carry_prop"):
 					visual.call("set_carry_prop", carried)
-			var box_marker := _mesh(Color("a46b42"), BoxMesh.new())
-			(box_marker.mesh as BoxMesh).size = Vector3(0.62, 0.46, 0.48)
-			box_marker.position = Vector3(0.0, 0.92, 0.34)
-			root.add_child(box_marker)
 		return
 	var body := _mesh(Color("8b5b4b"), BoxMesh.new())
 	(body.mesh as BoxMesh).size = Vector3(0.62, 1.0, 0.42)
@@ -320,15 +335,14 @@ func _add_chair(id: String, at: Vector3, yaw: float, scene_path: String = CHAIR_
 	var scene := _load_scene_node(scene_path)
 	if scene != null:
 		root.add_child(scene)
-	else:
-		var seat := _mesh(Color("1d2937"), BoxMesh.new())
-		(seat.mesh as BoxMesh).size = Vector3(0.85, 0.16, 0.85)
-		seat.position.y = 0.62
-		root.add_child(seat)
-		var back := _mesh(Color("1d2937"), BoxMesh.new())
-		(back.mesh as BoxMesh).size = Vector3(0.85, 1.0, 0.14)
-		back.position = Vector3(0.0, 1.08, -0.34)
-		root.add_child(back)
+	var seat := _mesh(Color("1d2937"), BoxMesh.new())
+	(seat.mesh as BoxMesh).size = Vector3(0.85, 0.16, 0.85)
+	seat.position.y = 0.62
+	root.add_child(seat)
+	var back := _mesh(Color("1d2937"), BoxMesh.new())
+	(back.mesh as BoxMesh).size = Vector3(0.85, 1.0, 0.14)
+	back.position = Vector3(0.0, 1.08, 0.34)
+	root.add_child(back)
 
 
 func _add_prop(data: Dictionary) -> void:
@@ -404,20 +418,28 @@ func _add_monitor(data: Dictionary) -> void:
 	root.add_child(base)
 	var screen_light := OmniLight3D.new()
 	screen_light.light_color = Color("ffe47a")
-	screen_light.light_energy = 1.8
-	screen_light.omni_range = 3.2
+	screen_light.light_energy = 2.8
+	screen_light.omni_range = 4.0
 	screen_light.position = Vector3(0.0, 0.25, 0.3)
 	root.add_child(screen_light)
 
 
 func _add_smiley(root: Node3D, at: Vector3) -> void:
 	var yellow := _retro_material(Color("ffe56f"), 2.2)
-	for x in [-0.42, 0.42]:
-		_add_pixel(root, at + Vector3(x, 0.23, 0.0), Vector3(0.22, 0.28, 0.035), yellow)
-	for x in [-0.52, -0.26, 0.0, 0.26, 0.52]:
-		_add_pixel(root, at + Vector3(x, -0.22, 0.0), Vector3(0.22, 0.18, 0.035), yellow)
-	for x in [-0.38, 0.38]:
-		_add_pixel(root, at + Vector3(x, -0.08, 0.0), Vector3(0.22, 0.18, 0.035), yellow)
+	var pixels: Array[Vector2i] = []
+	for row in range(2, 5):
+		pixels.append(Vector2i(4, row))
+		pixels.append(Vector2i(5, row))
+		pixels.append(Vector2i(10, row))
+		pixels.append(Vector2i(11, row))
+	pixels.append_array([Vector2i(3, 6), Vector2i(12, 6)])
+	pixels.append_array([Vector2i(4, 7), Vector2i(11, 7)])
+	for col in range(5, 11):
+		pixels.append(Vector2i(col, 8))
+	for pixel: Vector2i in pixels:
+		var x := (float(pixel.x) - 7.5) * 0.105
+		var y := (5.5 - float(pixel.y)) * 0.105
+		_add_pixel(root, at + Vector3(x, y, 0.0), Vector3(0.09, 0.09, 0.035), yellow)
 
 
 func _add_pixel(root: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
