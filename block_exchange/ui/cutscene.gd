@@ -281,17 +281,35 @@ func _build_portrait_world(viewport: SubViewport) -> void:
 			var neck := Vector3(0.0, 1.55, 0.0)
 			if visual.has_method("head_global_transform"):
 				neck = (visual.call("head_global_transform") as Transform3D).origin
-			portrait_camera.position = neck + Vector3(0.0, 0.11, 0.58)
 			viewport.add_child(portrait_camera)
 			portrait_camera.current = true
+			portrait_camera.position = neck + Vector3(0.0, 0.11, 0.58)
 			portrait_camera.look_at_from_position(portrait_camera.position, neck + Vector3(0.0, 0.11, 0.0), Vector3.UP)
 			if visual.has_method("face"):
 				var face: Variant = visual.call("face")
 				if face != null:
 					face.look_target = portrait_camera
+			_settle_portrait.call_deferred(viewport, visual, portrait_camera)
 			var sway := host.create_tween().set_loops()
 			sway.tween_property(host, "rotation:y", 0.07, 0.7).set_trans(Tween.TRANS_SINE)
 			sway.tween_property(host, "rotation:y", -0.07, 0.7).set_trans(Tween.TRANS_SINE)
+
+
+func _settle_portrait(viewport: SubViewport, visual: Node3D, portrait_camera: Camera3D) -> void:
+	for i in 4:
+		await get_tree().process_frame
+	if not is_instance_valid(viewport) or not is_instance_valid(visual) or not is_instance_valid(portrait_camera):
+		return
+	var neck := Vector3(0.0, 1.55, 0.0)
+	if visual.has_method("head_global_transform"):
+		neck = (visual.call("head_global_transform") as Transform3D).origin
+	var ahead := -visual.global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized() if ahead.length() > 0.01 else Vector3.BACK
+	portrait_camera.fov = 30.0
+	portrait_camera.position = neck + ahead * 0.54
+	portrait_camera.look_at_from_position(portrait_camera.position, neck + Vector3.UP * 0.11, Vector3.UP)
+	portrait_camera.reset_physics_interpolation()
 
 
 func _load_scene(scene_id: String) -> Dictionary:
