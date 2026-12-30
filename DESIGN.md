@@ -411,45 +411,25 @@ func from_save(data: Dictionary) -> void
 
 Files: `ui/cutscene.gd` (player, new), `ui/stage.gd` (builds sets, actors and props, new), `data/cutscenes.json`.
 
-- Real staged 3D, not text. A fullscreen window with letterbox bars holding a low-resolution `SubViewport` with its own world, scaled up with a nearest filter so it matches the game's PSX look. Actors are the game's character models, props are the game's GLBs plus simple meshes built in code. Read `estate_cinematic_window.gd` and `contact_portrait.gd` first: they solve HUD hiding, camera handover, idle poses and lighting.
-- Each scene is the call's two `shots` (about 3 s each) and then a shared **tape** shot (2 s): the ticker, a chart line drawn up or down and the % move, in green or red. So a scene is about 8 s. ESC or RMB skips.
-- 40 scenes: 20 calls x 2 choices. A `twist` plays the same two shots, then a record-scratch cut to the tape going the other way with the twist headline.
-- A cutscene never moves the player, pauses the world or changes world state. Being hit, dying, or the session ending closes it and gives the camera and HUD back.
-- Reference game assets by `res://` path. Never copy a game asset into this repo. A missing asset is skipped, never an error on screen.
-
-```json
-{"scenes": {"ceo_boomerang/0": {"shots": [{
-  "set": "boardroom", "seconds": 3.0, "caption": "...", "light": "day|night|neon|fire",
-  "actors": [{"id": "lex", "look": "caller|cop|suit|vest|mask|chef|crowd|...", "at": [0,0,0], "yaw": 180, "pose": "idle|talk|walk|run|sit|cheer|point|dance", "carry": "res://optional/prop.glb"}],
-  "props": [{"id": "tv", "kind": "monitor|ticker|chart|headline|table|box", "at": [0,1,0], "yaw": 0, "scale": 1.0, "text": "optional", "symbol": "optional", "pct": 0.0, "value": 0.0}],
-  "moves": [{"id": "lex", "what": "move|spin|shake|drop|grow|hide|show|spray", "from": 0.2, "to": 0.8, "value": [0,0,2]}],
-  "camera": {"from": [2,1.6,4], "to": [1,1.5,2.5], "look": [0,1.2,0], "fov": 45, "shake": 0.0},
-  "sfx": [{"at": 0.5, "id": "phone_ring"}]
-}]}}}
-```
+- Real staged 3D in its own small world: the game's people, clothes, props and building kit, plus a few shapes built in code. Drawn at 512 x 288 with the game's dither.
+- `ui/cast.gd` dresses everyone, `ui/stage.gd` builds one shot, `ui/tape.gd` draws the closing chart, `ui/cutscene.gd` plays them and makes the caller's portrait. The words the data may use are in [docs/m4/scenes.md](docs/m4/scenes.md).
+- Each scene is the call's two shots (about 3 s each) and the tape (2.6 s): the chart draws itself and jumps, with the ticker, the move and the headline. A `twist` cuts to the tape with a record scratch.
+- 40 scenes: 20 calls x 2 choices, `"<call id>/<choice>"` in `data/cutscenes.json`. Captions come from `data/calls.json`.
+- A scene never moves the player or changes the world. It uses the game's own cinematic switch to hold the controls. ESC or right click skips. Getting hurt ends it.
+- Reference game assets by `res://` path. Never copy a game asset into this repo. A missing one is left out.
 
 ```gdscript
 # ui/cutscene.gd
-signal finished(token: int)     # exactly once: played, skipped or failed
-func play(token: int, scene_id: String, tape: Dictionary) -> void   # tape: {symbol, name, pct, headline, twist}
+signal finished(token: int)     # exactly once: played, skipped or nothing to show
+func play(token: int, scene_id: String, tape: Dictionary) -> void   # tape: {symbol, name, pct, headline, twist, shots}
 func portrait(call_id: String) -> Control                           # live talking bust for the call page
-func skip() -> void                                                  # closes the reel and emits finished once
-func end_session() -> void                                           # closes it when the world/session ends
 ```
-
-`stage.gd` builds one private `World3D` per shot. `look` names a game character
-model, `carry` mounts a game prop through `CharacterVisual.set_carry_prop`, and
-`pose` uses only the public locomotion/body-loop methods. `ticker` and `chart`
-props receive the tape percentage in percent points and animate from zero to the
-final value during the shared tape shot. Unknown models, props, and scene IDs
-are skipped safely. `portrait` returns a live `SubViewportContainer` bust that
-keeps its own world, nearest filtering, lighting, and a small talking sway.
 
 ### Bitcorn Depot and the farm (owner: **depot**)
 
 Files: `core/farm.gd` (rewrite), `world/depot.gd` (new), farm page in `ui/app.gd`, hooks in `main.gd`, `net.gd`.
 
-- **A real shop on the map**, inside a building the city already has: the vacant `storage_unit` near (-25.7, 0.1, 23.7), about 5.3 x 13.5 m inside. The map has no open lot big enough for a new building. Miners in a storage unit: a proper lit BITCORN DEPOT sign on the outside built as solid geometry, the door open, warm light, a counter and a person: **Kernel Kev**. Players must be able to spot it from the street, and it needs a map marker. Leave the building's own walls and doors as they are.
+- **A real shop on the map**, inside the vacant `storage_unit` in the brick alley near (-25.7, 0.1, 23.7): a lit BITCORN DEPOT sign, an open door, a counter and a person, **Kernel Kev**. The building's own walls and doors stay as they are.
 - **Buying happens in the shop.** The rigs stand on display with price tags. Look at one, `E  Buy Toaster Rig  $250`, and it is yours. Use the game's `Interactable` as is; no input polling. The phone's farm page shows, collects and repairs, but does not sell.
 - **You can see your farm.** Behind the counter is a cage with 12 slots. Your rigs stand in it with blinking lights and fans. Broken ones smoke. In co-op each player sees their own rigs.
 - **Rigs pay in BCRST.** Mined coin fills a silo; collect it at the silo or on the phone. It joins your portfolio with a cost basis equal to its value at that moment. The silo holds 3 days of output, then mining stops, so come back.
@@ -466,11 +446,3 @@ Files: `core/farm.gd` (rewrite), `world/depot.gd` (new), farm page in `ui/app.gd
 - **One dial, whole farm:** CHILL (x0.6, never breaks), NORMAL (x1, 2% a day per rig), COOKING (x1.7, 12% a day per rig). A broken rig mines nothing until repaired for 15% of its price. Coin yield is fixed per rig, so the dollar value moves with the market.
 - State saves per account under the existing `farm` key. Co-op ops `rig_buy [tier]`, `farm_collect []`, `farm_repair [slot]`, `farm_mode [0|1|2]`, checked on the host; `rig_buy` also checks the player is near the shop.
 - No infinite money: extend `tools/balance_sim.gd` with a farm run and put the payback table in `docs/balance.md`. Target payback at NORMAL: 11 to 18 days.
-
-### Done means
-
-- `python tools/dev.py unit`, `tools/strings.py --check` and `tools/privacy_check.py` pass.
-- Every one of the 40 scenes was played in the real game and looked at, one contact sheet per call in `docs/verification/`.
-- One unbroken recording in the real game: ring, answer, choose, cutscene, chart moves. Another: walk to the depot, buy a rig, see it in the cage, collect corn.
-- A two-player run: a client answers a call, and a client buys a rig.
-

@@ -16,7 +16,7 @@ TOKENS = re.compile(
 )
 TEXT_FIELDS = {
     "headline", "body", "text", "from", "title", "desc",
-    "name", "tagline", "bio", "ceo", "founder", "caller", "prompt", "label", "beats",
+    "name", "tagline", "bio", "ceo", "founder", "caller", "place", "opener", "label", "reply", "caption",
 }
 # These UI helpers translate their first argument before displaying it.
 HELPERS = {"_t", "_label", "_line", "_button"}

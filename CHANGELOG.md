@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 (unreleased)
+
+- **Phone calls.** 20 business owners ring you on the worst day of their lives. Pick one of two bad ideas, watch what it leads to, and see the stock jump or crash. One in five goes the other way. Every choice has its own short 3D cutscene, 40 in all; ESC skips. Turn calls off under Settings.
+- **Bitcorn Depot.** A real shop in a brick alley downtown, run by Kernel Kev. Six mining rigs from a toaster to a corn silo. Your rigs run in the cage, break down, and fill the hopper with BitCrust, so the coin's price moves your farm.
+- **Farm page** on the phone: output, repairs, a three-way dial and the way to the shop.
+- **Co-op.** Calls ring for the whole crew and belong to whoever answers first. Everyone has their own rigs.
+
 ## 1.1.0 (2026-12-19)
 
 - **See your gains.** The asset page shows live P/L on your position.

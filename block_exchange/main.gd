@@ -368,7 +368,11 @@ func _play_call(page: Dictionary, tape: Dictionary) -> void:
 		return
 	add_child(_call_player)
 	_call_player.connect("finished", _finish_scene, CONNECT_ONE_SHOT)
-	_call_player.call("play", token, "%s/%d" % [page.id, page.choice], tape)
+	var words := tape.duplicate(true)
+	words.headline = hood.t(String(words.get("headline", "")))
+	for shot: Dictionary in words.get("shots", []):
+		shot.caption = hood.t(String(shot.get("caption", "")))
+	_call_player.call("play", token, "%s/%d" % [page.id, page.choice], words)
 
 func _clear_call_player() -> void:
 	if is_instance_valid(_call_player):

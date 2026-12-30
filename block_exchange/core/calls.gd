@@ -132,7 +132,7 @@ func tape(token: int) -> Dictionary:
 	var asset: Dictionary = _market.asset(String(_active.get("symbol", "")))
 	return {"symbol": String(_active.get("symbol", "")), "name": String(asset.get("name", "")),
 		"pct": float(effect.get("jump", 0.0)) * 100.0, "jump": float(effect.get("jump", 0.0)),
-		"headline": String(outcome.get("headline", "")), "body": String(outcome.get("body", "")),
+		"headline": _fill(String(outcome.get("headline", "")), asset), "body": _fill(String(outcome.get("body", "")), asset),
 		"twist": String(_active.get("outcome", "")) == "twist", "shots": choice.get("shots", []).duplicate(true),
 		"reply": String(choice.get("reply", ""))}
 
