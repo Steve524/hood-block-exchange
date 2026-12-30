@@ -70,16 +70,16 @@ func repair_cost(slot: int) -> int:
 ## Advance by whole market days. Returns the silo balance after mining.
 func advance(days: int, _coin_price: float = COIN_BASE_PRICE) -> float:
 	if days <= 0: return _silo_coin
-	var capacity := _capacity()
-	if capacity <= 0.0: return _silo_coin
+	var limit := capacity()
+	if limit <= 0.0: return _silo_coin
 	for _day in days:
-		if _silo_coin >= capacity: break
+		if _silo_coin >= limit: break
 		var mined := 0.0
 		for row: Dictionary in _slots:
 			if bool(row.get("broken", false)): continue
 			if _mode > 0 and _rng.randf() < BREAK_CHANCES[_mode]: row["broken"] = true; continue
 			mined += _daily_coin_for(String(row.id), MODE_MULTIPLIERS[_mode])
-		_silo_coin = minf(capacity, _silo_coin + mined)
+		_silo_coin = minf(limit, _silo_coin + mined)
 	return _silo_coin
 func collect() -> Dictionary:
 	var amount := _silo_coin; _silo_coin = 0.0
@@ -104,18 +104,19 @@ func from_save(data: Variant) -> void:
 			if tier.is_empty(): continue
 			_slots.append({"id":tier.id, "broken":bool(item.get("broken", false))})
 	_silo_coin = maxf(0.0, float(data.get("silo_coin", 0.0)))
-	var cap := _capacity()
+	var cap := capacity()
 	_silo_coin = minf(_silo_coin, cap)
-	var saved_rng: Variant = data.get("rng", 0)
+	var saved_rng: Variant = data.get("rng")
 	if saved_rng is String and String(saved_rng).is_valid_int(): saved_rng = int(saved_rng)
-	if saved_rng is int and int(saved_rng) > 0: _rng.state = int(saved_rng)
+	if saved_rng is int:
+		_rng.state = int(saved_rng)
 func _daily_coin(mult: float) -> float:
 	var total := 0.0
 	for row: Dictionary in _slots:
 		if not bool(row.get("broken", false)): total += _daily_coin_for(String(row.id), mult)
 	return total
 
-func _capacity() -> float:
+func capacity() -> float:
 	var total := 0.0
 	for row: Dictionary in _slots:
 		total += _daily_coin_for(String(row.id), 1.0)

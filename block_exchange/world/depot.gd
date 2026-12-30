@@ -3,6 +3,7 @@ extends Node3D
 ## Bitcorn Depot lives inside the vacant map storage unit. The unit's walls and
 ## door belong to HOOD. This script only furnishes the shop and its interactions.
 const DEPOT_AT := Vector3(-25.7, 0.1, 23.7)
+const Hopper := preload("hopper.gd")
 const Cage := preload("cage.gd")
 const Rigs := preload("rigs.gd")
 const PROP_ROOT := "res://scenes/props/"
@@ -10,6 +11,7 @@ var _ctx
 var _world: Node
 var _root: Node3D
 var _cage: Cage
+var _hopper: Hopper
 var _kev: Node3D
 var _line_index := 0
 
@@ -26,13 +28,14 @@ func build(world: Node, ctx) -> void:
 	_build_counter()
 	_build_displays()
 	_build_cage()
-	_build_silo()
+	_build_hopper()
 	refresh()
 	call_deferred("_open_storage_door")
 
 func refresh() -> void:
 	if _ctx != null:
 		_cage.refresh(_ctx.farm_slots())
+		_hopper.refresh(_ctx.farm_stats())
 
 func _build_street_sign() -> void:
 	var sign := Node3D.new()
@@ -204,16 +207,26 @@ func _build_cage() -> void:
 	_root.add_child(_cage)
 	_cage.build()
 
-func _build_silo() -> void:
-	var at := Vector3(1.55, 0.8, 6.2)
-	_prop("money_printer_rack_medium.tscn", at, 0.8, 0.0)
-	_box(Vector3(1.05, 0.06, 0.78), at + Vector3(0, -0.7, 0), Color("4d3a2e"), false)
-	_label("CORN SILO", at + Vector3(0, 1.05, -0.25), 12, Color("ffcf59"), PI)
-	_label("COLLECT", at + Vector3(0, 0.82, -0.25), 9, Color("a9e9cb"), PI)
-	var area := _interactable("Corn Silo", "Collect", at, 2.8)
-	if area.has_signal("interacted"): area.connect("interacted", func(_player):
+func _build_hopper() -> void:
+	_hopper = Hopper.new()
+	_hopper.position = Vector3(-1.79, 0, -1.68)
+	_root.add_child(_hopper)
+	_hopper.build()
+	var at := _hopper.position + Vector3(0, 1.05, 0.2)
+	var area := _interactable("Corn Hopper", "Collect", at, 2.8, Vector3(1.05, 1.99, 0.95))
+	if area.get_script() == null:
+		return
+	area.prompt_provider = func(_player):
+		var stats: Dictionary = _ctx.farm_stats()
+		if stats.silo <= 0:
+			return _ctx.hood.t("Hopper empty")
+		return _ctx.hood.t("Collect %.4f BCRST ($%d)") % [stats.silo, roundi(stats.silo_value)]
+	area.interacted.connect(func(_player):
 		var result: Dictionary = _ctx.farm_collect()
-		if is_instance_valid(_ctx.hood): _ctx.hood.ui.toast("Collected %.4f BCRST." % float(result.get("coin", 0.0)) if result.get("ok", false) else String(result.get("error", "The silo is empty.")), 1 if result.get("ok", false) else 2, 3.0))
+		if result.get("ok", false):
+			_ctx.hood.ui.toast(_ctx.hood.t("Collected %.4f BCRST.") % result.coin, 1, 3.0)
+		else:
+			_ctx.hood.ui.toast(result.error, 2, 3.0))
 
 func _add_buy(at: Vector3, tier_id: String, yaw: float, size: Vector3) -> void:
 	var area := _interactable(String(_tier(tier_id).get("name", tier_id)), "Buy", at, 2.1, size)
@@ -273,30 +286,14 @@ func _prop_path_to(parent: Node3D, path: String, at: Vector3, scale_factor: floa
 	if packed == null: return null
 	var node := packed.instantiate() as Node3D
 	if node == null: return null
-	node.position = at; node.rotation.y = yaw; node.scale = Vector3.ONE * scale_factor; parent.add_child(node); return node
+	node.position = at
+	node.rotation.y = yaw
+	node.scale = Vector3.ONE * scale_factor
+	parent.add_child(node)
+	return node
 
 func _tier(id: String) -> Dictionary:
 	if _ctx != null:
 		for tier: Dictionary in _ctx.farm_rigs():
 			if String(tier.get("id", "")) == id: return tier
 	return {"id":id, "name":id.capitalize(), "price":0, "hash":0}
-
-func _mat(color: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new(); mat.albedo_color = color; mat.roughness = 0.8; return mat
-func _label(text: String, at: Vector3, size: int, color: Color, yaw := 0.0) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = size
-	label.modulate = color
-	label.outline_size = 4
-	label.outline_modulate = Color("101419")
-	label.double_sided = false
-	label.pixel_size = 0.002
-	label.position = at
-	label.rotation.y = yaw
-	_root.add_child(label)
-
-func _box(size: Vector3, at: Vector3, color: Color, solid: bool) -> void:
-	var node: Node3D = StaticBody3D.new() if solid else MeshInstance3D.new(); var mesh := BoxMesh.new(); mesh.size = size; mesh.material = _mat(color); var visual := MeshInstance3D.new(); visual.mesh = mesh; node.add_child(visual); node.position = at; _root.add_child(node)
-	if solid:
-		var shape := CollisionShape3D.new(); var bounds := BoxShape3D.new(); bounds.size = size; shape.shape = bounds; node.add_child(shape)

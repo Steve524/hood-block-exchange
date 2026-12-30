@@ -8,6 +8,7 @@ class FakeContext extends RefCounted:
 	var hood = null
 	func farm_rigs() -> Array[Dictionary]: return farm.all()
 	func farm_slots() -> Array[Dictionary]: return farm.slots()
+	func farm_stats() -> Dictionary: return {"silo": farm.silo_coin(), "capacity": farm.capacity()}
 	func farm_collect() -> Dictionary: return farm.collect()
 	func buy_farmer(_id: String) -> Dictionary: return {"ok": false, "error": "headless"}
 

@@ -211,7 +211,7 @@ func farm_repair_cost(slot: int) -> int:
 
 func farm_stats() -> Dictionary:
 	var quote := _bcrst_price()
-	return {"count": farm.count(), "daily": farm.daily_income(quote), "hash": farm.hash_rate(), "mode": farm.mode(), "mode_name": farm.mode_name(), "silo": farm.silo_coin(), "silo_value": farm.silo_coin() * quote, "quote": quote}
+	return {"count": farm.count(), "daily": farm.daily_income(quote), "hash": farm.hash_rate(), "mode": farm.mode(), "mode_name": farm.mode_name(), "capacity": farm.capacity(), "silo": farm.silo_coin(), "silo_value": farm.silo_coin() * quote, "quote": quote}
 
 func buy_farmer(tier_id: String) -> Dictionary:
 	if _is_client(): return _client_request("rig_buy", [tier_id])
@@ -248,6 +248,8 @@ func farm_collect() -> Dictionary:
 	var credited := portfolio.credit_mined("BCRST", amount, amount * price)
 	if not credited.ok: return credited
 	farm.collect()
+	if is_instance_valid(_depot):
+		_depot.refresh()
 	_emit_ticked()
 	return {"ok":true, "coin":amount, "value":credited.value}
 
