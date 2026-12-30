@@ -68,6 +68,7 @@ static func build(id: String, broken: bool) -> Node3D:
 		while stored.get_child_count() > 0:
 			var child := stored.get_child(0)
 			stored.remove_child(child)
+			_clear_owner(child)
 			cached.add_child(child)
 		stored.free()
 		cached._collect_motion()
@@ -112,6 +113,11 @@ static func build(id: String, broken: bool) -> Node3D:
 	stored.free()
 	_packed[key] = packed
 	return rig
+
+static func _clear_owner(node: Node) -> void:
+	node.owner = null
+	for child in node.get_children():
+		_clear_owner(child)
 
 static func _set_owner(node: Node, owner: Node) -> void:
 	node.owner = owner
