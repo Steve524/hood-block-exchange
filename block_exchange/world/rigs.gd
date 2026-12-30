@@ -103,12 +103,13 @@ func _model(path: String, at: Vector3, yaw := 0.0) -> Node3D:
 	add_child(model)
 	return model
 
-func _tower(at: Vector3, tilt := 0.0, alt := false) -> void:
+func _tower(at: Vector3, tilt := 0.0, alt := false, factor := 1.0) -> void:
 	var path := "computer_tower_alt" if alt else "computer_tower"
 	var tower := _model("OFFICE/computers/" + path + ".glb", at)
 	if tower:
 		tower.rotation.z = tilt
-	var diode := box(self, Vector3(0.083, 0.02, 0.017), at + Vector3(0, 0.5, 0.31).rotated(Vector3.BACK, tilt), RED if _fault else MINT, 2)
+		tower.scale *= factor
+	var diode := box(self, Vector3(0.083, 0.02, 0.017), at + Vector3(0, 0.5, 0.31).rotated(Vector3.BACK, tilt) * factor, RED if _fault else MINT, 2)
 	diode.rotation.z = tilt
 	_bulbs.append(diode)
 
@@ -163,13 +164,30 @@ func _toaster() -> void:
 	_bulbs.append(box(self, Vector3(0.104, 0.033, 0.016), Vector3(-0.108, 0.145, 0.19), RED if _fault else GOLD, 2))
 
 func _cart() -> void:
-	_model("GroceryStore/shopping_cart.glb", Vector3.ZERO, PI / 2)
-	_tower(Vector3(-0.29, 0.55, 0), 0.16)
-	_tower(Vector3(-0.035, 0.59, 0), -0.05, true)
-	_tower(Vector3(0.233, 0.6, 0), -0.31)
-	_cable([Vector3(-0.28, 1.09, 0.1), Vector3(-0.33, 1, 0.33), Vector3(-0.28, 0.62, 0.4), Vector3(-0.19, 0.52, 0.4), Vector3(-0.08, 0.56, 0.38), Vector3(0.12, 1.02, 0.34), Vector3(0.22, 1.05, 0.18)], INK, 0.023)
-	_cable([Vector3(-0.42, 0.89, 0.18), Vector3(-0.3, 0.93, 0.36), Vector3(-0.03, 0.74, 0.39), Vector3(0.2, 0.76, 0.39), Vector3(0.33, 1.07, 0.32)], "d54822")
-	_cable([Vector3(0.34, 1.08, 0), Vector3(0.49, 1.27, 0), Vector3(0.39, 1.37, 0), Vector3(0.16, 1.3, 0), Vector3(0.08, 1.1, 0)], INK, 0.023)
+	var cart := _model("GroceryStore/shopping_cart.glb", Vector3.ZERO, PI / 2)
+	if cart:
+		cart.scale *= 1.1
+	# Beef up the thin rails and the handle so the cart reads at a distance.
+	for z in [-0.28, 0.28]:
+		_cable([Vector3(-0.39, 0.13, z), Vector3(-0.45, 1.1, z), Vector3(-0.54, 1.13, z)], STEEL, 0.022)
+		box(self, Vector3(0.89, 0.034, 0.034), Vector3(0.037, 0.99, z), STEEL)
+	_drum(Vector3(-0.54, 1.13, 0), 0.038, 0.62, "c63119").rotation.x = PI / 2
+	_tower(Vector3(-0.195, 0.912, -0.015), 0.14, false, 0.81)
+	_tower(Vector3(0.047, 0.969, -0.015), -0.01, true, 0.81)
+	_tower(Vector3(0.268, 0.865, -0.015), -0.19, false, 0.81)
+	_cable([
+		Vector3(-0.25, 1.24, 0.18), Vector3(-0.33, 1.21, 0.35),
+		Vector3(-0.28, 0.84, 0.4), Vector3(-0.19, 0.75, 0.4),
+		Vector3(-0.08, 0.78, 0.38), Vector3(0.12, 1.24, 0.34), Vector3(0.22, 1.24, 0.18)
+	], INK, 0.023)
+	_cable([
+		Vector3(-0.43, 1.12, 0.18), Vector3(-0.3, 1.15, 0.36),
+		Vector3(-0.03, 0.96, 0.39), Vector3(0.2, 0.98, 0.39), Vector3(0.33, 1.21, 0.23)
+	], "d54822")
+	_cable([
+		Vector3(0.34, 1.18, 0), Vector3(0.47, 1.37, 0), Vector3(0.39, 1.49, 0),
+		Vector3(0.16, 1.42, 0), Vector3(0.08, 1.21, 0)
+	], INK, 0.023)
 
 func _arcade() -> void:
 	const PURPLE := "4b266a"

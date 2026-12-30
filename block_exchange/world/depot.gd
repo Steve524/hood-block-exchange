@@ -105,7 +105,7 @@ func _build_kev(at: Vector3) -> void:
 func _build_displays() -> void:
 	# The west entrance looks down +X. Keep a clear aisle to the back row.
 	_display("toaster", Vector3(-2.88, 0, 1.61), PI, 0.4, 1.54)
-	_display("cart", Vector3(3.18, 0, -1.23), 0, 0.46, 1.37)
+	_display("cart", Vector3(3.0, 0, -1.23), 0, 0.40, 1.49)
 	_display("arcade", Vector3(5.19, 0, -0.05), -PI / 2, 0.52, 2.0)
 	_display("fridge", Vector3(5.33, 0, 1.53), -PI / 2, 0.65, 1.87)
 	_display("hottub", Vector3(3.18, 0, 1.76), PI, 0.76, 1.18)
@@ -129,6 +129,8 @@ func _display(id: String, at: Vector3, yaw: float, depth: float, height: float) 
 		Rigs.box(stand, Vector3(1.12, 0.104, 0.74), Vector3(0, 0.88, 0), "ab7039")
 		rig.position.y = 0.932
 	var tag_height := 0.52 if id == "toaster" else 0.18
+	if id == "cart":
+		tag_height = 0.42
 	_price_tag(stand, _tier(id), Vector3(0, tag_height, depth))
 	# Aiming at the price card should select the same miner as the case.
 	var center := Vector3(0, height / 2, 0.08).rotated(Vector3.UP, yaw)
@@ -139,7 +141,10 @@ func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
 	stand.add_child(tag)
 	tag.position = at
 	tag.rotation.x = -0.58 if at.y < 0.4 else -0.28
-	Rigs.box(stand, Vector3(0.06, at.y, 0.05), Vector3(0, at.y / 2, at.z - 0.05), "303332")
+	if tier.id == "cart":
+		Rigs.box(stand, Vector3(0.47, 0.056, 0.12), Vector3(0, 0.49, 0.34), "303332")
+	else:
+		Rigs.box(stand, Vector3(0.06, at.y, 0.05), Vector3(0, at.y / 2, at.z - 0.05), "303332")
 	Rigs.box(tag, Vector3(0.8, 0.296, 0.044), Vector3.ZERO, "172329")
 	Rigs.box(tag, Vector3(0.77, 0.11, 0.01), Vector3(0, 0.078, 0.024), "ffbd39", 0.54)
 	for line in 2:
