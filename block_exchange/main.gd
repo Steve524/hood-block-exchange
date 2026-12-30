@@ -1,4 +1,4 @@
-﻿extends Node
+extends Node
 
 signal ticked
 signal news_posted(item: Dictionary)
@@ -203,16 +203,24 @@ func phone_call_pending(arc_id: String) -> bool:
 func farm_rigs() -> Array[Dictionary]:
 	return farm.all()
 
+func farm_slots() -> Array[Dictionary]:
+	return farm.slots()
+
+func farm_repair_cost(slot: int) -> int:
+	return farm.repair_cost(slot)
+
 func farm_stats() -> Dictionary:
-	return {"count": farm.count(), "daily": farm.daily_income(_bcrst_price()), "hash": farm.hash_rate(), "mode": farm.mode(), "silo": farm.silo_coin()}
+	var quote := _bcrst_price()
+	return {"count": farm.count(), "daily": farm.daily_income(quote), "hash": farm.hash_rate(), "mode": farm.mode(), "mode_name": farm.mode_name(), "silo": farm.silo_coin(), "silo_value": farm.silo_coin() * quote, "quote": quote}
 
 func buy_farmer(tier_id: String) -> Dictionary:
 	if _is_client(): return _client_request("rig_buy", [tier_id])
-	if _is_client(): return {"ok": false, "error": "Only the host can install rigs in this build."}
 	if not can_play() or _wallet == null or not _wallet.ready():
 		return {"ok": false, "error": "Mining is available to the host in a loaded world."}
 	var buyer: Variant = _player_for(_peer_for(_active_account))
-	if is_instance_valid(_depot) and is_instance_valid(buyer) and buyer is Node3D and (buyer as Node3D).global_position.distance_to(_depot.global_position) > 5.0:
+	if not is_instance_valid(_depot) or not is_instance_valid(buyer) or not buyer is Node3D:
+		return {"ok": false, "error": "Walk inside the Bitcorn Depot first."}
+	if (buyer as Node3D).global_position.distance_to(_depot.global_position) > 5.0:
 		return {"ok": false, "error": "Walk inside the Bitcorn Depot first."}
 	if not _saving_ok:
 		return {"ok": false, "error": "Buying is off: this game version's saves can't keep your farm."}
@@ -226,21 +234,25 @@ func buy_farmer(tier_id: String) -> Dictionary:
 	if not _wallet.take(cost): return {"ok": false, "error": "Not enough cash and bank funds."}
 	var result := farm.buy(tier_id)
 	if not result.get("ok", false): _wallet.give(cost, 0)
-	else: _emit_ticked()
+	else:
+		if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
+		_emit_ticked()
 	return result
 
 func farm_collect() -> Dictionary:
 	if _is_client(): return _client_request("farm_collect", [])
 	if not can_play(): return {"ok":false, "error":"The farm is unavailable."}
-	var coin := farm.collect()
-	if not coin.ok: return coin
+	var amount := farm.silo_coin()
+	if amount <= 0.0: return {"ok":false, "error":"The silo is empty."}
 	var price := _bcrst_price()
-	var credited := portfolio.credit_mined("BCRST", float(coin.coin), float(coin.coin) * price)
-	if not credited.ok:
-		farm.from_save({"slots": farm.slots(), "silo_coin": coin.coin, "mode": farm.mode()})
-		return credited
+	var credited := portfolio.credit_mined("BCRST", amount, amount * price)
+	if not credited.ok: return credited
+	farm.collect()
 	_emit_ticked()
-	return {"ok":true, "coin":coin.coin, "value":credited.value}
+	return {"ok":true, "coin":amount, "value":credited.value}
+
+func rig_buy(tier_id: String) -> Dictionary:
+	return buy_farmer(tier_id)
 
 func farm_repair(slot: int) -> Dictionary:
 	if _is_client(): return _client_request("farm_repair", [slot])
@@ -250,6 +262,7 @@ func farm_repair(slot: int) -> Dictionary:
 	if not _wallet.take(cost): return {"ok":false, "error":"Not enough cash and bank funds."}
 	var result := farm.repair(slot)
 	if not result.ok: _wallet.give(cost, 0)
+	elif is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 	_emit_ticked()
 	return result
 

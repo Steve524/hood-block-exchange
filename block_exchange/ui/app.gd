@@ -674,19 +674,22 @@ func _farm() -> void:
 	var stats := _line("", 15, GOLD)
 	_updates.append(func():
 		var s: Dictionary = _ctx.farm_stats()
-		stats.text = _t("%d / 12 rigs  /  %d GH/s  /  %s per day  /  silo %.4f BCRST") % [int(s.count), int(s.hash), _money(int(s.daily)), float(s.silo)]
+		stats.text = _t("%d / 12 rigs  /  %d GH/s  /  %s per day  /  silo %.4f BCRST  (%s)") % [int(s.count), int(s.hash), _money(int(s.daily)), float(s.silo), _money(int(s.silo_value))]
 	)
 	_rule()
 	_line("Buy rigs at the real depot. The phone collects and repairs.", 12, DIM)
 	_line("CHILL / NORMAL / COOKING changes output and breakdown risk.", 11, DIM)
 	var collect := _button("COLLECT SILO", func(): _ctx.farm_collect(); _refresh())
 	_body.add_child(collect)
-	var mode := _button("CHANGE DIAL", func(): _ctx.farm_mode((int(_ctx.farm_stats().mode) + 1) % 3); _refresh())
-	_body.add_child(mode)
+	var dials := HBoxContainer.new()
+	for i in 3:
+		var dial := _button(["CHILL / 0% BREAK", "NORMAL / 2% BREAK", "COOKING / 12% BREAK"][i], func(): _ctx.farm_mode(i); _refresh())
+		dials.add_child(dial)
+	_body.add_child(dials)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 5)
 	_body.add_child(rows)
-	for rig: Dictionary in _ctx.farm.slots():
+	for rig: Dictionary in _ctx.farm_slots():
 		var slot := int(rig.slot)
 		var button := _button("", func():
 			var result: Dictionary = _ctx.farm_repair(slot)
@@ -695,7 +698,7 @@ func _farm() -> void:
 			_refresh(), 13)
 		rows.add_child(button)
 		_updates.append(func():
-			button.text = _t("SLOT %d  %s\n%s") % [slot + 1, String(rig.id).to_upper(), "BROKEN / REPAIR" if bool(rig.broken) else "RUNNING"]
+			button.text = _t("SLOT %d  %s\n%s") % [slot + 1, String(rig.id).to_upper(), "BROKEN / REPAIR $%d" % _ctx.farm_repair_cost(slot) if bool(rig.broken) else "RUNNING"]
 			button.custom_minimum_size.y = 52
 			button.disabled = not bool(rig.broken)
 		)

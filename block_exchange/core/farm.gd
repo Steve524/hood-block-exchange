@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 
 ## Pure Bitcorn farm state. Mining is measured in BCRST, never dollars.
 const MAX_SLOTS := 12
@@ -22,6 +22,7 @@ var _rng := RandomNumberGenerator.new()
 func _init() -> void:
 	_rng.seed = 173
 func tiers() -> Array[Dictionary]: return TIERS.duplicate(true)
+func set_seed(value: int) -> void: _rng.seed = maxi(1, value)
 func mode() -> int: return _mode
 func mode_name() -> String: return MODES[_mode]
 func silo_coin() -> float: return _silo_coin
@@ -68,7 +69,7 @@ func repair_cost(slot: int) -> int:
 ## Advance by whole market days. Returns the silo balance after mining.
 func advance(days: int, coin_price: float = 39850.0) -> float:
 	if days <= 0: return _silo_coin
-	var capacity := _daily_coin(1.0, coin_price) * SILO_DAYS
+	var capacity := _capacity(coin_price)
 	if capacity <= 0.0: return _silo_coin
 	for _day in days:
 		if _silo_coin >= capacity: break
@@ -102,15 +103,23 @@ func from_save(data: Variant) -> void:
 			if tier.is_empty(): continue
 			_slots.append({"id":tier.id, "broken":bool(item.get("broken", false))})
 	_silo_coin = maxf(0.0, float(data.get("silo_coin", 0.0)))
-	var cap := _daily_coin(1.0, 39850.0) * SILO_DAYS
+	var cap := _capacity(39850.0)
 	_silo_coin = minf(_silo_coin, cap)
-	if data.get("rng") is int: _rng.state = int(data.rng)
+	var saved_rng: Variant = data.get("rng", 0)
+	if saved_rng is String and String(saved_rng).is_valid_int(): saved_rng = int(saved_rng)
+	if saved_rng is int and int(saved_rng) > 0: _rng.state = int(saved_rng)
 func _daily_coin(mult: float, coin_price: float) -> float:
 	if not is_finite(coin_price) or coin_price <= 0.0: coin_price = 39850.0
 	var total := 0.0
 	for row: Dictionary in _slots:
 		if not bool(row.get("broken", false)): total += _daily_coin_for(String(row.id), mult, coin_price)
 	return total
+
+func _capacity(coin_price: float) -> float:
+	var total := 0.0
+	for row: Dictionary in _slots:
+		total += _daily_coin_for(String(row.id), 1.0, coin_price)
+	return total * SILO_DAYS
 func _daily_coin_for(id: String, mult: float, coin_price: float) -> float:
 	var tier := _tier(id)
 	return float(tier.get("value_day", 0)) * mult / coin_price if not tier.is_empty() else 0.0

@@ -75,3 +75,11 @@ Farm output is BCRST. The table uses the contract quote of $39,850 and NORMAL mo
 | The Corn Silo | $90,000 | 0.183187 | $7,300 | 12.3 days |
 
 CHILL reduces output to 60% and disables breakdowns. COOKING raises output to 170% and raises the daily breakdown chance to 12%. The silo caps at three days of current NORMAL output, and collection credits BCRST at the live quote with that quote as cost basis.
+
+The executable farm run in `tools/balance_sim.gd` uses the production `Farm` engine over 50 seeds and 30 days. It advances a moving BCRST quote, applies breakdowns, repairs broken rigs, pays repair cost, and collects daily.
+
+| Mode | Median 30-day return / cost | p10 | p90 |
+| --- | ---: | ---: | ---: |
+| CHILL | 0.038x | 0.038x | 0.038x |
+| NORMAL | 0.064x | 0.064x | 0.064x |
+| COOKING | 0.109x | 0.094x | 0.109x |
