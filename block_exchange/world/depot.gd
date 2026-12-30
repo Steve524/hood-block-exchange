@@ -3,15 +3,11 @@ extends Node3D
 ## Bitcorn Depot lives inside the vacant map storage unit. The unit's walls and
 ## door belong to HOOD. This script only furnishes the shop and its interactions.
 const DEPOT_AT := Vector3(-25.7, 0.1, 23.7)
-const TIERS := ["toaster", "cart", "arcade", "fridge", "hottub", "silo"]
 const PROP_ROOT := "res://scenes/props/"
 var _ctx
 var _world: Node
 var _root: Node3D
 var _owned_root: Node3D
-var _fans: Array[Node3D] = []
-var _lamps: Array[MeshInstance3D] = []
-var _phase := 0.0
 const Rigs := preload("rigs.gd")
 
 func build(world: Node, ctx) -> void:
@@ -29,19 +25,9 @@ func build(world: Node, ctx) -> void:
 	_build_cage()
 	_build_silo()
 	_refresh_owned()
-	set_process(true)
 	_add_map_marker()
 	call_deferred("_open_storage_door")
 
-func _process(delta: float) -> void:
-	_phase += delta
-	for fan: Node3D in _fans:
-		if is_instance_valid(fan): fan.rotation.z = _phase * 9.0
-	for i in _lamps.size():
-		var lamp := _lamps[i]
-		if is_instance_valid(lamp):
-			var mat := lamp.material_override as StandardMaterial3D
-			if mat != null: mat.emission_energy_multiplier = 1.0 if fmod(_phase * 4.0 + i, 2.0) < 1.35 else 0.15
 
 func refresh() -> void:
 	_refresh_owned()
@@ -53,7 +39,9 @@ func _refresh_owned() -> void:
 	for row: Dictionary in rows:
 		var slot := int(row.get("slot", 0))
 		var at := Vector3(-1.65 + float(slot % 4) * 1.1, 0.35 + float(slot / 4) * 0.84, 3.35)
-		_build_rig(String(row.get("id", "toaster")), at, slot, _owned_root, bool(row.get("broken", false)))
+		var rig := Rigs.build(String(row.get("id", "toaster")), bool(row.get("broken", false)))
+		rig.position = at
+		_owned_root.add_child(rig)
 
 func _build_street_sign() -> void:
 	var sign := Node3D.new()
@@ -116,15 +104,53 @@ func _build_kev(at: Vector3) -> void:
 	_root.add_child(kev)
 
 func _build_displays() -> void:
-	var positions := [Vector3(-1.8, 0.2, -3.4), Vector3(-0.6, 0.2, -3.4), Vector3(0.6, 0.2, -3.4), Vector3(-1.8, 1.42, -3.4), Vector3(-0.6, 1.42, -3.4), Vector3(0.6, 1.42, -3.4)]
-	for i in TIERS.size():
-		var at: Vector3 = positions[i]
-		_box(Vector3(0.98, 0.09, 0.82), at, Color("504035"), false)
-		_build_rig(TIERS[i], at + Vector3(0, 0.42, 0), i)
-		var tier := _tier(TIERS[i])
-		_label(String(tier.get("name", TIERS[i])), at + Vector3(0, 0.85, -0.44), 10, Color("f7e7bd"), PI)
-		_label("$%d / %d GH/s" % [int(tier.get("price", 0)), int(tier.get("hash", 0))], at + Vector3(0, 0.68, -0.44), 9, Color("ffcf59"), PI)
-		_add_buy(at + Vector3(0, 0.42, 0), TIERS[i])
+	# The west entrance looks down +X. Keep a clear aisle to the back row.
+	_display("toaster", Vector3(-2.88, 0, 1.61), PI, 0.4, 0.52)
+	_display("cart", Vector3(3.18, 0, -1.23), 0, 0.46, 0.18)
+	_display("arcade", Vector3(5.19, 0, -0.05), -PI / 2, 0.52, 0.18)
+	_display("fridge", Vector3(5.33, 0, 1.53), -PI / 2, 0.65, 0.18)
+	_display("hottub", Vector3(3.18, 0, 1.76), PI, 0.76, 0.18)
+	_display("silo", Vector3(5.19, 0, -1.32), -PI / 2, 0.63, 0.18)
+	_warm_light(Vector3(3.9, 2.7, -0.86), 5.0, 2.0)
+	_warm_light(Vector3(3.95, 2.7, 1.15), 4.5, 1.6)
+
+func _display(id: String, at: Vector3, yaw: float, depth: float, tag_height: float) -> void:
+	var stand := Node3D.new()
+	stand.position = at
+	stand.rotation.y = yaw
+	_root.add_child(stand)
+	var rig := Rigs.build(id, false)
+	stand.add_child(rig)
+	if id == "toaster":
+		for x in [-0.45, 0.45]:
+			for z in [-0.26, 0.26]:
+				Rigs.box(stand, Vector3(0.076, 0.84, 0.076), Vector3(x, 0.42, z), "394747")
+		Rigs.box(stand, Vector3(0.98, 0.06, 0.59), Vector3(0, 0.15, 0), "394747")
+		Rigs.box(stand, Vector3(1.12, 0.104, 0.74), Vector3(0, 0.88, 0), "ab7039")
+		rig.position.y = 0.932
+	_price_tag(stand, _tier(id), Vector3(0, tag_height, depth))
+	_add_buy(at + Vector3(0, 1.05, depth * 0.45).rotated(Vector3.UP, yaw), id)
+
+func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
+	var tag := Node3D.new()
+	stand.add_child(tag)
+	tag.position = at
+	tag.rotation.x = -0.58 if at.y < 0.4 else -0.28
+	Rigs.box(stand, Vector3(0.06, at.y, 0.05), Vector3(0, at.y / 2, at.z - 0.05), "303332")
+	Rigs.box(tag, Vector3(0.8, 0.296, 0.044), Vector3.ZERO, "172329")
+	Rigs.box(tag, Vector3(0.77, 0.11, 0.01), Vector3(0, 0.078, 0.024), "ffbd39", 0.54)
+	for line in 2:
+		var label := Label3D.new()
+		label.double_sided = false
+		label.font_size = 64
+		if ResourceLoader.exists(Rigs.BOLD):
+			label.font = load(Rigs.BOLD)
+		label.text = tier.name if line == 0 else "$%d  /  %d GH/s" % [tier.price, tier.hash]
+		label.pixel_size = minf(0.00165, 0.71 / label.font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x) if label.font else 0.001
+		label.modulate = Color("161612") if line == 0 else Color("fff3ce")
+		label.outline_size = 0
+		label.position = Vector3(0, 0.078 if line == 0 else -0.063, 0.034)
+		tag.add_child(label)
 
 func _build_cage() -> void:
 	_box(Vector3(4.5, 0.12, 4.9), Vector3(0, 0.08, 3.05), Color("24272b"), true)
@@ -146,27 +172,6 @@ func _build_silo() -> void:
 		var result: Dictionary = _ctx.farm_collect()
 		if is_instance_valid(_ctx.hood): _ctx.hood.ui.toast("Collected %.4f BCRST." % float(result.get("coin", 0.0)) if result.get("ok", false) else String(result.get("error", "The silo is empty.")), 1 if result.get("ok", false) else 2, 3.0))
 
-func _build_rig(id: String, at: Vector3, index: int, parent: Node3D = null, broken := false) -> void:
-	var holder := parent if parent != null else _root
-	var rig := Node3D.new(); rig.position = at; rig.name = "Rig_" + id; holder.add_child(rig)
-	var colors: Array[Color] = [Color("d16b37"), Color("8095a1"), Color("b25cce"), Color("d7edf0"), Color("3d9d8b"), Color("c5a14c")]
-	var color: Color = colors[index % 6]
-	var scene_name: String = String({"cart":"shopping_cart.tscn", "fridge":"fridge.tscn", "arcade":"store_computer.tscn"}.get(id, ""))
-	if not String(scene_name).is_empty():
-		_prop_to(rig, String(scene_name), Vector3.ZERO, 0.42 if id == "cart" else 0.55, PI if id == "cart" else 0.0)
-	else:
-		var body := MeshInstance3D.new(); var mesh := BoxMesh.new(); mesh.size = Vector3(0.62, 0.52, 0.58) if id != "hottub" else Vector3(0.78, 0.45, 0.78); body.mesh = mesh
-		var mat := StandardMaterial3D.new(); mat.albedo_color = Color("3b3b3c") if broken else color; mat.roughness = 0.8; mesh.material = mat; rig.add_child(body)
-		if id == "silo":
-			var cylinder := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.32; cm.bottom_radius = 0.38; cm.height = 0.9; cylinder.mesh = cm; cylinder.position.y = 0.28; cm.material = mat; rig.add_child(cylinder)
-	var lamp := MeshInstance3D.new(); var sphere := SphereMesh.new(); sphere.radius = 0.075; sphere.height = 0.15; lamp.mesh = sphere; lamp.position = Vector3(0, 0.42, 0.3)
-	var lamp_mat := StandardMaterial3D.new(); lamp_mat.albedo_color = Color("6d2525") if broken else Color("6aff9a"); lamp_mat.emission_enabled = true; lamp_mat.emission = Color("b23838") if broken else Color("24d96b"); lamp_mat.emission_energy_multiplier = 1.2; sphere.material = lamp_mat; rig.add_child(lamp); _lamps.append(lamp)
-	if broken: _add_smoke(rig)
-	if not broken:
-		var fan := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(0.46, 0.035, 0.08); fan.mesh = fm; fan.position = Vector3(0, 0.34, -0.32); fm.material = _mat(Color("2a3034")); rig.add_child(fan); _fans.append(fan)
-
-func _add_smoke(parent: Node3D) -> void:
-	var smoke := CPUParticles3D.new(); smoke.name = "FaultVapor"; smoke.amount = 14; smoke.lifetime = 1.8; smoke.one_shot = false; smoke.position = Vector3(0, 0.58, 0); smoke.direction = Vector3(0, 1, 0); smoke.spread = 25.0; smoke.gravity = Vector3(0, 0.25, 0); smoke.color = Color(0.34, 0.34, 0.36, 0.42); smoke.scale_amount_min = 0.04; smoke.scale_amount_max = 0.13; parent.add_child(smoke)
 
 func _add_buy(at: Vector3, tier_id: String) -> void:
 	var area := _interactable(String(_tier(tier_id).get("name", tier_id)), "Buy", at, 2.1)

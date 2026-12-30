@@ -21,10 +21,23 @@ func test_depot_builds_headless(t) -> void:
 	var depot := Depot.new()
 	var ctx := FakeContext.new()
 	ctx.farm.buy("toaster")
-	depot.build(Node3D.new(), ctx)
+	var world := Node3D.new()
+	depot.build(world, ctx)
 	t.check(depot.get_node_or_null("BitcornDepotFurnishing") != null, "depot furnishing root is built")
 	t.check(depot.get_node("BitcornDepotFurnishing").get_child_count() > 10, "depot builds lights, fixtures and displays without the game")
 	depot.free()
+	world.free()
+
+func test_rig_models(t) -> void:
+	for tier in Farm.TIERS:
+		for broken in [false, true]:
+			var model := Depot.Rigs.build(tier.id, broken)
+			t.check(model.get_child_count() > 0, "%s produces a rig" % tier.id)
+			t.check(model.has_node("FaultVapor") == broken, "%s smoke follows damage" % tier.id)
+			model.free()
+	var unknown := Depot.Rigs.build("unknown", false)
+	t.check(unknown is Node3D, "unknown rigs have a safe empty root")
+	unknown.free()
 
 func test_farm_price_independent_coin_and_capacity(t) -> void:
 	var farm := Farm.new()
