@@ -325,4 +325,3 @@ func _silo() -> void:
 	for y in [0.856, 1.565]:
 		box(self, Vector3(0.46, 0.044, 0.064), Vector3(-0.066, y, 0.568), GOLD)
 	_fan(Vector3(0, 0.596, 0.51), 0.123)
-
