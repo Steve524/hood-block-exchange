@@ -71,6 +71,8 @@ func on_back(_unused_page = null, _phone = null) -> bool:
 	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
 		var active: Dictionary = _ctx.active_call()
 		if not active.is_empty():
+			if String(active.get("status", "")) == "chosen":
+				return false
 			_ctx.call_hangup(int(active.get("token", 0)))
 			return true
 	if _stack.is_empty():
@@ -154,6 +156,10 @@ func _render() -> void:
 		if active.get("status", "") == "ringing": call_ui.build_ringing(_page, _ui, _ctx, int(active.get("token", 0)))
 		else: call_ui.build_answered(_page, _ui, _ctx, active)
 		return
+	if _route == "call_result":
+		var result_ui := CallUI.new()
+		result_ui.build_result(_page, _ui, _ctx, _ctx.call_result())
+		return
 	var title := _t("BLOCKX / LIVE")
 	match _route:
 		"market": title = _t("BLOCKX / STOCKS") if _kind == "stock" else _t("BLOCKX / CRYPTO")
@@ -186,6 +192,14 @@ func _refresh() -> void:
 			_render()
 			return
 		if active.is_empty() and _route == "call":
+			if _ctx.has_method("call_result") and not _ctx.call_result().is_empty():
+				_route = "call_result"
+				_render()
+				return
+			_route = "home"
+			_render()
+			return
+		if _route == "call_result" and (not _ctx.has_method("call_result") or _ctx.call_result().is_empty()):
 			_route = "home"
 			_render()
 			return

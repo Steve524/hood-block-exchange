@@ -38,6 +38,7 @@ var _save: Node
 var _timer: Timer
 var _ring_timer: Timer
 var _call_land_timer: Timer
+var _call_result_timer: Timer
 var _feed: Array[Dictionary] = []
 var _news_seq := 0
 var _last_day := 0
@@ -49,6 +50,7 @@ var _synced := false
 var _client_cash := 0
 var _client_pnl := 0.0
 var _client_call: Dictionary = {}
+var _call_result: Dictionary = {}
 var _host_account := ""
 var _active_account := ""
 var _accounts: Dictionary = {}
@@ -112,6 +114,12 @@ func _mod_init(api, mod) -> void:
 		if is_instance_valid(calls) and calls._active.get("status") == "chosen":
 			_land_call(int(calls._active.get("token", -1))))
 	add_child(_call_land_timer)
+	_call_result_timer = Timer.new()
+	_call_result_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_call_result_timer.wait_time = 3.0
+	_call_result_timer.one_shot = true
+	_call_result_timer.timeout.connect(_clear_call_result)
+	add_child(_call_result_timer)
 	_connect(_state, "day_changed", _on_day_changed)
 	_connect(_save, "saved", _on_saved)
 	_connect(_save, "household_wiped", _on_wiped)
@@ -268,6 +276,10 @@ func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 	return result
 func _land_call(token: int) -> void:
 	if _call_land_timer != null: _call_land_timer.stop()
+	var tape := calls.tape(token) if is_instance_valid(calls) else {}
+	if not tape.is_empty():
+		_call_result = tape
+		if _call_result_timer != null: _call_result_timer.start()
 	if is_instance_valid(calls): calls.land(token)
 	_sweep_dead()
 	_each_account(_sweep_liquidations)
@@ -275,6 +287,9 @@ func _land_call(token: int) -> void:
 
 func call_land(token: int) -> void:
 	if not _is_client(): _land_call(token)
+
+func call_result() -> Dictionary:
+	return _call_result.duplicate(true)
 func call_hangup(token: int, account: String = "") -> void:
 	if _is_client():
 		_stop_ring_sound()
@@ -599,6 +614,8 @@ func _install_depot(world: Node) -> void:
 func _on_session_ended(_reason: String) -> void:
 	_stop_ring_sound()
 	if _call_land_timer != null: _call_land_timer.stop()
+	if _call_result_timer != null: _call_result_timer.stop()
+	_call_result.clear()
 	if _timer != null:
 		_timer.stop()
 	_world = null
@@ -629,6 +646,11 @@ func _on_ring_beep() -> void:
 	var sfx: Variant = hood.get_autoload("Sfx") if is_instance_valid(hood) else null
 	if is_instance_valid(sfx) and sfx.has_method("play_ui"):
 		sfx.call("play_ui", &"phone_ring", -8.0)
+
+
+func _clear_call_result() -> void:
+	_call_result.clear()
+	_emit_ticked()
 
 
 func _on_wiped() -> void:
@@ -710,7 +732,7 @@ func _on_day_changed(next_day: int) -> void:
 func _on_saved() -> void:
 	if not can_play() or _is_client() or _store == null:
 		return
-	if is_instance_valid(calls) and calls._active.get("status") == "chosen": calls.land(int(calls._active.get("token", -1)))
+	if is_instance_valid(calls) and calls._active.get("status") == "chosen": _land_call(int(calls._active.get("token", -1)))
 	var saved: Variant = _call(market, "to_save", [], {})
 	if saved is Dictionary and is_instance_valid(calls): saved["calls"] = calls.to_save()
 	if not saved is Dictionary or saved.is_empty():
