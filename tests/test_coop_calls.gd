@@ -245,6 +245,9 @@ func test_host_wins_and_clients_return_to_their_pages(t) -> void:
 	for client in [crew.a, crew.b]:
 		t.check(client.active_call().is_empty() and client.hood.page == &"bank", "host answers, both clients return")
 	crew.host.call_choose(1, 0)
+	t.check(crew.host.plays == 0 and crew.host.active_call().get("reply", "") != "", "the reply shows before the scene starts")
+	crew.host._call_land_timer.timeout.emit()
+	t.check(crew.host.plays == 1 and crew.host.calls._active.get("status") == "chosen", "the scene starts without landing the outcome")
 	crew.host._call_player.finished.emit(1)
 	crew.flush()
 	t.check(crew.host.plays == 1 and not crew.host.call_result().is_empty(), "host keeps local playback and result")

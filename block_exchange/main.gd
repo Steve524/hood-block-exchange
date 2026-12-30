@@ -336,8 +336,8 @@ func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 	if remote:
 		if _call_land_timer != null: _call_land_timer.start(Calls.SCENE_SECONDS)
 		return {"ok": true, "call": calls.view(token), "tape": calls.tape(token)}
+	# The reply stays readable first; the timeout then starts the scene.
 	if _call_land_timer != null: _call_land_timer.start(3.0)
-	_play_call(calls.view(token), calls.tape(token))
 	_emit_ticked()
 	return result
 
@@ -346,7 +346,11 @@ func _on_call_timeout() -> void:
 		if _client_call.get("status") == "chosen":
 			_play_call(_client_call, _client_tape)
 	elif calls._active.get("status") == "chosen":
-		_land_call(calls._active.token)
+		var token: int = calls._active.token
+		if calls._active.owner == _host_account:
+			_play_call(calls.view(token), calls.tape(token))
+		else:
+			_land_call(token)
 
 func _new_call_player() -> Node:
 	var path := _base_dir.path_join("ui/cutscene.gd")
