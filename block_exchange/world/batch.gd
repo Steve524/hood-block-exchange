@@ -17,6 +17,7 @@ static func merge(root: Node3D, separate: Array = []) -> void:
 	var fixed := MeshInstance3D.new()
 	fixed.name = "StaticParts"
 	fixed.mesh = mesh
+	fixed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(fixed)
 
 static func _gather(parent: Node3D, transform: Transform3D, separate: Array, groups: Dictionary) -> void:
