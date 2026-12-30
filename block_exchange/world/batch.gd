@@ -29,15 +29,19 @@ static func _gather(parent: Node3D, transform: Transform3D, separate: Array, gro
 		if not child is MeshInstance3D or child.mesh == null:
 			continue
 		var mesh: Mesh = child.mesh
+		var had_null_material := false
 		for i in mesh.get_surface_count():
 			var material: Material = child.get_active_material(i)
 			if material == null:
+				had_null_material = true
 				material = _fallback()
 			if not groups.has(material):
 				var surface := SurfaceTool.new()
 				surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 				groups[material] = surface
 			groups[material].append_from(mesh, i, local)
+		if had_null_material:
+			child.material_override = _fallback()
 		child.free()
 
 static func _fallback() -> StandardMaterial3D:
