@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 ## Seeded, clock-independent price simulation and serializable market state.
 
 signal news(item: Dictionary)
@@ -166,7 +166,6 @@ func mooning(symbol: String) -> bool:
 func can_trade(symbol: String) -> bool:
 	var data := asset(symbol)
 	return not data.is_empty() and not data.dead and not data.halted
-
 
 
 func apply_effect(symbol: String, effect: Dictionary) -> void:

@@ -1,4 +1,4 @@
-﻿extends Node
+extends Node
 
 signal ticked
 signal news_posted(item: Dictionary)
@@ -46,6 +46,7 @@ var _exchange_net
 var _synced := false
 var _client_cash := 0
 var _client_pnl := 0.0
+var _client_call: Dictionary = {}
 var _host_account := ""
 var _active_account := ""
 var _accounts: Dictionary = {}
@@ -189,28 +190,52 @@ func cash_available() -> int:
 func _calls_may_ring() -> bool:
 	if not bool(setting("calls")) or not can_play() or _is_client(): return false
 	if is_instance_valid(_state) and not bool(_state.get("clock_running")): return false
+	var ui_manager: Variant = hood.get_autoload("UIManager") if is_instance_valid(hood) else null
+	if is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")): return false
 	var quest: Variant = hood.get_autoload("QuestLog") if is_instance_valid(hood) else null
-	if is_instance_valid(quest) and quest.has_method("ringing_call") and bool(quest.call("ringing_call")): return false
+	if is_instance_valid(quest) and quest.has_method("ringing_call") and StringName(quest.call("ringing_call")) != &"": return false
+	var phone_window: Variant = hood.get_autoload("PhoneWindow") if is_instance_valid(hood) else null
+	if is_instance_valid(phone_window) and float(phone_window.get("_ring_left")) > 0.0: return false
+	var player: Variant = hood.player() if is_instance_valid(hood) and hood.has_method("player") else null
+	if is_instance_valid(player):
+		for method in ["is_dead", "is_driving", "is_in_fight"]:
+			if player.has_method(method) and bool(player.call(method)): return false
 	return true
 
 func _on_call_rang(call: Dictionary) -> void:
 	if _exchange_net != null and not _is_client():
-		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_ring", "call": call})
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_ring", "token": int(call.get("token", 0))})
+	if is_instance_valid(hood) and is_instance_valid(hood.phone):
+		hood.phone.open(_mod_id)
+		var sfx: Variant = hood.get_autoload("Sfx")
+		if is_instance_valid(sfx) and sfx.has_method("play_ui"): sfx.call("play_ui", &"phone_ring", -8.0)
 	_emit_ticked()
 
-func _on_call_ended(_token: int) -> void: _emit_ticked()
-func active_call() -> Dictionary: return calls._active.duplicate(true) if is_instance_valid(calls) else {}
+func _on_call_ended(token: int) -> void:
+	if _exchange_net != null and not _is_client():
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
+	_emit_ticked()
+func active_call() -> Dictionary: return _client_call.duplicate(true) if _is_client() else (calls._active.duplicate(true) if is_instance_valid(calls) else {})
 func call_answer(token: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_answer", [token])
-	return calls.answer(token, account if not account.is_empty() else _active_account)
+	var result := calls.answer(token, account if not account.is_empty() else _active_account)
+	if result.get("ok", false): result["call"] = calls.view(token); _emit_ticked()
+	return result
 func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_choose", [token, index])
-	return calls.choose(token, account if not account.is_empty() else _active_account, index)
+	var result := calls.choose(token, account if not account.is_empty() else _active_account, index)
+	if result.get("ok", false):
+		calls.land(token)
+		_sweep_dead()
+		_each_account(_sweep_liquidations)
+		_exchange_net.publish()
+	return result
 func call_land(token: int) -> void:
 	if not _is_client(): calls.land(token)
-func call_hangup(token: int, _account: String = "") -> void:
+func call_hangup(token: int, account: String = "") -> void:
 	if _is_client(): _client_request("call_hangup", [token]); return
-	calls.ignore(token)
+	calls.set_participants(hood.net.peers().size() + 1 if is_instance_valid(hood) else 1)
+	calls.hangup(token, account if not account.is_empty() else _active_account)
 
 
 func farm_rigs() -> Array[Dictionary]:
@@ -562,7 +587,13 @@ func _on_tick() -> void:
 	if not is_instance_valid(_state) or not bool(_state.get("clock_running")):
 		return
 	_call(market, "tick", [_ticks_per_day()])
-	if is_instance_valid(calls): calls.tick(1.0 / float(_ticks_per_day()), _calls_may_ring())
+	if is_instance_valid(calls):
+		calls.set_participants(hood.net.peers().size() + 1)
+		if not bool(setting("calls")) and not calls._active.is_empty(): calls.ignore(int(calls._active.get("token", -1)))
+		if not calls._active.is_empty() and String(calls._active.get("owner", "")) != "":
+			var owner_peer := _peer_for(String(calls._active.owner))
+			if owner_peer <= 0 and calls._active.get("status") == "choosing": calls.ignore(int(calls._active.get("token", -1)))
+		calls.tick(1.0 / float(_ticks_per_day()), _calls_may_ring(), TICK_SECONDS)
 	_sweep_dead()
 	_each_account(func():
 		_flush_pending()
@@ -993,6 +1024,11 @@ func _net_apply(packet: Dictionary) -> void:
 		portfolio.setup(market.assets())
 		_client_cash = maxi(0, int(own.get("cash", 0)))
 		_client_pnl = float(own.get("pnl", 0.0))
+	if kind == "call_end":
+		_client_call.clear()
+	if kind == "call_ring":
+		_client_call = {"token": int(packet.get("token", 0)), "status": "ringing"}
+		if is_instance_valid(hood) and is_instance_valid(hood.phone): hood.phone.open(_mod_id)
 	if kind == "news" and packet.get("item") is Dictionary:
 		var item: Dictionary = packet.item.duplicate(true)
 		_feed.push_front(item)
@@ -1002,5 +1038,9 @@ func _net_apply(packet: Dictionary) -> void:
 		var preference := str(packet.get("setting", ""))
 		if preference.is_empty() or bool(setting(preference)):
 			hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
-	if kind == "result" and packet.get("result") is Dictionary: trade_result.emit(packet.result)
+	if kind == "result" and packet.get("result") is Dictionary:
+		var result: Dictionary = packet.result
+		if result.get("op") == "call_answer" and result.get("call") is Dictionary: _client_call = result.call
+		elif result.get("op") == "call_choose": _client_call.clear()
+		trade_result.emit(result)
 	_emit_ticked()

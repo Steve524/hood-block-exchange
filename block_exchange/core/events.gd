@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 ## Weighted story arcs; all random choices use the market's generator.
 
 # About three beats per stock day / four per crypto day for three-step arcs.
@@ -134,7 +134,6 @@ func _try_start(kind: String) -> void:
 		_active.erase(running)
 
 
-
 func _resolve_tip(running: Dictionary, follow: Dictionary) -> void:
 	var market = _market.get_ref()
 	if follow.tip_real:
@@ -193,7 +192,6 @@ func _fire(running: Dictionary, step_id: String) -> void:
 	var effect: Dictionary = step.get("effect", {})
 	var symbols := PackedStringArray()
 	var subject: Dictionary = {}
-	var item: Dictionary = {}
 	for symbol in running.symbols.duplicate():
 		var asset: Dictionary = market.asset(symbol)
 		if asset.is_empty() or asset.get("dead", false):
@@ -205,10 +203,7 @@ func _fire(running: Dictionary, step_id: String) -> void:
 	if not symbols.is_empty():
 		var move := float(effect.get("jump", effect.get("drift", 0.0)))
 		var tone := "good" if move > 0 else ("bad" if move < 0 or effect.get("rug", false) else "wild")
-		var arc: Dictionary = _arcs.get(running.id, {})
-		item = {"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false), "arc_id": running.id}
-	if not symbols.is_empty():
-		market.news.emit(item)
+		market.news.emit({"day": market.day, "headline": _fill(_variant(step.headline), subject), "body": _fill(_variant(step.get("body", "")), subject), "symbols": symbols, "tone": tone, "tip_id": running.get("tip_id", ""), "tip_status": "real" if running.has("tip_id") else "", "tip_actionable": running.get("tip_actionable", false)})
 	if not running.symbols.is_empty():
 		for follow in step.get("next", []):
 			running.pending.append({"due": _time + float(follow.after_days), "options": follow.options.duplicate(true)})
@@ -247,8 +242,7 @@ func from_save(data: Dictionary) -> void:
 				if valid and absf(total - 1.0) <= 0.0001:
 					pending.append(follow.duplicate(true))
 			if not symbols.is_empty() and not pending.is_empty():
-				var restored := {"id": running.id, "symbols": symbols, "pending": pending}
-				_active.append(restored)
+				_active.append({"id": running.id, "symbols": symbols, "pending": pending})
 	_cooldowns.clear()
 	if data.get("cooldowns") is Dictionary:
 		for id in data.cooldowns:
@@ -258,5 +252,3 @@ func from_save(data: Dictionary) -> void:
 
 func _number(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value))
-
-

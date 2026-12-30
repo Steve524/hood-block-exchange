@@ -1,8 +1,9 @@
-﻿extends RefCounted
+extends RefCounted
 ## All game state comes through ctx. Rebuild only when navigating.
 
 const Chart := preload("chart.gd")
 const Degen := preload("degen.gd")
+const CallUI := preload("call.gd")
 const UP := Color(0.36, 0.86, 0.46)
 const DOWN := Color(1.0, 0.37, 0.36)
 const GOLD := Color(0.98, 0.8, 0.16)
@@ -137,6 +138,12 @@ func _render() -> void:
 	for child: Node in _page.get_children():
 		_page.remove_child(child)
 		child.queue_free()
+	if _route == "call":
+		var call_ui := CallUI.new()
+		var active: Dictionary = _ctx.active_call()
+		if active.get("status", "") == "ringing": call_ui.build_ringing(_page, _ui, _ctx, int(active.get("token", 0)))
+		else: call_ui.build_answered(_page, _ui, _ctx, active)
+		return
 	var title := _t("BLOCKX / LIVE")
 	match _route:
 		"market": title = _t("BLOCKX / STOCKS") if _kind == "stock" else _t("BLOCKX / CRYPTO")
@@ -162,6 +169,16 @@ func _render() -> void:
 
 
 func _refresh() -> void:
+	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+		var active: Dictionary = _ctx.active_call()
+		if not active.is_empty() and _route != "call":
+			_route = "call"
+			_render()
+			return
+		if active.is_empty() and _route == "call":
+			_route = "home"
+			_render()
+			return
 	if not is_instance_valid(_page):
 		_disconnect()
 		return

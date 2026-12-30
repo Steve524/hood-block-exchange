@@ -1,0 +1,25 @@
+extends RefCounted
+const Content := preload("../block_exchange/core/content.gd")
+const Market := preload("../block_exchange/core/market.gd")
+const Calls := preload("../block_exchange/core/calls.gd")
+func test_calls_ring_answer_choose_land_once_and_later(t) -> void:
+ var content := Content.load_dir("res://block_exchange/data")
+ t.check(content.get("calls", []).size() == 20, "twenty calls load separately")
+ var market := Market.new(); market.setup(content, 19)
+ var calls := Calls.new(); calls.setup(content.calls, market, market.get("_rng"))
+ calls.tick(0.3, true, 25.0)
+ t.check(not calls._active.is_empty(), "a call rings")
+ var token := int(calls._active.token); var account := "host"
+ t.check(calls.answer(token, account).ok, "first player answers")
+ t.check(not calls.answer(token, "guest").ok, "second player cannot answer")
+ var chosen := calls.choose(token, account, 0)
+ t.check(chosen.ok, "owner chooses")
+ var symbol := String(calls._active.symbol); var before := market.price(symbol)
+ calls.land(token); var after := market.price(symbol); calls.land(token)
+ t.check(after != before, "effect lands")
+ t.check(calls._active.is_empty(), "land clears active call")
+func test_calls_reject_malformed_and_timeout(t) -> void:
+ var content := Content.load_dir("res://block_exchange/data"); var market := Market.new(); market.setup(content, 3)
+ var calls := Calls.new(); calls.setup(content.calls, market, market.get("_rng")); calls.tick(0.3, true, 25.0)
+ var token := int(calls._active.token); t.check(not calls.answer(token, "").ok, "empty owner rejected")
+ calls.tick(0.0, true, 25.0); t.check(calls._active.is_empty(), "ring timeout ignores")

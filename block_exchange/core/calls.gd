@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 ## Standalone phone-call scheduler. Market is duck-typed and only used for assets,
 ## effects and news. Pre-choice state is intentionally not checkpointed.
 signal rang(call: Dictionary)
@@ -10,11 +10,13 @@ var _calls: Array[Dictionary] = []
 var _market
 var _rng: RandomNumberGenerator
 var _time := 0.0
+var _real_time := 0.0
 var _next_due := 0.2
 var _token := 0
 var _heard := {}
 var _active: Dictionary = {}
 var _later: Array[Dictionary] = []
+var _participants := 1
 
 func setup(calls: Array, market, rng) -> void:
 	_calls.clear()
@@ -36,9 +38,14 @@ func setup(calls: Array, market, rng) -> void:
 						if shot is Dictionary: shot.erase("stage")
 			_calls.append(row)
 
-func tick(delta_days: float, may_ring: bool = true) -> void:
+func set_participants(count: int) -> void: _participants = maxi(1, count)
+
+func tick(delta_days: float, may_ring: bool = true, real_seconds: float = -1.0) -> void:
 	if not is_finite(delta_days) or delta_days < 0.0: return
 	_time += delta_days
+	_real_time += real_seconds if real_seconds >= 0.0 else delta_days * 86400.0
+	if not _active.is_empty() and _real_time >= float(_active.get("deadline", INF)):
+		ignore(int(_active.get("token", -1)))
 	for i in range(_later.size() - 1, -1, -1):
 		var later: Dictionary = _later[i]
 		if float(later.due) <= _time + 0.000001:
@@ -53,11 +60,15 @@ func tick(delta_days: float, may_ring: bool = true) -> void:
 		var asset: Dictionary = _market.asset(symbol)
 		if asset.is_empty() or bool(asset.get("dead", false)) or bool(asset.get("halted", false)): continue
 		available.append(call)
-	if available.is_empty(): return
+	if available.is_empty():
+		if _heard.size() >= _calls.size():
+			_heard.clear()
+			_next_due = _time + _rng.randf_range(0.6, 1.0)
+		return
 	var selected: Dictionary = available[_rng.randi_range(0, available.size() - 1)]
 	var symbol := _resolve_symbol(selected)
 	_token += 1
-	_active = {"token": _token, "id": String(selected.id), "symbol": symbol, "status": "ringing", "owner": "", "started": _time, "deadline": _time + RING_SECONDS / 86400.0}
+	_active = {"token": _token, "id": String(selected.id), "symbol": symbol, "status": "ringing", "owner": "", "started": _time, "deadline": _real_time + RING_SECONDS, "hangups": {}}
 	rang.emit({"token": _token, "id": String(selected.id)})
 
 func answer(token: int, account: String) -> Dictionary:
@@ -68,8 +79,14 @@ func answer(token: int, account: String) -> Dictionary:
 	if call.is_empty(): return {"ok": false, "error": "Unknown call."}
 	_active.status = "choosing"
 	_active.owner = account
-	_active.deadline = _time + ANSWER_SECONDS / 86400.0
+	_active.deadline = _real_time + ANSWER_SECONDS
 	return {"ok": true, "id": String(call.id), "symbol": String(_active.symbol)}
+
+func view(token: int) -> Dictionary:
+	if _active.is_empty() or int(_active.get("token", -1)) != token: return {}
+	var call := _call_by_id(String(_active.id))
+	if call.is_empty(): return {}
+	return {"token": token, "status": _active.get("status", ""), "caller": call.get("caller", ""), "place": call.get("place", ""), "opener": call.get("opener", ""), "choices": call.get("choices", []).duplicate(true)}
 
 func choose(token: int, account: String, index: int) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer active."}
@@ -94,9 +111,16 @@ func land(token: int) -> void:
 	_active.landed = true
 	_heard[String(call.id)] = true
 	_schedule_later(String(_active.symbol), call.get("later", {}), outcome)
-	ended.emit(token)
 	_active.clear()
+	ended.emit(token)
 	_next_due = _time + _rng.randf_range(0.6, 1.0)
+
+func hangup(token: int, account: String) -> void:
+	if _active.is_empty() or int(_active.get("token", -1)) != token: return
+	var hangups: Dictionary = _active.get("hangups", {})
+	hangups[account] = true
+	_active.hangups = hangups
+	if hangups.size() >= _participants: ignore(token)
 
 func ignore(token: int) -> void:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return
@@ -104,19 +128,20 @@ func ignore(token: int) -> void:
 	if call.is_empty(): _active.clear(); return
 	_apply_news(String(_active.symbol), call.get("ignored", {}))
 	_heard[String(call.id)] = true
-	ended.emit(token)
 	_active.clear()
+	ended.emit(token)
 	_next_due = _time + _rng.randf_range(0.6, 1.0)
 
 func to_save() -> Dictionary:
 	# Ringing and choosing are transient. A selected outcome is made durable by
 	# landing before the host checkpoints, so a restore cannot duplicate it.
-	return {"time": _time, "next_due": _next_due, "heard": _heard.duplicate(), "later": _later.duplicate(true), "active": ({"token": _active.token, "id": _active.id, "symbol": _active.symbol, "status": "chosen", "owner": _active.owner, "choice": _active.choice, "outcome": _active.outcome, "landed": true} if _active.get("status") == "chosen" and _active.get("landed", false) else {})}
+	return {"time": _time, "real_time": _real_time, "next_due": _next_due, "heard": _heard.duplicate(), "later": _later.duplicate(true), "active": ({"token": _active.token, "id": _active.id, "symbol": _active.symbol, "status": "chosen", "owner": _active.owner, "choice": _active.choice, "outcome": _active.outcome, "landed": true} if _active.get("status") == "chosen" and _active.get("landed", false) else {})}
 
 func from_save(data: Dictionary) -> void:
 	_active.clear(); _later.clear(); _heard.clear()
 	if not data is Dictionary: return
 	_time = maxf(0.0, float(data.get("time", 0.0))) if _number(data.get("time")) else 0.0
+	_real_time = maxf(0.0, float(data.get("real_time", 0.0))) if _number(data.get("real_time")) else 0.0
 	_next_due = maxf(_time, float(data.get("next_due", _time + 0.2))) if _number(data.get("next_due")) else _time + 0.2
 	if data.get("heard") is Dictionary: _heard = data.heard.duplicate()
 	if data.get("later") is Array:
@@ -155,7 +180,7 @@ func _apply_news(symbol: String, outcome: Dictionary) -> void:
 
 func _schedule_later(symbol: String, later: Variant, outcome: Dictionary) -> void:
 	if not later is Dictionary or not _number(later.get("after_days")): return
-	var key := "up" if float(outcome.get("effect", {}).get("jump", 0.0)) >= 0.0 else "down"
+	var key := "up" if _rng.randf() < 0.5 else "down"
 	var selected: Variant = later.get(key)
 	if selected is Dictionary: _later.append({"due": _time + float(later.after_days), "symbol": symbol, "outcome": selected.duplicate(true)})
 

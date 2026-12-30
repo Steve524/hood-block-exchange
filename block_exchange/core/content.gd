@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 ## Validates independent JSON packs before they reach the simulation.
 
 const Market = preload("market.gd")
