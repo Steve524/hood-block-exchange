@@ -240,18 +240,26 @@ func _fridge() -> void:
 		var door := fridge.find_child("Fridge_Door", true, false) as Node3D
 		if door:
 			door.rotate_y(1.12)
-	for y in [0.44, 0.91, 1.39]:
+	for y in [0.42, 0.86, 1.28]:
 		box(self, Vector3(0.73, 0.043, 0.15), Vector3(0, y, 0.29), INK)
 		box(self, Vector3(0.69, 0.024, 0.03), Vector3(0, y, 0.37), "34ff57", 1.4)
 		for x in [-0.195, 0.14]:
 			_fan(Vector3(x, y + 0.17, 0.28), 0.135)
-	_cable([Vector3(-0.24, 1.4, 0.25), Vector3(-0.28, 1.34, 0.51), Vector3(-0.42, 0.58, 0.56), Vector3(-0.54, 0.37, 0.48), Vector3(-0.59, 0.39, 0.27), Vector3(-0.56, 1.52, -0.35), Vector3(0, 1.55, -0.4)], INK, 0.027)
-	_cable([Vector3(-0.06, 0.91, 0.34), Vector3(-0.04, 0.84, 0.54), Vector3(-0.22, 0.15, 0.62), Vector3(-0.4, 0.07, 0.65), Vector3(-0.64, 0.1, 0.29), Vector3(-0.31, 0.3, -0.28)], "b42b14", 0.021)
+	_cable([
+		Vector3(-0.24, 1.29, 0.25), Vector3(-0.28, 1.24, 0.51),
+		Vector3(-0.42, 0.58, 0.56), Vector3(-0.54, 0.37, 0.48),
+		Vector3(-0.59, 0.39, 0.27), Vector3(-0.56, 1.52, -0.35), Vector3(0, 1.55, -0.4)
+	], INK, 0.027)
+	_cable([
+		Vector3(-0.06, 0.86, 0.34), Vector3(-0.04, 0.8, 0.54),
+		Vector3(-0.19, 0.48, 0.55), Vector3(-0.46, 0.15, 0.56),
+		Vector3(-0.55, 0.07, 0.53), Vector3(-0.64, 0.1, 0.29), Vector3(-0.31, 0.3, -0.28)
+	], "b42b14", 0.021)
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 1.04, 0.51)
 	light.omni_range = 1.42
 	light.light_color = Color("43ff66")
-	light.light_energy = 2.4
+	light.light_energy = 0.81
 	add_child(light)
 
 func _tub() -> void:
@@ -263,7 +271,7 @@ func _tub() -> void:
 	for y in [0.14, 0.56]:
 		_drum(Vector3(0, y, 0), 0.71, 0.065, INK)
 		_drum(Vector3(0, y, 0), 0.713, 0.033, STEEL)
-	_drum(Vector3(0, 0.657, 0), 0.638, 0.039, "088bff", 1.15)
+	_drum(Vector3(0, 0.657, 0), 0.638, 0.039, "087de9", 0.85)
 	_tower(Vector3(-0.205, 0.54, -0.026), 0.19, true)
 	_tower(Vector3(0.191, 0.52, 0), -0.13)
 	if _fault:
@@ -275,7 +283,7 @@ func _tub() -> void:
 
 func _bubble(bubble: Node3D, i: int) -> void:
 	var rise := bubble.create_tween().set_loops()
-	rise.tween_property(bubble, "position:y", 0.83 + i % 4 * 0.05, 0.65 + i * 0.06).from(0.65)
+	rise.tween_property(bubble, "position:y", 0.88 + i % 4 * 0.055, 0.65 + i * 0.06).from(0.65)
 	rise.parallel().tween_property(bubble, "scale", Vector3.ZERO, 0.65 + i * 0.06).from(Vector3.ONE)
 
 func _silo() -> void:
@@ -296,7 +304,9 @@ func _silo() -> void:
 	box(self, Vector3(0.38, 0.68, 0.024), Vector3(-0.066, 1.21, 0.549), "99561b")
 	for row in 8:
 		for col in 5:
-			var kernel := _ball(Vector3(-0.211 + 0.071 * col + 0.009 * (row % 2), 0.928 + row * 0.079, 0.568), 0.041, ["ffae12", "ffd832", "f4910c"][(row + col * 2) % 3], 0.45)
+			var at := Vector3(-0.211 + 0.071 * col + 0.009 * (row % 2), 0.928 + row * 0.079, 0.568)
+			var kernel := _ball(at, 0.041, ["ffae12", "ffd832", "e67b0c"][(row + col * 2) % 3], 0.24)
+			kernel.rotation.z = sin(row * 7.0 + col * 2.0) * 0.48
 			kernel.scale = Vector3(0.87, 1.07, 0.69)
 	for y in [0.856, 1.565]:
 		box(self, Vector3(0.46, 0.044, 0.064), Vector3(-0.066, y, 0.568), GOLD)

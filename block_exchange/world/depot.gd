@@ -109,9 +109,9 @@ func _build_displays() -> void:
 	_display("arcade", Vector3(5.19, 0, -0.05), -PI / 2, 0.52, 2.0)
 	_display("fridge", Vector3(5.33, 0, 1.53), -PI / 2, 0.65, 1.87)
 	_display("hottub", Vector3(3.18, 0, 1.76), PI, 0.76, 1.18)
-	_display("silo", Vector3(5.19, 0, -1.32), -PI / 2, 0.63, 2.52)
-	_warm_light(Vector3(3.9, 2.7, -0.86), 5.0, 2.0)
-	_warm_light(Vector3(3.95, 2.7, 1.15), 4.5, 1.6)
+	_display("silo", Vector3(5.37, 0, -1.32), -1.29, 0.63, 2.52)
+	_warm_light(Vector3(3.9, 2.7, -0.86), 5.0, 1.1)
+	_warm_light(Vector3(3.95, 2.7, 1.15), 4.5, 0.8)
 
 func _display(id: String, at: Vector3, yaw: float, depth: float, height: float) -> void:
 	var stand := Node3D.new()
@@ -147,15 +147,15 @@ func _price_tag(stand: Node3D, tier: Dictionary, at: Vector3) -> void:
 		Rigs.box(stand, Vector3(0.06, at.y, 0.05), Vector3(0, at.y / 2, at.z - 0.05), "303332")
 	Rigs.box(tag, Vector3(0.8, 0.296, 0.044), Vector3.ZERO, "172329")
 	Rigs.box(tag, Vector3(0.77, 0.11, 0.01), Vector3(0, 0.078, 0.024), "ffbd39", 0.54)
+	var price := "$%d / %d GH/s"
+	if _ctx.hood != null:
+		price = _ctx.hood.t("$%d / %d GH/s")
 	for line in 2:
 		var label := Label3D.new()
 		label.double_sided = false
 		label.font_size = 64
 		if ResourceLoader.exists(Rigs.BOLD):
 			label.font = load(Rigs.BOLD)
-		var price := "$%d / %d GH/s"
-		if _ctx.hood != null:
-			price = _ctx.hood.t("$%d / %d GH/s")
 		label.text = tier.name if line == 0 else price % [tier.price, tier.hash]
 		label.pixel_size = 0.001
 		if label.font:
