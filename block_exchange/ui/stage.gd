@@ -131,10 +131,16 @@ func _build_boardroom() -> void:
 	_add_box("LeftWall", Vector3(-6.9, 3.0, -0.7), Vector3(0.25, 6.0, 7.6), WALL)
 	_add_box("RightWall", Vector3(6.9, 3.0, -0.7), Vector3(0.25, 6.0, 7.6), WALL)
 	_add_box("Ceiling", Vector3(0.0, 6.05, -0.7), Vector3(14.0, 0.2, 7.6), Color("52606b"))
-	_add_box("TableTop", Vector3(0.0, 0.9, 0.25), Vector3(6.2, 0.22, 1.55), WOOD)
-	for x in [-2.5, 2.5]:
-		_add_box("TableLeg%s" % str(x), Vector3(x, 0.42, 0.25), Vector3(0.24, 0.75, 1.15), DARK_WOOD)
-	_add_box("TableApron", Vector3(0.0, 0.68, 0.25), Vector3(5.7, 0.25, 1.25), DARK_WOOD)
+	var detailed_table := _load_scene_node(TABLE_SCENE)
+	if detailed_table != null:
+		detailed_table.position = Vector3(0.0, 0.0, 0.25)
+		detailed_table.scale = Vector3(2.6, 1.0, 1.35)
+		add_child(detailed_table)
+	else:
+		_add_box("TableTop", Vector3(0.0, 0.9, 0.25), Vector3(6.2, 0.22, 1.55), WOOD)
+		for x in [-2.5, 2.5]:
+			_add_box("TableLeg%s" % str(x), Vector3(x, 0.42, 0.25), Vector3(0.24, 0.75, 1.15), DARK_WOOD)
+		_add_box("TableApron", Vector3(0.0, 0.68, 0.25), Vector3(5.7, 0.25, 1.25), DARK_WOOD)
 	for x in [-4.0, -2.0, 0.0, 2.0, 4.0]:
 		_add_chair("chair_%s" % str(x), Vector3(x, 0.0, 2.05), 180.0)
 	_add_chair("chair_head", Vector3(0.0, 0.0, -1.72), 0.0)
@@ -147,10 +153,25 @@ func _build_boardroom() -> void:
 	_add_box("DoorFrameTop", Vector3(-4.55, 2.88, -4.34), Vector3(2.18, 0.18, 0.22), TRIM)
 	_add_box("Door", Vector3(-4.55, 1.42, -4.43), Vector3(1.82, 2.72, 0.12), Color("29323d"))
 	_add_box("DoorHandle", Vector3(-3.82, 1.35, -4.58), Vector3(0.08, 0.12, 0.08), Color("d8b36a"))
+	_add_box("OppDoorFrameLeft", Vector3(-5.55, 1.45, 4.05), Vector3(0.18, 2.9, 0.22), TRIM)
+	_add_box("OppDoorFrameRight", Vector3(-3.55, 1.45, 4.05), Vector3(0.18, 2.9, 0.22), TRIM)
+	_add_box("OppDoorFrameTop", Vector3(-4.55, 2.88, 4.05), Vector3(2.18, 0.18, 0.22), TRIM)
+	_add_box("OppDoor", Vector3(-4.55, 1.42, 4.12), Vector3(1.82, 2.72, 0.12), Color("29323d"))
+	_add_box("OppDoorHandle", Vector3(-3.82, 1.35, 4.27), Vector3(0.08, 0.12, 0.08), Color("d8b36a"))
 	for x in [-4.2, 0.0, 4.2]:
 		_add_box("Window%s" % str(x), Vector3(x, 3.18, -4.34), Vector3(2.6, 1.65, 0.08), GLASS)
 		_add_box("WindowBar%s" % str(x), Vector3(x, 3.18, -4.43), Vector3(0.08, 1.65, 0.05), TRIM)
 	_add_box("Whiteboard", Vector3(5.95, 2.3, -2.15), Vector3(0.08, 2.1, 2.45), Color("dce3e7"))
+	var cooler := _load_scene_node("res://scenes/props/water_cooler.tscn")
+	if cooler != null:
+		cooler.position = Vector3(5.8, 0.0, 2.9)
+		cooler.scale = Vector3.ONE * 0.9
+		add_child(cooler)
+	var board_prop := _load_scene_node("res://scenes/props/whiteboard.tscn")
+	if board_prop != null:
+		board_prop.position = Vector3(5.7, 0.0, -2.1)
+		board_prop.scale = Vector3.ONE * 0.8
+		add_child(board_prop)
 	var board_label := _label3d("Q4 SYNERGY\n:)", Color("24405a"), 26)
 	board_label.position = Vector3(5.82, 2.45, -2.15)
 	board_label.rotation_degrees = Vector3(0.0, -90.0, 0.0)
@@ -188,12 +209,15 @@ func _add_actor(data: Dictionary) -> void:
 	var look := String(data.get("look", "caller"))
 	var visual_script: Script = load(VISUAL_SCRIPT) as Script if ResourceLoader.exists(VISUAL_SCRIPT) else null
 	var visual: Node3D = null
+	var model_loaded := false
 	if visual_script != null:
 		visual = visual_script.new() as Node3D
 	if visual != null:
 		var model_path := String(MODEL_PATHS.get(look, MODEL_PATHS.get("caller")))
 		if ResourceLoader.exists(model_path) and visual.has_method("set_model_path"):
 			visual.call("set_model_path", model_path)
+			model_loaded = true
+	if visual != null and model_loaded:
 		root.add_child(visual)
 		_visuals[id] = visual
 		if visual.has_method("set_locomotion"):
@@ -203,8 +227,8 @@ func _add_actor(data: Dictionary) -> void:
 			if visual.has_method("set_locomotion"):
 				visual.call("set_locomotion", 1.35 if pose == "walk" else 3.0)
 		elif pose == "sit":
-			if visual.has_method("play_body_loop"):
-				visual.call("play_body_loop", &"sit_loop")
+			if visual.has_method("set_seated"):
+				visual.call("set_seated", true)
 		elif pose == "talk":
 			if visual.has_method("play_body_loop"):
 				visual.call("play_body_loop", &"talk01_loop")
@@ -222,7 +246,7 @@ func _add_actor(data: Dictionary) -> void:
 				visual.add_child(carried)
 				if visual.has_method("set_carry_prop"):
 					visual.call("set_carry_prop", carried)
-			return
+		return
 	var body := _mesh(Color("8b5b4b"), BoxMesh.new())
 	(body.mesh as BoxMesh).size = Vector3(0.62, 1.0, 0.42)
 	body.position.y = 0.62

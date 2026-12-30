@@ -177,6 +177,8 @@ func _build_window() -> void:
 	_caption.add_theme_color_override("font_shadow_color", Color.BLACK)
 	_caption.add_theme_constant_override("shadow_offset_x", 2)
 	_caption.add_theme_constant_override("shadow_offset_y", 2)
+	if ResourceLoader.exists("res://fonts/ari-w9500.ttf"):
+		_caption.add_theme_font_override("font", load("res://fonts/ari-w9500.ttf"))
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_caption)
 	var hint := Label.new()

@@ -8,23 +8,23 @@
           "caption": "He was gone twelve days. He brought back the same sandwich.",
           "light": "day",
           "actors": [
-            {"id": "board_a", "look": "board_a", "at": [-2.15, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_b", "look": "board_b", "at": [-0.72, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_c", "look": "board_c", "at": [0.72, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_d", "look": "board_d", "at": [2.15, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_e", "look": "board_e", "at": [0, 0, 2.05], "yaw": 0, "pose": "sit"},
-            {"id": "lex", "look": "lex", "at": [-4.55, 0, -3.48], "yaw": 35, "pose": "walk", "carry": "res://assets/Clothing/Hats/CardboardBox.glb"}
+            {"id": "board_a", "look": "board_a", "at": [-2.15, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_b", "look": "board_b", "at": [-0.72, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_c", "look": "board_c", "at": [0.72, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_d", "look": "board_d", "at": [2.15, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_e", "look": "board_e", "at": [0, 0.62, 2.05], "yaw": 0, "pose": "sit"},
+            {"id": "lex", "look": "lex", "at": [-4.55, 0, 3.48], "yaw": 35, "pose": "walk", "carry": "res://assets/Clothing/Hats/CardboardBox.glb"}
           ],
           "props": [
             {"id": "tv", "kind": "monitor", "at": [0, 1.72, -1.72], "yaw": 0, "scale": 1.0, "text": ":)"}
           ],
           "moves": [
-            {"id": "lex", "what": "move", "from": 0.08, "to": 0.78, "value": [3.35, 0, 2.45]}
+            {"id": "lex", "what": "move", "from": 0.08, "to": 0.78, "value": [3.35, 0, -2.45]}
           ],
           "camera": {
-            "from": [5.2, 3.05, 6.65],
-            "to": [3.6, 2.75, 5.35],
-            "look": [0, 1.35, -0.35],
+            "from": [2.8, 1.65, -4.35],
+            "to": [1.5, 1.55, -2.75],
+            "look": [0, 1.05, -0.15],
             "fov": 48
           }
         },
@@ -34,12 +34,12 @@
           "caption": "\"I'm the boss. You're a lamp.\"",
           "light": "day",
           "actors": [
-            {"id": "board_a", "look": "board_a", "at": [-2.15, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_b", "look": "board_b", "at": [-0.72, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_c", "look": "board_c", "at": [0.72, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_d", "look": "board_d", "at": [2.15, 0, -0.84], "yaw": 180, "pose": "sit"},
-            {"id": "board_e", "look": "board_e", "at": [0, 0, 2.05], "yaw": 0, "pose": "sit"},
-            {"id": "lex", "look": "lex", "at": [0, 0, -1.72], "yaw": 0, "pose": "sit"}
+            {"id": "board_a", "look": "board_a", "at": [-2.15, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_b", "look": "board_b", "at": [-0.72, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_c", "look": "board_c", "at": [0.72, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_d", "look": "board_d", "at": [2.15, 0.62, -0.84], "yaw": 180, "pose": "sit"},
+            {"id": "board_e", "look": "board_e", "at": [0, 0.62, 2.05], "yaw": 0, "pose": "sit"},
+            {"id": "lex", "look": "lex", "at": [0, 0.62, -1.72], "yaw": 0, "pose": "sit"}
           ],
           "props": [
             {"id": "tv", "kind": "monitor", "at": [0, 1.47, -1.05], "yaw": 0, "scale": 0.9, "text": ":("}
@@ -48,9 +48,9 @@
             {"id": "tv", "what": "shake", "from": 0.25, "to": 0.82, "value": [0, 0, 0.075]}
           ],
           "camera": {
-            "from": [3.4, 2.55, 4.65],
-            "to": [2.35, 2.25, 3.65],
-            "look": [0, 1.18, -0.72],
+            "from": [2.2, 1.8, -3.85],
+            "to": [1.4, 1.7, -2.85],
+            "look": [0, 1.1, -1.35],
             "fov": 43
           }
         }
