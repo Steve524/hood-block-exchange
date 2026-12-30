@@ -60,6 +60,7 @@ func _warm_light(at: Vector3, radius: float, energy: float) -> void:
 	var light := OmniLight3D.new()
 	light.position = at
 	light.light_color = Color("ffb25e")
+	light.shadow_enabled = false
 	light.light_energy = energy
 	light.omni_range = radius
 	_root.add_child(light)

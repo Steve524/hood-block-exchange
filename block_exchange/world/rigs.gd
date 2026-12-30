@@ -338,6 +338,7 @@ func _fridge() -> void:
 	light.position = Vector3(0, 1.04, 0.51)
 	light.omni_range = 1.42
 	light.light_color = Color("43ff66")
+	light.shadow_enabled = false
 	light.light_energy = 0.81
 	add_child(light)
 
