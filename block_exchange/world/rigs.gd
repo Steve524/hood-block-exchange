@@ -54,25 +54,10 @@ var _rotors: Array[Node3D] = []
 var _bulbs: Array[Node3D] = []
 var _time := 0.0
 var _bubbles: Array[Node3D] = []
-static var _packed: Dictionary = {}
 
 # All models sit at y = 0 and face +Z. Import just the visual models,
 # never the game's interactive storage, physics bodies or save hooks.
 static func build(id: String, broken: bool) -> Node3D:
-	var key := id + ("_broken" if broken else "_working")
-	if _packed.has(key):
-		var stored: Node3D = _packed[key].instantiate()
-		var cached := new()
-		cached.name = "Rig_" + id
-		cached._fault = broken
-		while stored.get_child_count() > 0:
-			var child := stored.get_child(0)
-			stored.remove_child(child)
-			_clear_owner(child)
-			cached.add_child(child)
-		stored.free()
-		cached._collect_motion()
-		return cached
 	var rig := new()
 	rig.name = "Rig_" + id
 	rig._fault = broken
@@ -85,7 +70,6 @@ static func build(id: String, broken: bool) -> Node3D:
 		"silo": rig._silo()
 		_: rig.set_process(false)
 	if broken:
-		# Use overrides so one fault cannot dim the shared showroom materials.
 		for part in rig.find_children("*", "MeshInstance3D", true, false):
 			var original: Material = part.get_active_material(0)
 			if original is ShaderMaterial:
@@ -103,26 +87,7 @@ static func build(id: String, broken: bool) -> Node3D:
 		Batch.merge(rotor)
 	Batch.merge(rig, rig._rotors + rig._bulbs + rig._bubbles)
 	rig._label_motion()
-	var stored := Node3D.new()
-	for child in rig.get_children():
-		var copy := child.duplicate()
-		stored.add_child(copy)
-		_set_owner(copy, stored)
-	var packed := PackedScene.new()
-	packed.pack(stored)
-	stored.free()
-	_packed[key] = packed
 	return rig
-
-static func _clear_owner(node: Node) -> void:
-	node.owner = null
-	for child in node.get_children():
-		_clear_owner(child)
-
-static func _set_owner(node: Node, owner: Node) -> void:
-	node.owner = owner
-	for child in node.get_children():
-		_set_owner(child, owner)
 
 func _label_motion() -> void:
 	for i in _rotors.size():
