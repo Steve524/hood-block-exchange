@@ -337,8 +337,9 @@ func portrait(call_id: String) -> Control:
 	var lens := Camera3D.new()
 	lens.fov = 30.0
 	room.add_child(lens)
-	lens.position = Vector3(0, 1.66, 1.25)
-	frame.tree_entered.connect(func():
+	lens.position = Vector3(0, 1.7, 1.02)
+	# Clothes only go on once the body is ready in the tree.
+	frame.ready.connect(func():
 		room.add_child(body)
 		Cast.dress(body, who)
 		body.play_talk()
@@ -351,6 +352,6 @@ func portrait(call_id: String) -> Control:
 	nod.timeout.connect(func():
 		body.play_talk()
 		var head: Vector3 = body.head_global_transform().origin
-		lens.position = Vector3(0, head.y + 0.1, 1.25))
+		lens.position = Vector3(0, head.y + 0.13, 1.02))
 	frame.add_child(nod)
 	return frame

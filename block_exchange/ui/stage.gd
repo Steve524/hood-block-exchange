@@ -74,7 +74,7 @@ func _show(k: float) -> void:
 	for pair: Array in _mouths:
 		var head: Transform3D = pair[1].head_global_transform()
 		var ahead: Vector3 = -pair[1].global_basis.z.normalized()
-		pair[0].global_position = head.origin + Vector3.UP * 0.085 + ahead * 0.115
+		pair[0].global_position = head.origin + Vector3.UP * 0.015 + ahead * 0.14
 		pair[0].global_rotation = Vector3(0, atan2(ahead.x, ahead.z), 0)
 
 
@@ -405,9 +405,10 @@ func _fish(parent: Node3D, tint: String) -> void:
 	tail.rotation.z = PI / 4
 	Rigs.box(parent, Vector3(0.12, 0.12, 0.03), Vector3(0, 0.17, 0), tint, 0.9).rotation.z = PI / 4
 	Rigs.box(parent, Vector3(0.05, 0.05, 0.23), Vector3(0.1, 0.04, 0), "20242a")
-	_ball(parent, 0.055, Vector3(0.13, 0.04, 0.1), "20242a")
-	_ball(parent, 0.042, Vector3(0.135, 0.04, 0.125), "d8f4ff", 0.8)
-	_ball(parent, 0.016, Vector3(0.14, 0.04, 0.165), "101010")
+	for side in [-1, 1]:
+		_ball(parent, 0.055, Vector3(0.13, 0.04, side * 0.1), "20242a")
+		_ball(parent, 0.042, Vector3(0.135, 0.04, side * 0.125), "d8f4ff", 0.8)
+		_ball(parent, 0.016, Vector3(0.14, 0.04, side * 0.165), "101010")
 
 
 func _make_at(parent: Node3D, what: String, at: Vector3) -> void:
@@ -576,6 +577,8 @@ func _move(row: Array, k: float) -> void:
 	match what:
 		"move":
 			node.position = home.origin + amount * (t * t * (3.0 - 2.0 * t))
+		"go":
+			node.position = home.origin + amount * t
 		"fall":
 			node.position = home.origin + amount * t * t
 		"rise":
