@@ -220,7 +220,6 @@ func _calls_may_ring() -> bool:
 	if not bool(setting("calls")) or not can_play() or _is_client(): return false
 	if is_instance_valid(_state) and not bool(_state.get("clock_running")): return false
 	var ui_manager: Variant = hood.get_autoload("UIManager") if is_instance_valid(hood) else null
-	if is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")): return false
 	var quest: Variant = hood.get_autoload("QuestLog") if is_instance_valid(hood) else null
 	if is_instance_valid(quest) and quest.has_method("ringing_call") and StringName(quest.call("ringing_call")) != &"": return false
 	var phone_window: Variant = ui_manager.call("find_window", &"phone") if is_instance_valid(ui_manager) and ui_manager.has_method("find_window") else null
@@ -230,9 +229,11 @@ func _calls_may_ring() -> bool:
 	if is_instance_valid(player):
 		for method in ["is_dead", "is_downed", "is_session_downed", "is_in_vehicle", "is_driving", "is_ragdolling", "is_spectating", "is_cinematic_body"]:
 			if player.has_method(method) and bool(player.call(method)): return false
-	if is_instance_valid(quest) and quest.has_method("_phone_can_pop") and not bool(quest.call("_phone_can_pop")):
-		return false
-	return true
+	# The game's own rule: any blocking window stops a call, except the phone
+	# itself. An open phone takes the call on its own screen.
+	if is_instance_valid(quest) and quest.has_method("_phone_can_pop"):
+		return bool(quest.call("_phone_can_pop"))
+	return not (is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")))
 
 func _on_call_rang(call: Dictionary) -> void:
 	if _exchange_net != null and not _is_client():

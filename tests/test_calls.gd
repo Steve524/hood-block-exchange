@@ -274,3 +274,52 @@ func test_opening_the_phone_never_hangs_up_but_putting_it_away_does(t) -> void:
 	ctx.status = "chosen"
 	app._phone_closed()
 	t.check(ctx.hangups == 2, "putting it away after choosing keeps the outcome")
+
+
+class RingQuest extends Node:
+	var can_pop := true
+
+	func ringing_call() -> StringName:
+		return &""
+
+	func _phone_can_pop() -> bool:
+		return can_pop
+
+
+class RingWindows extends Node:
+	var cinematic := false
+
+	func has_blocking_window() -> bool:
+		return true
+
+	func find_window(_id: StringName):
+		return null
+
+
+class RingHood extends Node:
+	var quest := RingQuest.new()
+	var windows := RingWindows.new()
+
+	func get_autoload(id: String) -> Node:
+		return quest if id == "QuestLog" else (windows if id == "UIManager" else null)
+
+
+class RingMain extends "res://block_exchange/main.gd":
+	func can_play() -> bool:
+		return true
+
+	func _is_client() -> bool:
+		return false
+
+
+func test_an_open_phone_still_takes_calls(t) -> void:
+	var main := RingMain.new()
+	var fake := RingHood.new()
+	main.hood = fake
+	t.check(main._calls_may_ring(), "the phone being open does not silence it")
+	fake.quest.can_pop = false
+	t.check(not main._calls_may_ring(), "another blocking window does")
+	fake.quest.free()
+	fake.windows.free()
+	fake.free()
+	main.free()
