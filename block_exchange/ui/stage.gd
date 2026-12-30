@@ -251,6 +251,8 @@ func _add_actor(data: Dictionary) -> void:
 			visual.call("set_model_path", model_path)
 			model_loaded = true
 	if visual != null and model_loaded:
+		if data.has("model_scale"):
+			visual.scale = Vector3.ONE * float(data.get("model_scale", 1.0))
 		root.add_child(visual)
 		_visuals[id] = visual
 		if visual.has_method("set_locomotion"):
@@ -275,10 +277,14 @@ func _add_actor(data: Dictionary) -> void:
 		if data.has("carry"):
 			var carried := _load_scene_node(String(data.carry))
 			if carried != null:
-				carried.scale = Vector3.ONE * 0.62
+				carried.scale = Vector3.ONE * float(data.get("carry_scale", 0.82))
 				visual.add_child(carried)
 				if visual.has_method("set_carry_prop"):
 					visual.call("set_carry_prop", carried)
+			var box_marker := _mesh(Color("a46b42"), BoxMesh.new())
+			(box_marker.mesh as BoxMesh).size = Vector3(0.62, 0.46, 0.48)
+			box_marker.position = Vector3(0.0, 0.92, 0.34)
+			root.add_child(box_marker)
 		return
 	var body := _mesh(Color("8b5b4b"), BoxMesh.new())
 	(body.mesh as BoxMesh).size = Vector3(0.62, 1.0, 0.42)
@@ -381,9 +387,14 @@ func _add_monitor(data: Dictionary) -> void:
 	_move_rotations[id] = root.rotation
 	var model := _load_scene_node(MONITOR_SCENE)
 	if model != null:
+		model.scale = Vector3.ONE * 0.42
 		root.add_child(model)
+	var casing := _mesh(Color("4a5056"), BoxMesh.new())
+	(casing.mesh as BoxMesh).size = Vector3(2.2, 1.48, 0.08)
+	casing.position = Vector3(0.0, 0.24, 0.18)
+	root.add_child(casing)
 	var screen := _mesh(Color("09121b"), BoxMesh.new())
-	(screen.mesh as BoxMesh).size = Vector3(2.25, 1.45, 0.055)
+	(screen.mesh as BoxMesh).size = Vector3(1.95, 1.22, 0.055)
 	screen.position = Vector3(0.0, 0.24, 0.22)
 	root.add_child(screen)
 	_add_smiley(root, Vector3(0.0, 0.24, 0.27))
@@ -410,13 +421,14 @@ func _add_smiley(root: Node3D, at: Vector3) -> void:
 
 
 func _add_pixel(root: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
-	var pixel := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	pixel.mesh = mesh
-	pixel.material_override = material
-	pixel.position = at
-	root.add_child(pixel)
+	for depth in [-0.05, 0.05]:
+		var pixel := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		pixel.mesh = mesh
+		pixel.material_override = material
+		pixel.position = at + Vector3(0.0, 0.0, depth)
+		root.add_child(pixel)
 
 
 func _add_ticker(data: Dictionary) -> void:
