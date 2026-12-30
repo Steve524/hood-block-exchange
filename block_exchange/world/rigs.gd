@@ -104,12 +104,19 @@ static func build(id: String, broken: bool) -> Node3D:
 	rig._label_motion()
 	var stored := Node3D.new()
 	for child in rig.get_children():
-		stored.add_child(child.duplicate())
+		var copy := child.duplicate()
+		stored.add_child(copy)
+		_set_owner(copy, stored)
 	var packed := PackedScene.new()
 	packed.pack(stored)
 	stored.free()
 	_packed[key] = packed
 	return rig
+
+static func _set_owner(node: Node, owner: Node) -> void:
+	node.owner = owner
+	for child in node.get_children():
+		_set_owner(child, owner)
 
 func _label_motion() -> void:
 	for i in _rotors.size():
