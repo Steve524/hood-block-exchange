@@ -22,6 +22,10 @@ static func load_dir(dir: String) -> Dictionary:
 	for file in files:
 		if not file.ends_with(".json"):
 			continue
+		# Cutscenes are a UI pack. The cutscene player validates and loads them
+		# separately so a visual scene never becomes a market arc.
+		if file == "cutscenes.json":
+			continue
 		var parser := JSON.new()
 		var handle := FileAccess.open(dir.path_join(file), FileAccess.READ)
 		if handle == null:
