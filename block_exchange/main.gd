@@ -194,8 +194,9 @@ func _calls_may_ring() -> bool:
 	if is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")): return false
 	var quest: Variant = hood.get_autoload("QuestLog") if is_instance_valid(hood) else null
 	if is_instance_valid(quest) and quest.has_method("ringing_call") and StringName(quest.call("ringing_call")) != &"": return false
-	var phone_window: Variant = hood.get_autoload("PhoneWindow") if is_instance_valid(hood) else null
+	var phone_window: Variant = ui_manager.call("find_window", &"phone") if is_instance_valid(ui_manager) and ui_manager.has_method("find_window") else null
 	if is_instance_valid(phone_window) and float(phone_window.get("_ring_left")) > 0.0: return false
+	if is_instance_valid(ui_manager) and bool(ui_manager.get("cinematic")): return false
 	var player: Variant = hood.player() if is_instance_valid(hood) and hood.has_method("player") else null
 	if is_instance_valid(player):
 		for method in ["is_dead", "is_driving", "is_in_fight"]:
@@ -219,21 +220,38 @@ func active_call() -> Dictionary: return _client_call.duplicate(true) if _is_cli
 func call_answer(token: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_answer", [token])
 	var result := calls.answer(token, account if not account.is_empty() else _active_account)
-	if result.get("ok", false): result["call"] = calls.view(token); _emit_ticked()
+	if result.get("ok", false):
+		result["call"] = calls.view(token)
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
+		_emit_ticked()
 	return result
 func call_choose(token: int, index: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_choose", [token, index])
 	var result := calls.choose(token, account if not account.is_empty() else _active_account, index)
 	if result.get("ok", false):
-		calls.land(token)
-		_sweep_dead()
-		_each_account(_sweep_liquidations)
-		_exchange_net.publish()
+		var cutscene_script = load(_base_dir.path_join("ui/cutscene.gd"))
+		if cutscene_script is GDScript and cutscene_script.can_instantiate():
+			var player: Variant = cutscene_script.new()
+			if player.has_signal("finished") and player.has_method("play"):
+				player.finished.connect(func(_finished_token): _land_call(token))
+				player.play(token, String(calls._active.get("id", "")), {"symbol": calls._active.get("symbol", "")})
+			else: _land_call(token)
+		else: _land_call(token)
 	return result
+func _land_call(token: int) -> void:
+	if is_instance_valid(calls): calls.land(token)
+	_sweep_dead()
+	_each_account(_sweep_liquidations)
+	if _exchange_net != null: _exchange_net.publish()
+
 func call_land(token: int) -> void:
 	if not _is_client(): calls.land(token)
 func call_hangup(token: int, account: String = "") -> void:
-	if _is_client(): _client_request("call_hangup", [token]); return
+	if _is_client():
+		_client_call.clear()
+		_client_request("call_hangup", [token])
+		_emit_ticked()
+		return
 	calls.set_participants(hood.net.peers().size() + 1 if is_instance_valid(hood) else 1)
 	calls.hangup(token, account if not account.is_empty() else _active_account)
 

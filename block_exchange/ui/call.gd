@@ -17,6 +17,10 @@ func build_answered(page: VBoxContainer, ui, ctx, call: Dictionary) -> void:
 	_page = page; _ui = ui; _ctx = ctx; _token = int(call.get("token", 0))
 	_page.add_child(_ui.label("INCOMING CALL", 14))
 	_page.add_child(_ui.label(String(call.get("caller", "UNKNOWN NUMBER")), 24))
+	var portrait_script = load("res://mods/block_exchange/ui/cutscene.gd")
+	if portrait_script != null and portrait_script.has_method("portrait"):
+		var bust: Variant = portrait_script.call("portrait", String(call.get("id", "")))
+		if bust is Control: _page.add_child(bust)
 	_page.add_child(_ui.label(String(call.get("place", "")), 16))
 	_page.add_child(_ui.label(String(call.get("opener", "")), 15))
 	var choices: Array = call.get("choices", [])

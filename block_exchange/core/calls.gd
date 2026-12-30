@@ -45,7 +45,8 @@ func tick(delta_days: float, may_ring: bool = true, real_seconds: float = -1.0) 
 	_time += delta_days
 	_real_time += real_seconds if real_seconds >= 0.0 else delta_days * 86400.0
 	if not _active.is_empty() and _real_time >= float(_active.get("deadline", INF)):
-		ignore(int(_active.get("token", -1)))
+		if _active.get("status") == "chosen": land(int(_active.get("token", -1)))
+		else: ignore(int(_active.get("token", -1)))
 	for i in range(_later.size() - 1, -1, -1):
 		var later: Dictionary = _later[i]
 		if float(later.due) <= _time + 0.000001:
@@ -86,7 +87,9 @@ func view(token: int) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {}
 	var call := _call_by_id(String(_active.id))
 	if call.is_empty(): return {}
-	return {"token": token, "status": _active.get("status", ""), "caller": call.get("caller", ""), "place": call.get("place", ""), "opener": call.get("opener", ""), "choices": call.get("choices", []).duplicate(true)}
+	var labels: Array = []
+	for choice in call.get("choices", []): labels.append({"label": choice.get("label", "")})
+	return {"token": token, "status": _active.get("status", ""), "caller": call.get("caller", ""), "place": call.get("place", ""), "opener": call.get("opener", ""), "choices": labels}
 
 func choose(token: int, account: String, index: int) -> Dictionary:
 	if _active.is_empty() or int(_active.get("token", -1)) != token: return {"ok": false, "error": "That call is no longer active."}
