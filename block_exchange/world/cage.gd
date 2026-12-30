@@ -74,6 +74,7 @@ func build() -> void:
 	shape.position.y = 1.42
 	body.add_child(shape)
 	add_child(body)
+	Rigs.Batch.merge(self)
 
 func _post(x: float, z: float, width: float) -> void:
 	Rigs.box(self, Vector3(width, 2.82, width), Vector3(x, 1.41, z), ZINC if width < 0.04 else IRON)
