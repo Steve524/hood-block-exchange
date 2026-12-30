@@ -420,8 +420,8 @@ Files: `ui/cutscene.gd` (player, new), `ui/stage.gd` (builds sets, actors and pr
 ```json
 {"scenes": {"ceo_boomerang/0": {"shots": [{
   "set": "boardroom", "seconds": 3.0, "caption": "...", "light": "day|night|neon|fire",
-  "actors": [{"id": "lex", "look": "caller|cop|suit|vest|mask|chef|crowd|...", "at": [0,0,0], "yaw": 180, "pose": "idle|talk|walk|run|sit|cheer|point|dance"}],
-  "props": [{"id": "tv", "kind": "monitor", "at": [0,1,0], "yaw": 0, "scale": 1.0, "text": "optional"}],
+  "actors": [{"id": "lex", "look": "caller|cop|suit|vest|mask|chef|crowd|...", "at": [0,0,0], "yaw": 180, "pose": "idle|talk|walk|run|sit|cheer|point|dance", "carry": "res://optional/prop.glb"}],
+  "props": [{"id": "tv", "kind": "monitor|ticker|chart|headline|table|box", "at": [0,1,0], "yaw": 0, "scale": 1.0, "text": "optional", "symbol": "optional", "pct": 0.0, "value": 0.0}],
   "moves": [{"id": "lex", "what": "move|spin|shake|drop|grow|hide|show|spray", "from": 0.2, "to": 0.8, "value": [0,0,2]}],
   "camera": {"from": [2,1.6,4], "to": [1,1.5,2.5], "look": [0,1.2,0], "fov": 45, "shake": 0.0},
   "sfx": [{"at": 0.5, "id": "phone_ring"}]
@@ -433,7 +433,17 @@ Files: `ui/cutscene.gd` (player, new), `ui/stage.gd` (builds sets, actors and pr
 signal finished(token: int)     # exactly once: played, skipped or failed
 func play(token: int, scene_id: String, tape: Dictionary) -> void   # tape: {symbol, name, pct, headline, twist}
 func portrait(call_id: String) -> Control                           # live talking bust for the call page
+func skip() -> void                                                  # closes the reel and emits finished once
+func end_session() -> void                                           # closes it when the world/session ends
 ```
+
+`stage.gd` builds one private `World3D` per shot. `look` names a game character
+model, `carry` mounts a game prop through `CharacterVisual.set_carry_prop`, and
+`pose` uses only the public locomotion/body-loop methods. `ticker` and `chart`
+props receive the tape percentage in percent points and animate from zero to the
+final value during the shared tape shot. Unknown models, props, and scene IDs
+are skipped safely. `portrait` returns a live `SubViewportContainer` bust that
+keeps its own world, nearest filtering, lighting, and a small talking sway.
 
 ### Bitcorn Depot and the farm (owner: **depot**)
 
