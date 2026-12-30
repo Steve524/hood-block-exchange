@@ -50,6 +50,10 @@ var _synced := false
 var _client_cash := 0
 var _client_pnl := 0.0
 var _client_call: Dictionary = {}
+var _client_tape: Dictionary = {}
+var _choice_pending := false
+var _call_player: Node
+var _previous_phone_page := &""
 var _call_result: Dictionary = {}
 var _host_account := ""
 var _active_account := ""
@@ -110,9 +114,7 @@ func _mod_init(api, mod) -> void:
 	_call_land_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_call_land_timer.wait_time = 3.0
 	_call_land_timer.one_shot = true
-	_call_land_timer.timeout.connect(func():
-		if is_instance_valid(calls) and calls._active.get("status") == "chosen":
-			_land_call(int(calls._active.get("token", -1))))
+	_call_land_timer.timeout.connect(_on_call_timeout)
 	add_child(_call_land_timer)
 	_call_result_timer = Timer.new()
 	_call_result_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -125,6 +127,7 @@ func _mod_init(api, mod) -> void:
 	_connect(_save, "household_wiped", _on_wiped)
 	var net: Node = hood.get_autoload("Net")
 	_connect(net, "session_ended", _on_session_ended)
+	_connect(net, "peer_left", _on_call_peer_left)
 	hood.world.on_ready(_on_world_ready)
 	hood.log_info("Block Exchange ready; solo uses cash then bank, co-op uses each player's pockets.", _mod_id)
 
@@ -151,6 +154,8 @@ func _valid_setting(key: String, value: Variant) -> bool:
 func _set_setting(key: String, value: Variant, path: String = SETTINGS_PATH) -> void:
 	if not _valid_setting(key, value): return
 	_settings[key] = value
+	if key == "calls" and not value and _client_call.get("status") == "ringing":
+		call_hangup(_client_call.token)
 	var cfg := ConfigFile.new()
 	for saved_key: String in SETTINGS_DEFAULTS:
 		cfg.set_value("settings", saved_key, setting(saved_key))
@@ -215,7 +220,6 @@ func _calls_may_ring() -> bool:
 	if not bool(setting("calls")) or not can_play() or _is_client(): return false
 	if is_instance_valid(_state) and not bool(_state.get("clock_running")): return false
 	var ui_manager: Variant = hood.get_autoload("UIManager") if is_instance_valid(hood) else null
-	if is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")): return false
 	var quest: Variant = hood.get_autoload("QuestLog") if is_instance_valid(hood) else null
 	if is_instance_valid(quest) and quest.has_method("ringing_call") and StringName(quest.call("ringing_call")) != &"": return false
 	var phone_window: Variant = ui_manager.call("find_window", &"phone") if is_instance_valid(ui_manager) and ui_manager.has_method("find_window") else null
@@ -225,80 +229,202 @@ func _calls_may_ring() -> bool:
 	if is_instance_valid(player):
 		for method in ["is_dead", "is_downed", "is_session_downed", "is_in_vehicle", "is_driving", "is_ragdolling", "is_spectating", "is_cinematic_body"]:
 			if player.has_method(method) and bool(player.call(method)): return false
-	if is_instance_valid(quest) and quest.has_method("_phone_can_pop") and not bool(quest.call("_phone_can_pop")):
-		return false
-	return true
+	# The game's own rule: any blocking window stops a call, except the phone
+	# itself. An open phone takes the call on its own screen.
+	if is_instance_valid(quest) and quest.has_method("_phone_can_pop"):
+		return bool(quest.call("_phone_can_pop"))
+	return not (is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")))
 
 func _on_call_rang(call: Dictionary) -> void:
 	if _exchange_net != null and not _is_client():
 		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_ring", "token": int(call.get("token", 0))})
+	_open_call()
+
+func _phone_window():
+	var manager = hood.get_autoload("UIManager") if is_instance_valid(hood) else null
+	return manager.find_window(&"phone") if is_instance_valid(manager) else null
+
+func _open_call() -> void:
+	var phone = _phone_window()
+	_previous_phone_page = phone.current_page() if is_instance_valid(phone) and phone.is_open else &""
 	if is_instance_valid(hood) and is_instance_valid(hood.phone):
 		hood.phone.open(_mod_id)
 	_start_ring_sound()
 	_emit_ticked()
 
+func _restore_phone() -> void:
+	var phone = _phone_window()
+	if not is_instance_valid(phone) or not phone.is_open or phone.current_page() != StringName(_mod_id):
+		return
+	if _previous_phone_page == &"":
+		phone.close()
+	elif _previous_phone_page != StringName(_mod_id):
+		phone.show_page(_previous_phone_page)
+
+func _client_ring(token: int) -> void:
+	if not _synced or _client_call.get("token") == token: return
+	if not bool(setting("calls")):
+		_client_request("call_hangup", [token])
+		return
+	_client_call = {"token": token, "status": "ringing"}
+	_open_call()
+
 func _on_call_ended(token: int) -> void:
+	if _call_land_timer != null: _call_land_timer.stop()
 	_stop_ring_sound()
 	if _exchange_net != null and not _is_client():
 		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
 	_emit_ticked()
+
 func active_call() -> Dictionary:
 	if _is_client(): return _client_call.duplicate(true)
-	if not is_instance_valid(calls) or calls._active.is_empty(): return {}
-	return calls.view(int(calls._active.get("token", -1)))
+	return calls.view_for(_host_account) if is_instance_valid(calls) else {}
+
+func _answer_taken() -> void:
+	hood.ui.toast(hood.t("Someone else picked up."), 0, 2.0)
+
 func call_answer(token: int, account: String = "") -> Dictionary:
 	if _is_client(): return _client_request("call_answer", [token])
-	var result := calls.answer(token, account if not account.is_empty() else _active_account)
+	var ringing: bool = active_call().get("status") == "ringing"
+	var owner := account if not account.is_empty() else _host_account
+	var result := calls.answer(token, owner)
 	if result.get("ok", false):
 		_stop_ring_sound()
 		result["call"] = calls.view(token)
-		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
+		for peer: int in hood.net.peers():
+			if _account_for(peer) != owner:
+				_exchange_net.send(peer, {"type": "call_end", "token": token, "answered": true})
 		_emit_ticked()
+		if ringing and owner != _host_account:
+			_restore_phone()
+	elif account.is_empty() and calls._active.get("owner", "") != "":
+		_answer_taken()
 	return result
+
+func _net_call(peer: int, op: String, args: Array) -> Dictionary:
+	var account := _account_for(peer)
+	if account.is_empty() or account == _host_account or _peer_for(account) != peer:
+		return {"ok": false}
+	_update_call_participants()
+	match op:
+		"call_answer":
+			return call_answer(args[0], account)
+		"call_choose":
+			return call_choose(args[0], args[1], account)
+		"call_finished":
+			if calls._active.get("owner") != account or calls._active.get("status") != "chosen" or calls._active.token != args[0]:
+				return {"ok": false}
+			_land_call(args[0])
+			return {"ok": true}
+		"call_hangup":
+			call_hangup(args[0], account)
+			return {"ok": true}
+	return {"ok": false}
+
 func call_choose(token: int, index: int, account: String = "") -> Dictionary:
-	if _is_client(): return _client_request("call_choose", [token, index])
-	var result := calls.choose(token, account if not account.is_empty() else _active_account, index)
-	if result.get("ok", false):
-		if _call_land_timer != null: _call_land_timer.start()
-		var tape := calls.tape(token)
-		var cutscene_path := _base_dir.path_join("ui/cutscene.gd")
-		if ResourceLoader.exists(cutscene_path):
-			var cutscene_script = load(cutscene_path)
-			if cutscene_script is GDScript and cutscene_script.can_instantiate():
-				var player: Variant = cutscene_script.new()
-				if player is Node and player.has_signal("finished") and player.has_method("play"):
-					add_child(player)
-					player.finished.connect(func(_finished_token):
-						_land_call(token)
-						if is_instance_valid(player): player.queue_free())
-					player.play(token, "%s/%d" % [String(calls._active.get("id", "")), index], tape)
-		_emit_ticked()
+	if _is_client():
+		if _choice_pending: return {"ok": false}
+		var request := _client_request("call_choose", [token, index])
+		_choice_pending = request.get("pending", false)
+		return request
+	var owner := account if not account.is_empty() else _host_account
+	# A four-second market tick could count time before the choice. Use the
+	# one-shot timer for the full twenty seconds when a remote player owns it.
+	var remote := owner != _host_account
+	var timeout := INF if remote and _call_land_timer != null else Calls.SCENE_SECONDS
+	var result := calls.choose(token, owner, index, timeout)
+	if not result.ok: return result
+	if remote:
+		if _call_land_timer != null: _call_land_timer.start(Calls.SCENE_SECONDS)
+		return {"ok": true, "call": calls.view(token), "tape": calls.tape(token)}
+	# The reply stays readable first; the timeout then starts the scene.
+	if _call_land_timer != null: _call_land_timer.start(3.0)
+	_emit_ticked()
 	return result
+
+func _on_call_timeout() -> void:
+	if _is_client():
+		if _client_call.get("status") == "chosen":
+			_play_call(_client_call, _client_tape)
+	elif calls._active.get("status") == "chosen":
+		var token: int = calls._active.token
+		if calls._active.owner == _host_account:
+			_play_call(calls.view(token), calls.tape(token))
+		else:
+			_land_call(token)
+
+func _new_call_player() -> Node:
+	var path := _base_dir.path_join("ui/cutscene.gd")
+	if not ResourceLoader.exists(path): return null
+	var script = load(path)
+	if not script is GDScript or not script.can_instantiate(): return null
+	return script.new()
+
+func _play_call(page: Dictionary, tape: Dictionary) -> void:
+	var token := int(page.token)
+	_call_player = _new_call_player()
+	if _call_player == null or not _call_player.has_signal("finished") or not _call_player.has_method("play"):
+		_finish_scene(token)
+		return
+	add_child(_call_player)
+	_call_player.connect("finished", _finish_scene, CONNECT_ONE_SHOT)
+	_call_player.call("play", token, "%s/%d" % [page.id, page.choice], tape)
+
+func _clear_call_player() -> void:
+	if is_instance_valid(_call_player):
+		_call_player.queue_free()
+	_call_player = null
+
+func _finish_scene(token: int) -> void:
+	_clear_call_player()
+	if _is_client():
+		if _client_call.get("token") == token and _client_call.status == "chosen":
+			_client_request("call_finished", [token])
+	else:
+		_land_call(token)
+
+func _show_call_result(tape: Dictionary) -> void:
+	_call_result = tape
+	if _call_result_timer != null: _call_result_timer.start()
+
 func _land_call(token: int) -> void:
-	if _call_land_timer != null: _call_land_timer.stop()
-	var tape := calls.tape(token) if is_instance_valid(calls) else {}
-	if not tape.is_empty():
-		_call_result = tape
-		if _call_result_timer != null: _call_result_timer.start()
-	if is_instance_valid(calls): calls.land(token)
+	if calls._active.get("token") != token or calls._active.status != "chosen": return
+	if calls._active.owner == _host_account:
+		_show_call_result(calls.tape(token))
+	calls.land(token)
 	_sweep_dead()
 	_each_account(_sweep_liquidations)
 	if _exchange_net != null: _exchange_net.publish()
 
-func call_land(token: int) -> void:
-	if not _is_client(): _land_call(token)
-
 func call_result() -> Dictionary:
 	return _call_result.duplicate(true)
+
 func call_hangup(token: int, account: String = "") -> void:
 	if _is_client():
+		if _choice_pending or _client_call.get("token") != token or _client_call.status == "chosen": return
 		_stop_ring_sound()
 		_client_call.clear()
 		_client_request("call_hangup", [token])
 		_emit_ticked()
 		return
-	calls.set_participants(hood.net.peers().size() + 1 if is_instance_valid(hood) else 1)
-	calls.hangup(token, account if not account.is_empty() else _active_account)
+	_update_call_participants()
+	calls.hangup(token, account if not account.is_empty() else _host_account)
+	if account.is_empty() and active_call().is_empty():
+		_stop_ring_sound()
+		_emit_ticked()
+
+func _update_call_participants() -> void:
+	var accounts: Array[String] = [_host_account]
+	for peer: int in hood.net.peers():
+		accounts.append(_account_for(peer))
+	calls.set_participants(accounts)
+
+func _on_call_peer_left(_peer: int) -> void:
+	if _is_client() or calls._active.is_empty(): return
+	_update_call_participants()
+	var owner := String(calls._active.get("owner", ""))
+	if not owner.is_empty() and _peer_for(owner) == 0:
+		calls.ignore(calls._active.token)
 
 
 ## Every farm breaks down on its own schedule; a save brings its own state back.
@@ -644,10 +770,14 @@ func _install_depot(world: Node) -> void:
 
 
 func _on_session_ended(_reason: String) -> void:
+	_clear_call_player()
+	_choice_pending = false
+	_client_tape = {}
 	_stop_ring_sound()
 	if _call_land_timer != null: _call_land_timer.stop()
 	if _call_result_timer != null: _call_result_timer.stop()
 	_call_result.clear()
+	_client_call.clear()
 	if _timer != null:
 		_timer.stop()
 	_world = null
@@ -714,11 +844,8 @@ func _on_tick() -> void:
 		return
 	_call(market, "tick", [_ticks_per_day()])
 	if is_instance_valid(calls):
-		calls.set_participants(hood.net.peers().size() + 1)
-		if not bool(setting("calls")) and not calls._active.is_empty(): calls.ignore(int(calls._active.get("token", -1)))
-		if not calls._active.is_empty() and String(calls._active.get("owner", "")) != "":
-			var owner_peer := _peer_for(String(calls._active.owner))
-			if owner_peer <= 0 and calls._active.get("status") == "choosing": calls.ignore(int(calls._active.get("token", -1)))
+		if not bool(setting("calls")) and calls._active.get("status") in ["ringing", "choosing"]:
+			calls.ignore(calls._active.token)
 		calls.tick(1.0 / float(_ticks_per_day()), _calls_may_ring(), TICK_SECONDS)
 	_sweep_dead()
 	_each_account(func():
@@ -765,7 +892,8 @@ func _on_day_changed(next_day: int) -> void:
 func _on_saved() -> void:
 	if not can_play() or _is_client() or _store == null:
 		return
-	if is_instance_valid(calls) and calls._active.get("status") == "chosen": _land_call(int(calls._active.get("token", -1)))
+	if calls._active.get("status") == "chosen" and calls._active.owner == _host_account:
+		_land_call(calls._active.token)
 	var saved: Variant = _call(market, "to_save", [], {})
 	if saved is Dictionary and is_instance_valid(calls): saved["calls"] = calls.to_save()
 	if not saved is Dictionary or saved.is_empty():
@@ -1132,7 +1260,10 @@ func _net_snapshot(peer: int) -> Dictionary:
 		row["_ticks"] = market.history(String(asset.symbol), 240)
 		row["_closes"] = market.day_history(String(asset.symbol))
 		rows.append(row)
-	return {"type": "snapshot", "day": day(), "assets": rows, "news": news_feed(), "own": _net_private(peer)}
+	var packet := {"type": "snapshot", "day": day(), "assets": rows, "news": news_feed(), "own": _net_private(peer)}
+	if calls._active.get("status") == "ringing" and not calls._active.hangups.has(_account_for(peer)):
+		packet["ring"] = calls._active.token
+	return packet
 
 
 func _net_apply(packet: Dictionary) -> void:
@@ -1143,6 +1274,8 @@ func _net_apply(packet: Dictionary) -> void:
 	if kind == "snapshot":
 		_feed.assign(packet.get("news", []))
 		_synced = true
+		if packet.has("ring"):
+			_client_ring(packet.ring)
 	if packet.get("own") is Dictionary and not packet.own.is_empty():
 		var own: Dictionary = packet.own
 		portfolio.from_save(own.get("portfolio", {}))
@@ -1153,11 +1286,19 @@ func _net_apply(packet: Dictionary) -> void:
 		portfolio.setup(market.assets())
 		_client_cash = maxi(0, int(own.get("cash", 0)))
 		_client_pnl = float(own.get("pnl", 0.0))
-	if kind == "call_end":
+	if kind == "call_end" and _client_call.get("token") == packet.get("token"):
+		_stop_ring_sound()
+		if _call_land_timer != null: _call_land_timer.stop()
+		_choice_pending = false
+		if _client_call.status == "chosen":
+			_clear_call_player()
+			_show_call_result(_client_tape)
+			_client_tape = {}
 		_client_call.clear()
+		if packet.get("answered", false):
+			_restore_phone()
 	if kind == "call_ring":
-		_client_call = {"token": int(packet.get("token", 0)), "status": "ringing"}
-		if is_instance_valid(hood) and is_instance_valid(hood.phone): hood.phone.open(_mod_id)
+		_client_ring(packet.token)
 	if kind == "news" and packet.get("item") is Dictionary:
 		var item: Dictionary = packet.item.duplicate(true)
 		_feed.push_front(item)
@@ -1169,8 +1310,18 @@ func _net_apply(packet: Dictionary) -> void:
 			hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
 	if kind == "result" and packet.get("result") is Dictionary:
 		var result: Dictionary = packet.result
-		if result.get("op") == "call_answer" and result.get("call") is Dictionary: _client_call = result.call
-		elif result.get("op") == "call_choose": _client_call.clear()
+		if result.get("op") == "call_answer":
+			if result.get("call") is Dictionary:
+				_stop_ring_sound()
+				_client_call = result.call
+			else:
+				_answer_taken()
+		elif result.get("op") == "call_choose":
+			_choice_pending = false
+			if result.get("ok", false) and result.call.token == _client_call.get("token"):
+				_client_call = result.call
+				_client_tape = result.tape
+				if _call_land_timer != null: _call_land_timer.start(3.0)
 		trade_result.emit(result)
 	_emit_ticked()
 

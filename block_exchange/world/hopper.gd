@@ -41,6 +41,7 @@ func build() -> void:
 	_readout.modulate = Color("86ffd8")
 	_readout.position = Vector3(0, 0.236, 0.642)
 	add_child(_readout)
+	Rigs.Batch.merge(self)
 
 func _window() -> void:
 	var glass := StandardMaterial3D.new()

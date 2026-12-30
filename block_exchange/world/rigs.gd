@@ -1,5 +1,6 @@
 extends Node3D
 
+const Batch := preload("batch.gd")
 const STYLE := "res://scripts/core/retro_style.gd"
 const BOLD := "res://fonts/ari-w9500-condensed-bold.ttf"
 
@@ -52,10 +53,26 @@ var _fault := false
 var _rotors: Array[Node3D] = []
 var _bulbs: Array[Node3D] = []
 var _time := 0.0
+var _bubbles: Array[Node3D] = []
+static var _packed: Dictionary = {}
 
 # All models sit at y = 0 and face +Z. Import just the visual models,
 # never the game's interactive storage, physics bodies or save hooks.
 static func build(id: String, broken: bool) -> Node3D:
+	var key := id + ("_broken" if broken else "_working")
+	if _packed.has(key):
+		var stored: Node3D = _packed[key].instantiate()
+		var cached := new()
+		cached.name = "Rig_" + id
+		cached._fault = broken
+		while stored.get_child_count() > 0:
+			var child := stored.get_child(0)
+			stored.remove_child(child)
+			_clear_owner(child)
+			cached.add_child(child)
+		stored.free()
+		cached._collect_motion()
+		return cached
 	var rig := new()
 	rig.name = "Rig_" + id
 	rig._fault = broken
@@ -82,7 +99,49 @@ static func build(id: String, broken: bool) -> Node3D:
 		for lamp in rig.find_children("*", "Light3D", true, false):
 			lamp.visible = false
 		rig._smoke()
+	for rotor in rig._rotors:
+		Batch.merge(rotor)
+	Batch.merge(rig, rig._rotors + rig._bulbs + rig._bubbles)
+	rig._label_motion()
+	var stored := Node3D.new()
+	for child in rig.get_children():
+		var copy := child.duplicate()
+		stored.add_child(copy)
+		_set_owner(copy, stored)
+	var packed := PackedScene.new()
+	packed.pack(stored)
+	stored.free()
+	_packed[key] = packed
 	return rig
+
+static func _clear_owner(node: Node) -> void:
+	node.owner = null
+	for child in node.get_children():
+		_clear_owner(child)
+
+static func _set_owner(node: Node, owner: Node) -> void:
+	node.owner = owner
+	for child in node.get_children():
+		_set_owner(child, owner)
+
+func _label_motion() -> void:
+	for i in _rotors.size():
+		_rotors[i].name = "Rotor_%d" % i
+	for i in _bulbs.size():
+		_bulbs[i].name = "Bulb_%d" % i
+	for i in _bubbles.size():
+		_bubbles[i].name = "Bubble_%d" % i
+
+func _collect_motion() -> void:
+	_rotors.clear()
+	_bulbs.clear()
+	_bubbles.clear()
+	for node in find_children("Rotor_*", "Node3D", true, false):
+		_rotors.append(node)
+	for node in find_children("Bulb_*", "Node3D", true, false):
+		_bulbs.append(node)
+	for node in find_children("Bubble_*", "Node3D", true, false):
+		_bubbles.append(node)
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -292,6 +351,7 @@ func _fridge() -> void:
 	light.position = Vector3(0, 1.04, 0.51)
 	light.omni_range = 1.42
 	light.light_color = Color("43ff66")
+	light.shadow_enabled = false
 	light.light_energy = 0.81
 	add_child(light)
 
@@ -319,6 +379,7 @@ func _tub() -> void:
 	for i in 18:
 		var angle := i * TAU / 18
 		var bubble := _ball(Vector3(0, 0.67, 0.47).rotated(Vector3.UP, angle), 0.037 + (i % 3) * 0.014, "8afaff", 1.15)
+		_bubbles.append(bubble)
 		bubble.ready.connect(_bubble.bind(bubble, i), CONNECT_ONE_SHOT)
 
 func _bubble(bubble: Node3D, i: int) -> void:

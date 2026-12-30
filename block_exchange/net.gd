@@ -134,21 +134,15 @@ func _receive(peer: int, data: Variant) -> void:
 	if op == "sync":
 		if allow(peer, "sync", 1, 2000): send(peer, _ctx._net_snapshot(peer))
 		return
-	if op in ["call_answer", "call_choose", "call_hangup"]:
-		if not data.get("id") is int or int(data.id) <= 0 or not data.get("args") is Array: return
+	if not valid_request(data): return
+	if op.begins_with("call_"):
 		if not allow(peer, "call", 4, 1000) or int(data.id) <= int(_last_ids.get(peer, 0)): return
 		_last_ids[peer] = int(data.id)
-		var args: Array = data.args
-		var result: Dictionary = {}
-		if op == "call_answer" and args.size() == 1 and args[0] is int: result = _ctx.call_answer(int(args[0]), _ctx._account_for(peer))
-		elif op == "call_choose" and args.size() == 2 and args[0] is int and args[1] is int and int(args[1]) in [0, 1]: result = _ctx.call_choose(int(args[0]), int(args[1]), _ctx._account_for(peer))
-		elif op == "call_hangup" and args.size() == 1 and args[0] is int: _ctx.call_hangup(int(args[0]), _ctx._account_for(peer)); result = {"ok": true}
-		else: result = {"ok": false, "error": "Malformed call request."}
+		var result: Dictionary = _ctx._net_call(peer, op, data.args)
 		result["request_id"] = data.id
 		result["op"] = op
 		send(peer, {"type": "result", "result": result})
 		return
-	if not valid_request(data): return
 	var result: Dictionary
 	if not allow(peer, "trade", 4, 1000):
 		result = {"ok": false, "error": "Slow down. Wait a second between trades."}
@@ -181,9 +175,8 @@ static func valid_request(data: Dictionary) -> bool:
 		"sell": return args.size() == 2 and _symbol(args[0]) and (args[1] is float or args[1] is int) and is_finite(float(args[1])) and float(args[1]) > 0.0 and float(args[1]) <= 1.0e18
 		"open_lev": return args.size() == 4 and _symbol(args[0]) and args[1] is int and args[1] > 0 and args[1] <= 1000000000 and args[2] is int and args[2] in [2, 5, 10] and args[3] is int and args[3] in [-1, 1]
 		"close_lev": return args.size() == 1 and args[0] is String and args[0].length() > 0 and args[0].length() <= 64
-		"call_answer": return args.size() == 1 and args[0] is int and args[0] > 0
+		"call_answer", "call_hangup", "call_finished": return args.size() == 1 and args[0] is int and args[0] > 0
 		"call_choose": return args.size() == 2 and args[0] is int and args[0] > 0 and args[1] is int and args[1] in [0, 1]
-		"call_hangup": return args.size() == 1 and args[0] is int and args[0] > 0
 		"rig_buy": return args.size() == 1 and _symbolish(args[0])
 		"farm_collect": return args.is_empty()
 		"farm_repair": return args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] < 12

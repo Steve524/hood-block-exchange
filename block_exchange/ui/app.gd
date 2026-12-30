@@ -30,6 +30,7 @@ var _max_armed_until := 0.0
 var _max_armed_symbol := ""
 var _degen := Degen.new()
 var _call_status := ""
+var _before_call := "home"
 const MAX_CONFIRM_SECONDS := 3.0
 
 
@@ -197,6 +198,7 @@ func _refresh() -> void:
 	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
 		var active: Dictionary = _ctx.active_call()
 		if not active.is_empty() and _route != "call":
+			_before_call = _route
 			_route = "call"
 			_render()
 			return
@@ -205,7 +207,7 @@ func _refresh() -> void:
 				_route = "call_result"
 				_render()
 				return
-			_route = "home"
+			_route = _before_call if _call_status == "ringing" else "home"
 			_render()
 			return
 		if _route == "call_result" and (not _ctx.has_method("call_result") or _ctx.call_result().is_empty()):
