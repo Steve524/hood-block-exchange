@@ -1,9 +1,9 @@
 {
   "id": "block_exchange",
   "name": "Block Exchange",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "steve524",
-  "description": "Your block. Your bag. Trade parody stocks and crypto from your phone: collect dividends, chase wild headlines and street tips, or risk it all on meme coins and leveraged longs or shorts. Earn trophies, tune the market, and trade with separate portfolios in solo or co-op. Fan-made for HOOD.",
+  "description": "Your block. Your bag. Trade parody stocks and crypto from your phone: collect dividends, chase wild headlines and street tips, or risk it all on meme coins and leveraged longs or shorts. Answer unhinged phone calls that move the market, and run a Bitcorn mining farm from a shop in the city. Earn trophies, tune the market, and trade with separate portfolios in solo or co-op. Fan-made for HOOD.",
   "entry": "main.gd",
   "kind": "gameplay",
   "mod_api": 1,

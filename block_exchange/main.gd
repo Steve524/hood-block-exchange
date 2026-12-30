@@ -6,21 +6,25 @@ signal trade_result(result: Dictionary)
 
 const Achievements := preload("core/achievements.gd")
 const Portfolio := preload("core/portfolio.gd")
+const MinerFarm := preload("core/farm.gd")
 const Wallet := preload("core/wallet.gd")
 const Store := preload("core/store.gd")
+const Calls := preload("core/calls.gd")
 const ExchangeNet := preload("net.gd")
 const TICK_SECONDS := 4.0
 const TOAST_SECONDS := 30.0
 # Not "settings.cfg": the game's mod scanner guards its own file by that name.
 const SETTINGS_PATH := "user://block_exchange/options.cfg"
 const SETTINGS_DEFAULTS := {"news_toasts": true, "tip_toasts": true, "trophy_toasts": true,
-	"degen_mode": true, "market_speed": "normal"}
+	"degen_mode": true, "calls": true, "market_speed": "normal"}
 const MARKET_SPEEDS := {"chill": 0.6, "normal": 1.0, "wild": 1.5}
 
 var hood
 var market
 var achievements = Achievements.new()
+var calls = Calls.new()
 var portfolio = Portfolio.new()
+var farm = MinerFarm.new()
 var _wallet
 var _store
 var _app
@@ -28,9 +32,13 @@ var _content: Dictionary = {}
 var _mod_id := "block_exchange"
 var _base_dir := ""
 var _world: Node
+var _depot: Node3D
 var _state: Node
 var _save: Node
 var _timer: Timer
+var _ring_timer: Timer
+var _call_land_timer: Timer
+var _call_result_timer: Timer
 var _feed: Array[Dictionary] = []
 var _news_seq := 0
 var _last_day := 0
@@ -41,6 +49,12 @@ var _exchange_net
 var _synced := false
 var _client_cash := 0
 var _client_pnl := 0.0
+var _client_call: Dictionary = {}
+var _client_tape: Dictionary = {}
+var _choice_pending := false
+var _call_player: Node
+var _previous_phone_page := &""
+var _call_result: Dictionary = {}
 var _host_account := ""
 var _active_account := ""
 var _accounts: Dictionary = {}
@@ -90,11 +104,30 @@ func _mod_init(api, mod) -> void:
 	_timer.wait_time = TICK_SECONDS
 	_timer.timeout.connect(_on_tick)
 	add_child(_timer)
+	_ring_timer = Timer.new()
+	_ring_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_ring_timer.wait_time = 1.6
+	_ring_timer.one_shot = false
+	_ring_timer.timeout.connect(_on_ring_beep)
+	add_child(_ring_timer)
+	_call_land_timer = Timer.new()
+	_call_land_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_call_land_timer.wait_time = 3.0
+	_call_land_timer.one_shot = true
+	_call_land_timer.timeout.connect(_on_call_timeout)
+	add_child(_call_land_timer)
+	_call_result_timer = Timer.new()
+	_call_result_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_call_result_timer.wait_time = 3.0
+	_call_result_timer.one_shot = true
+	_call_result_timer.timeout.connect(_clear_call_result)
+	add_child(_call_result_timer)
 	_connect(_state, "day_changed", _on_day_changed)
 	_connect(_save, "saved", _on_saved)
 	_connect(_save, "household_wiped", _on_wiped)
 	var net: Node = hood.get_autoload("Net")
 	_connect(net, "session_ended", _on_session_ended)
+	_connect(net, "peer_left", _on_call_peer_left)
 	hood.world.on_ready(_on_world_ready)
 	hood.log_info("Block Exchange ready; solo uses cash then bank, co-op uses each player's pockets.", _mod_id)
 
@@ -121,6 +154,8 @@ func _valid_setting(key: String, value: Variant) -> bool:
 func _set_setting(key: String, value: Variant, path: String = SETTINGS_PATH) -> void:
 	if not _valid_setting(key, value): return
 	_settings[key] = value
+	if key == "calls" and not value and _client_call.get("status") == "ringing":
+		call_hangup(_client_call.token)
 	var cfg := ConfigFile.new()
 	for saved_key: String in SETTINGS_DEFAULTS:
 		cfg.set_value("settings", saved_key, setting(saved_key))
@@ -144,6 +179,7 @@ func _mod_settings(box: VBoxContainer, api) -> void:
 	_setting_toggle(box, api, "tip_toasts", hood.t("STREET TIP TOASTS"), hood.t("A heads-up when a new tip arrives."))
 	_setting_toggle(box, api, "trophy_toasts", hood.t("TROPHY TOASTS"), hood.t("Celebrate new trophies. Progress always counts."))
 	_setting_toggle(box, api, "degen_mode", hood.t("DEGEN MODE"), hood.t("Show leverage controls. Close existing positions in Portfolio."))
+	_setting_toggle(box, api, "calls", hood.t("PHONE CALLS"), hood.t("Ring for the Block Exchange emergencies."))
 	box.add_child(api.ui.rule())
 	var speed: Button = api.ui.button("", func(): pass)
 	var refresh := func():
@@ -178,6 +214,305 @@ func _setting_toggle(box: VBoxContainer, api, key: String, label: String, help: 
 func cash_available() -> int:
 	if _is_client(): return _client_cash if can_play() else 0
 	return _wallet.available() if can_play() and _wallet != null else 0
+
+
+func _calls_may_ring() -> bool:
+	if not bool(setting("calls")) or not can_play() or _is_client(): return false
+	if is_instance_valid(_state) and not bool(_state.get("clock_running")): return false
+	var ui_manager: Variant = hood.get_autoload("UIManager") if is_instance_valid(hood) else null
+	var quest: Variant = hood.get_autoload("QuestLog") if is_instance_valid(hood) else null
+	if is_instance_valid(quest) and quest.has_method("ringing_call") and StringName(quest.call("ringing_call")) != &"": return false
+	var phone_window: Variant = ui_manager.call("find_window", &"phone") if is_instance_valid(ui_manager) and ui_manager.has_method("find_window") else null
+	if is_instance_valid(phone_window) and float(phone_window.get("_ring_left")) > 0.0: return false
+	if is_instance_valid(ui_manager) and bool(ui_manager.get("cinematic")): return false
+	var player: Variant = hood.player() if is_instance_valid(hood) and hood.has_method("player") else null
+	if is_instance_valid(player):
+		for method in ["is_dead", "is_downed", "is_session_downed", "is_in_vehicle", "is_driving", "is_ragdolling", "is_spectating", "is_cinematic_body"]:
+			if player.has_method(method) and bool(player.call(method)): return false
+	# The game's own rule: any blocking window stops a call, except the phone
+	# itself. An open phone takes the call on its own screen.
+	if is_instance_valid(quest) and quest.has_method("_phone_can_pop"):
+		return bool(quest.call("_phone_can_pop"))
+	return not (is_instance_valid(ui_manager) and ui_manager.has_method("has_blocking_window") and bool(ui_manager.call("has_blocking_window")))
+
+func _on_call_rang(call: Dictionary) -> void:
+	if _exchange_net != null and not _is_client():
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_ring", "token": int(call.get("token", 0))})
+	_open_call()
+
+func _phone_window():
+	var manager = hood.get_autoload("UIManager") if is_instance_valid(hood) else null
+	return manager.find_window(&"phone") if is_instance_valid(manager) else null
+
+func _open_call() -> void:
+	var phone = _phone_window()
+	_previous_phone_page = phone.current_page() if is_instance_valid(phone) and phone.is_open else &""
+	if is_instance_valid(hood) and is_instance_valid(hood.phone):
+		hood.phone.open(_mod_id)
+	_start_ring_sound()
+	_emit_ticked()
+
+func _restore_phone() -> void:
+	var phone = _phone_window()
+	if not is_instance_valid(phone) or not phone.is_open or phone.current_page() != StringName(_mod_id):
+		return
+	if _previous_phone_page == &"":
+		phone.close()
+	elif _previous_phone_page != StringName(_mod_id):
+		phone.show_page(_previous_phone_page)
+
+func _client_ring(token: int) -> void:
+	if not _synced or _client_call.get("token") == token: return
+	if not bool(setting("calls")):
+		_client_request("call_hangup", [token])
+		return
+	_client_call = {"token": token, "status": "ringing"}
+	_open_call()
+
+func _on_call_ended(token: int) -> void:
+	if _call_land_timer != null: _call_land_timer.stop()
+	_stop_ring_sound()
+	if _exchange_net != null and not _is_client():
+		for peer: int in hood.net.peers(): _exchange_net.send(peer, {"type": "call_end", "token": token})
+	_emit_ticked()
+
+func active_call() -> Dictionary:
+	if _is_client(): return _client_call.duplicate(true)
+	return calls.view_for(_host_account) if is_instance_valid(calls) else {}
+
+func _answer_taken() -> void:
+	hood.ui.toast(hood.t("Someone else picked up."), 0, 2.0)
+
+func call_answer(token: int, account: String = "") -> Dictionary:
+	if _is_client(): return _client_request("call_answer", [token])
+	var ringing: bool = active_call().get("status") == "ringing"
+	var owner := account if not account.is_empty() else _host_account
+	var result := calls.answer(token, owner)
+	if result.get("ok", false):
+		_stop_ring_sound()
+		result["call"] = calls.view(token)
+		for peer: int in hood.net.peers():
+			if _account_for(peer) != owner:
+				_exchange_net.send(peer, {"type": "call_end", "token": token, "answered": true})
+		_emit_ticked()
+		if ringing and owner != _host_account:
+			_restore_phone()
+	elif account.is_empty() and calls._active.get("owner", "") != "":
+		_answer_taken()
+	return result
+
+func _net_call(peer: int, op: String, args: Array) -> Dictionary:
+	var account := _account_for(peer)
+	if account.is_empty() or account == _host_account or _peer_for(account) != peer:
+		return {"ok": false}
+	_update_call_participants()
+	match op:
+		"call_answer":
+			return call_answer(args[0], account)
+		"call_choose":
+			return call_choose(args[0], args[1], account)
+		"call_finished":
+			if calls._active.get("owner") != account or calls._active.get("status") != "chosen" or calls._active.token != args[0]:
+				return {"ok": false}
+			_land_call(args[0])
+			return {"ok": true}
+		"call_hangup":
+			call_hangup(args[0], account)
+			return {"ok": true}
+	return {"ok": false}
+
+func call_choose(token: int, index: int, account: String = "") -> Dictionary:
+	if _is_client():
+		if _choice_pending: return {"ok": false}
+		var request := _client_request("call_choose", [token, index])
+		_choice_pending = request.get("pending", false)
+		return request
+	var owner := account if not account.is_empty() else _host_account
+	# A four-second market tick could count time before the choice. Use the
+	# one-shot timer for the full twenty seconds when a remote player owns it.
+	var remote := owner != _host_account
+	var timeout := INF if remote and _call_land_timer != null else Calls.SCENE_SECONDS
+	var result := calls.choose(token, owner, index, timeout)
+	if not result.ok: return result
+	if remote:
+		if _call_land_timer != null: _call_land_timer.start(Calls.SCENE_SECONDS)
+		return {"ok": true, "call": calls.view(token), "tape": calls.tape(token)}
+	# The reply stays readable first; the timeout then starts the scene.
+	if _call_land_timer != null: _call_land_timer.start(3.0)
+	_emit_ticked()
+	return result
+
+func _on_call_timeout() -> void:
+	if _is_client():
+		if _client_call.get("status") == "chosen":
+			_play_call(_client_call, _client_tape)
+	elif calls._active.get("status") == "chosen":
+		var token: int = calls._active.token
+		if calls._active.owner == _host_account:
+			_play_call(calls.view(token), calls.tape(token))
+		else:
+			_land_call(token)
+
+func _new_call_player() -> Node:
+	var path := _base_dir.path_join("ui/cutscene.gd")
+	if not ResourceLoader.exists(path): return null
+	var script = load(path)
+	if not script is GDScript or not script.can_instantiate(): return null
+	return script.new()
+
+func _play_call(page: Dictionary, tape: Dictionary) -> void:
+	var token := int(page.token)
+	_call_player = _new_call_player()
+	if _call_player == null or not _call_player.has_signal("finished") or not _call_player.has_method("play"):
+		_finish_scene(token)
+		return
+	add_child(_call_player)
+	_call_player.connect("finished", _finish_scene, CONNECT_ONE_SHOT)
+	var words := tape.duplicate(true)
+	words.headline = hood.t(String(words.get("headline", "")))
+	for shot: Dictionary in words.get("shots", []):
+		shot.caption = hood.t(String(shot.get("caption", "")))
+	_call_player.call("play", token, "%s/%d" % [page.id, page.choice], words)
+
+func _clear_call_player() -> void:
+	if is_instance_valid(_call_player):
+		_call_player.queue_free()
+	_call_player = null
+
+func _finish_scene(token: int) -> void:
+	_clear_call_player()
+	if _is_client():
+		if _client_call.get("token") == token and _client_call.status == "chosen":
+			_client_request("call_finished", [token])
+	else:
+		_land_call(token)
+
+func _show_call_result(tape: Dictionary) -> void:
+	_call_result = tape
+	if _call_result_timer != null: _call_result_timer.start()
+
+func _land_call(token: int) -> void:
+	if calls._active.get("token") != token or calls._active.status != "chosen": return
+	if calls._active.owner == _host_account:
+		_show_call_result(calls.tape(token))
+	calls.land(token)
+	_sweep_dead()
+	_each_account(_sweep_liquidations)
+	if _exchange_net != null: _exchange_net.publish()
+
+func call_result() -> Dictionary:
+	return _call_result.duplicate(true)
+
+func call_hangup(token: int, account: String = "") -> void:
+	if _is_client():
+		if _choice_pending or _client_call.get("token") != token or _client_call.status == "chosen": return
+		_stop_ring_sound()
+		_client_call.clear()
+		_client_request("call_hangup", [token])
+		_emit_ticked()
+		return
+	_update_call_participants()
+	calls.hangup(token, account if not account.is_empty() else _host_account)
+	if account.is_empty() and active_call().is_empty():
+		_stop_ring_sound()
+		_emit_ticked()
+
+func _update_call_participants() -> void:
+	var accounts: Array[String] = [_host_account]
+	for peer: int in hood.net.peers():
+		accounts.append(_account_for(peer))
+	calls.set_participants(accounts)
+
+func _on_call_peer_left(_peer: int) -> void:
+	if _is_client() or calls._active.is_empty(): return
+	_update_call_participants()
+	var owner := String(calls._active.get("owner", ""))
+	if not owner.is_empty() and _peer_for(owner) == 0:
+		calls.ignore(calls._active.token)
+
+
+## Every farm breaks down on its own schedule; a save brings its own state back.
+func _new_farm() -> RefCounted:
+	var fresh := MinerFarm.new()
+	fresh.set_seed(randi())
+	return fresh
+
+
+func farm_rigs() -> Array[Dictionary]:
+	return farm.all()
+
+func farm_slots() -> Array[Dictionary]:
+	return farm.slots()
+
+func farm_repair_cost(slot: int) -> int:
+	return farm.repair_cost(slot)
+
+func farm_stats() -> Dictionary:
+	var quote := _bcrst_price()
+	return {"count": farm.count(), "daily": farm.daily_income(quote), "hash": farm.hash_rate(), "mode": farm.mode(), "mode_name": farm.mode_name(), "capacity": farm.capacity(), "silo": farm.silo_coin(), "silo_value": farm.silo_coin() * quote, "quote": quote}
+
+func buy_farmer(tier_id: String) -> Dictionary:
+	if _is_client(): return _client_request("rig_buy", [tier_id])
+	if not can_play() or _wallet == null or not _wallet.ready():
+		return {"ok": false, "error": "The depot opens once the world is loaded."}
+	var buyer: Variant = _player_for(_peer_for(_active_account))
+	if not is_instance_valid(_depot) or not is_instance_valid(buyer) or not buyer is Node3D:
+		return {"ok": false, "error": "Walk inside the Bitcorn Depot first."}
+	if (buyer as Node3D).global_position.distance_to(_depot.global_position) > 5.0:
+		return {"ok": false, "error": "Walk inside the Bitcorn Depot first."}
+	if not _saving_ok:
+		return {"ok": false, "error": "Buying is off: this game version's saves can't keep your farm."}
+	if farm.count() >= MinerFarm.MAX_SLOTS:
+		return {"ok": false, "error": "The farm is full. The landlord has feelings."}
+	var wanted: Dictionary = {}
+	for row: Dictionary in farm.all():
+		if String(row.id) == tier_id: wanted = row; break
+	if wanted.is_empty(): return {"ok": false, "error": "Unknown miner rig."}
+	var cost := int(wanted.cost)
+	if not _wallet.take(cost): return {"ok": false, "error": "Not enough cash and bank funds."}
+	var result := farm.buy(tier_id)
+	if not result.get("ok", false): _wallet.give(cost, 0)
+	else:
+		if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
+		_emit_ticked()
+	return result
+
+func farm_collect() -> Dictionary:
+	if _is_client(): return _client_request("farm_collect", [])
+	if not can_play(): return {"ok":false, "error":"The farm is unavailable."}
+	var amount := farm.silo_coin()
+	if amount <= 0.0: return {"ok":false, "error":"The silo is empty."}
+	var price := _bcrst_price()
+	var credited := portfolio.credit_mined("BCRST", amount, amount * price)
+	if not credited.ok: return credited
+	farm.collect()
+	if is_instance_valid(_depot):
+		_depot.refresh()
+	_emit_ticked()
+	return {"ok":true, "coin":amount, "value":credited.value}
+
+func rig_buy(tier_id: String) -> Dictionary:
+	return buy_farmer(tier_id)
+
+func farm_repair(slot: int) -> Dictionary:
+	if _is_client(): return _client_request("farm_repair", [slot])
+	if not can_play() or not _wallet.ready(): return {"ok":false, "error":"The farm is unavailable."}
+	var cost := farm.repair_cost(slot)
+	if cost <= 0: return {"ok":false, "error":"That rig is not broken."}
+	if not _wallet.take(cost): return {"ok":false, "error":"Not enough cash and bank funds."}
+	var result := farm.repair(slot)
+	if not result.ok: _wallet.give(cost, 0)
+	elif is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
+	_emit_ticked()
+	return result
+
+func farm_mode(value: int) -> Dictionary:
+	if _is_client(): return _client_request("farm_mode", [value])
+	var result := farm.set_mode(value); _emit_ticked(); return result
+
+func _bcrst_price() -> float:
+	var quote: Variant = _call(market, "price", ["BCRST"], 39850.0)
+	return float(quote) if (quote is float or quote is int) and float(quote) > 0.0 else 39850.0
 
 
 func buy(symbol: String, dollars: int) -> Dictionary:
@@ -345,10 +680,26 @@ func can_play() -> bool:
 		and hood.net != null and hood.net.is_online() and (hood.net.is_host() or _synced) and is_instance_valid(market)
 
 
+func show_depot_on_map() -> void:
+	if not is_instance_valid(_depot):
+		return
+	var map = load("res://scripts/ui/map_window.gd")
+	map.set_marker(_depot.global_position + Vector3(-4.8, 0, 0))
+	hood.ui.toast(hood.t("Bitcorn Depot marked on the map."), 1, 3.0)
+
+
+func open_depot() -> void:
+	if is_instance_valid(hood):
+		hood.phone.open(_mod_id)
+	if is_instance_valid(_app) and _app.has_method("open_depot"):
+		_app.call_deferred("open_depot")
+
+
 func _on_world_ready(world: Node) -> void:
 	if world == _world:
 		return
 	_world = world
+	_install_depot(world)
 	_exchange_net.reset()
 	_synced = false
 	if not hood.net.is_online():
@@ -356,6 +707,7 @@ func _on_world_ready(world: Node) -> void:
 	if _is_client():
 		market = ExchangeNet.Mirror.new()
 		portfolio = Portfolio.new()
+		farm = _new_farm()
 		achievements = Achievements.new()
 		achievements.setup(_content.get("flavor", {}))
 		_exchange_net.request_sync()
@@ -389,6 +741,7 @@ func _on_world_ready(world: Node) -> void:
 				_load_account(owner, data.portfolios[owner])
 			_select_account(_host_account)
 			_restore_news(data.get("news", []))
+			if data.get("market", {}).get("calls") is Dictionary: calls.from_save(data.market.calls)
 			_last_day = int(data.get("last_day", day()))
 		else:
 			_error("Saved market could not be restored; starting a fresh market.")
@@ -408,14 +761,62 @@ func _on_world_ready(world: Node) -> void:
 		_exchange_net.send(peer, _net_snapshot(peer))
 
 
+func _install_depot(world: Node) -> void:
+	if is_instance_valid(_depot):
+		_depot.queue_free()
+		_depot = null
+	var Depot := load(_base_dir.path_join("world/depot.gd"))
+	if Depot is Script:
+		_depot = Depot.new()
+		_depot.name = "BlockExchangeBitcornDepot"
+		world.add_child(_depot)
+		_depot.build(world, self)
+
+
 func _on_session_ended(_reason: String) -> void:
+	_clear_call_player()
+	_choice_pending = false
+	_client_tape = {}
+	_stop_ring_sound()
+	if _call_land_timer != null: _call_land_timer.stop()
+	if _call_result_timer != null: _call_result_timer.stop()
+	_call_result.clear()
+	_client_call.clear()
 	if _timer != null:
 		_timer.stop()
 	_world = null
+	_depot = null
 	_store = null
 	_synced = false
 	_accounts.clear()
+	farm = _new_farm()
 	if _exchange_net != null: _exchange_net.reset()
+
+
+func _start_ring_sound() -> void:
+	_stop_ring_sound()
+	_on_ring_beep()
+	if _ring_timer != null:
+		_ring_timer.start()
+
+
+func _stop_ring_sound() -> void:
+	if _ring_timer != null:
+		_ring_timer.stop()
+	var sfx: Variant = hood.get_autoload("Sfx") if is_instance_valid(hood) else null
+	if is_instance_valid(sfx) and sfx.has_method("stop_ui"):
+		sfx.call("stop_ui", &"phone_ring")
+
+
+func _on_ring_beep() -> void:
+	var sfx: Variant = hood.get_autoload("Sfx") if is_instance_valid(hood) else null
+	if is_instance_valid(sfx) and sfx.has_method("play_ui"):
+		sfx.call("play_ui", &"phone_ring", -8.0)
+
+
+func _clear_call_result() -> void:
+	_call_result.clear()
+	_emit_ticked()
 
 
 func _on_wiped() -> void:
@@ -429,6 +830,7 @@ func _on_wiped() -> void:
 	_call(market, "new_day", [_last_day])
 	_mark_day_start()
 	_emit_ticked()
+	if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 	for peer: int in hood.net.peers():
 		_exchange_net.send(peer, _net_snapshot(peer))
 
@@ -445,6 +847,10 @@ func _on_tick() -> void:
 	if not is_instance_valid(_state) or not bool(_state.get("clock_running")):
 		return
 	_call(market, "tick", [_ticks_per_day()])
+	if is_instance_valid(calls):
+		if not bool(setting("calls")) and calls._active.get("status") in ["ringing", "choosing"]:
+			calls.ignore(calls._active.token)
+		calls.tick(1.0 / float(_ticks_per_day()), _calls_may_ring(), TICK_SECONDS)
 	_sweep_dead()
 	_each_account(func():
 		_flush_pending()
@@ -480,15 +886,20 @@ func _on_day_changed(next_day: int) -> void:
 			portfolio.charge_vig()
 		var dividend: int = portfolio.pay_dividends(market)
 		if dividend > 0: _give(dividend)
+		farm.advance(days_passed, _bcrst_price())
 		_achievement_event("day", {}))
 	_emit_ticked()
+	if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 	_exchange_net.publish()
 
 
 func _on_saved() -> void:
 	if not can_play() or _is_client() or _store == null:
 		return
+	if calls._active.get("status") == "chosen" and calls._active.owner == _host_account:
+		_land_call(calls._active.token)
 	var saved: Variant = _call(market, "to_save", [], {})
+	if saved is Dictionary and is_instance_valid(calls): saved["calls"] = calls.to_save()
 	if not saved is Dictionary or saved.is_empty():
 		_error("Market returned no save data; checkpoint skipped.")
 		return
@@ -502,6 +913,7 @@ func _on_saved() -> void:
 
 func _reset_market() -> void:
 	_accounts.clear()
+	farm = _new_farm()
 	market = _instance("core/market.gd", ["setup", "tick", "new_day", "assets", "asset", "price",
 		"history", "day_history", "can_trade", "to_save", "from_save"])
 	achievements = Achievements.new()
@@ -515,6 +927,10 @@ func _reset_market() -> void:
 	_connect(market, "news", _on_news)
 	_connect(market, "asset_changed", _on_asset_changed)
 	_call(market, "setup", [_content, int(Time.get_unix_time_from_system()) ^ Time.get_ticks_usec()])
+	calls = Calls.new()
+	calls.setup(_content.get("calls", []), market, market.get("_rng"))
+	_connect(calls, "rang", _on_call_rang)
+	_connect(calls, "ended", _on_call_ended)
 	_apply_market_speed()
 
 
@@ -710,10 +1126,12 @@ func _load_account(account: String, data: Dictionary) -> void:
 	var ledger := Portfolio.new()
 	ledger.setup(_content.get("assets", []))
 	ledger.from_save(data)
+	var miners := _new_farm()
+	miners.from_save(data.get("farm", {}))
 	var trophies := Achievements.new()
 	trophies.setup(_content.get("flavor", {}))
 	trophies.from_save(data.get("achievements", {}))
-	_accounts[account] = {"portfolio": ledger, "achievements": trophies, "start": 0.0, "flows": 0.0,
+	_accounts[account] = {"portfolio": ledger, "farm": miners, "achievements": trophies, "start": 0.0, "flows": 0.0,
 		"toast": -100000.0, "pending": maxi(0, int(data.get("pending_payout", 0))),
 		"earned": maxi(0, int(data.get("pending_earned", 0)))}
 
@@ -721,7 +1139,7 @@ func _load_account(account: String, data: Dictionary) -> void:
 func _stash_account() -> void:
 	if _active_account == "": return
 	var row: Dictionary = _accounts.get(_active_account, {"pending": 0, "earned": 0})
-	row.merge({"portfolio": portfolio, "achievements": achievements, "start": _day_start_value,
+	row.merge({"portfolio": portfolio, "farm": farm, "achievements": achievements, "start": _day_start_value,
 		"flows": _day_flows, "toast": _last_toast}, true)
 	_accounts[_active_account] = row
 
@@ -731,11 +1149,13 @@ func _select_account(account: String) -> void:
 	var row: Dictionary = _accounts[account]
 	_active_account = account
 	portfolio = row.portfolio
+	farm = row.get("farm", _new_farm())
 	achievements = row.achievements
 	_day_start_value = float(row.start)
 	_day_flows = float(row.flows)
 	_last_toast = float(row.toast)
 	_wallet = _wallet_for(_peer_for(account))
+	if is_instance_valid(_depot) and _depot.has_method("refresh"): _depot.refresh()
 
 
 ## Synchronous only: callbacks never await. UI signals are suppressed while
@@ -763,6 +1183,7 @@ func _account_save(account: String) -> Dictionary:
 	var row: Dictionary = _accounts[account]
 	var data: Dictionary = row.portfolio.to_save()
 	data["achievements"] = row.achievements.to_save()
+	data["farm"] = row.get("farm", _new_farm()).to_save()
 	data["pending_payout"] = row.pending
 	data["pending_earned"] = row.earned
 	return data
@@ -843,7 +1264,10 @@ func _net_snapshot(peer: int) -> Dictionary:
 		row["_ticks"] = market.history(String(asset.symbol), 240)
 		row["_closes"] = market.day_history(String(asset.symbol))
 		rows.append(row)
-	return {"type": "snapshot", "day": day(), "assets": rows, "news": news_feed(), "own": _net_private(peer)}
+	var packet := {"type": "snapshot", "day": day(), "assets": rows, "news": news_feed(), "own": _net_private(peer)}
+	if calls._active.get("status") == "ringing" and not calls._active.hangups.has(_account_for(peer)):
+		packet["ring"] = calls._active.token
+	return packet
 
 
 func _net_apply(packet: Dictionary) -> void:
@@ -854,13 +1278,31 @@ func _net_apply(packet: Dictionary) -> void:
 	if kind == "snapshot":
 		_feed.assign(packet.get("news", []))
 		_synced = true
+		if packet.has("ring"):
+			_client_ring(packet.ring)
 	if packet.get("own") is Dictionary and not packet.own.is_empty():
 		var own: Dictionary = packet.own
 		portfolio.from_save(own.get("portfolio", {}))
+		farm.from_save(own.get("portfolio", {}).get("farm", {}))
+		if is_instance_valid(_depot):
+			_depot.refresh()
 		achievements.from_save(own.get("portfolio", {}).get("achievements", {}))
 		portfolio.setup(market.assets())
 		_client_cash = maxi(0, int(own.get("cash", 0)))
 		_client_pnl = float(own.get("pnl", 0.0))
+	if kind == "call_end" and _client_call.get("token") == packet.get("token"):
+		_stop_ring_sound()
+		if _call_land_timer != null: _call_land_timer.stop()
+		_choice_pending = false
+		if _client_call.status == "chosen":
+			_clear_call_player()
+			_show_call_result(_client_tape)
+			_client_tape = {}
+		_client_call.clear()
+		if packet.get("answered", false):
+			_restore_phone()
+	if kind == "call_ring":
+		_client_ring(packet.token)
 	if kind == "news" and packet.get("item") is Dictionary:
 		var item: Dictionary = packet.item.duplicate(true)
 		_feed.push_front(item)
@@ -870,5 +1312,20 @@ func _net_apply(packet: Dictionary) -> void:
 		var preference := str(packet.get("setting", ""))
 		if preference.is_empty() or bool(setting(preference)):
 			hood.ui.toast(hood.t(str(packet.get("message", ""))), int(packet.get("kind", 0)), 5.0)
-	if kind == "result" and packet.get("result") is Dictionary: trade_result.emit(packet.result)
+	if kind == "result" and packet.get("result") is Dictionary:
+		var result: Dictionary = packet.result
+		if result.get("op") == "call_answer":
+			if result.get("call") is Dictionary:
+				_stop_ring_sound()
+				_client_call = result.call
+			else:
+				_answer_taken()
+		elif result.get("op") == "call_choose":
+			_choice_pending = false
+			if result.get("ok", false) and result.call.token == _client_call.get("token"):
+				_client_call = result.call
+				_client_tape = result.tape
+				if _call_land_timer != null: _call_land_timer.start(3.0)
+		trade_result.emit(result)
 	_emit_ticked()
+

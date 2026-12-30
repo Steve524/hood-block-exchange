@@ -26,6 +26,12 @@ func near(a: float, b: float, eps: float, msg: String) -> void:
 
 
 func _initialize() -> void:
+	# Run after the root viewport enters the tree so world-space tests can use
+	# real global transforms.
+	_run_tests.call_deferred()
+
+
+func _run_tests() -> void:
 	var dir := DirAccess.open("res://tests")
 	var only := OS.get_cmdline_user_args()
 	var files: Array[String] = []

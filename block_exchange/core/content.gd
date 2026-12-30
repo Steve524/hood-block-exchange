@@ -14,12 +14,17 @@ static func load_dir(dir: String) -> Dictionary:
 		result.errors.append("Cannot open content directory: " + dir)
 		return result
 	var pending: Array = []
+	var calls: Array = []
 	var symbols := {}
 	var ids := {}
 	var files := folder.get_files()
 	files.sort()
 	for file in files:
 		if not file.ends_with(".json"):
+			continue
+		# Cutscenes are a UI pack. The cutscene player validates and loads them
+		# separately so a visual scene never becomes a market arc.
+		if file == "cutscenes.json":
 			continue
 		var parser := JSON.new()
 		var handle := FileAccess.open(dir.path_join(file), FileAccess.READ)
@@ -33,6 +38,16 @@ static func load_dir(dir: String) -> Dictionary:
 			for key in result.flavor:
 				if parser.data.get(key) is Array:
 					result.flavor[key] = parser.data[key].duplicate(true)
+			continue
+		if file == "calls.json":
+			var entries: Variant = parser.data.get("calls", [])
+			if not entries is Array:
+				result.errors.append(file + ": calls must be an array")
+			else:
+				for call in entries:
+					if call is Dictionary and call.get("id") is String and call.get("choices") is Array and call.choices.size() == 2:
+						calls.append(call.duplicate(true))
+					else: result.errors.append(file + ": invalid call entry")
 			continue
 		for field in ["assets", "arcs"]:
 			var entries: Variant = parser.data.get(field, [])
@@ -60,6 +75,7 @@ static func load_dir(dir: String) -> Dictionary:
 		else:
 			ids[item.entry.id] = true
 			result.arcs.append(item.entry.duplicate(true))
+	result["calls"] = calls
 	return result
 
 

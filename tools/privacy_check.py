@@ -8,6 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 DENYLIST = ".privacy-denylist"
+BINARY_MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
 PATTERNS = (
     ("Windows user-profile path", re.compile(r"\b[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s\"'<>]+", re.I)),
     ("drive-letter Steam path", re.compile(
@@ -43,6 +44,8 @@ def main():
     for relative in paths:
         path = ROOT / relative
         if not path.exists():  # A tracked file deleted in the working tree.
+            continue
+        if path.suffix.casefold() in BINARY_MEDIA:
             continue
         try:
             text = path.read_bytes().decode("utf-8", errors="replace")

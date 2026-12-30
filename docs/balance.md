@@ -1,14 +1,14 @@
 # Balance check
 
-A reproducible sample on the shipping engines and JSON: **30 game days, 50 paired seeds (1–50), $10,000 starting cash, normal speed, 180 ticks/day**. Returns include fees, dividends, daily borrowing charges, liquidations and whole-dollar payout rounding. Paired seeds give every strategy the same market path.
+A reproducible sample on the shipping engines and JSON: **30 game days, 50 paired seeds (1Ã¢â‚¬â€œ50), $10,000 starting cash, normal speed, 180 ticks/day**. Returns include fees, dividends, daily borrowing charges, liquidations and whole-dollar payout rounding. Paired seeds give every strategy the same market path.
 
 | Strategy | Median return | p10 | p90 |
 | --- | ---: | ---: | ---: |
 | Hold dividend stocks | +15.63% | +2.55% | +29.36% |
-| Equal-weight all-stock buy-and-hold | +8.79% | −9.59% | +22.27% |
-| Chase only real tips (oracle benchmark) | −1.47% | −6.46% | +4.06% |
-| Chase every tip blindly | −3.90% | −8.86% | +2.49% |
-| Daily 5× growth-stock longs | −78.26% | −90.26% | −47.30% |
+| Equal-weight all-stock buy-and-hold | +8.79% | Ã¢Ë†â€™9.59% | +22.27% |
+| Chase only real tips (oracle benchmark) | Ã¢Ë†â€™1.47% | Ã¢Ë†â€™6.46% | +4.06% |
+| Chase every tip blindly | Ã¢Ë†â€™3.90% | Ã¢Ë†â€™8.86% | +2.49% |
+| Daily 5Ãƒâ€” growth-stock longs | Ã¢Ë†â€™78.26% | Ã¢Ë†â€™90.26% | Ã¢Ë†â€™47.30% |
 
 p10/p90 are the interpolated 10th/90th percentiles of final returns, not confidence intervals or a guarantee about future seeds. There are four strategy families; the tip family has two variants.
 
@@ -18,7 +18,7 @@ p10/p90 are the interpolated 10th/90th percentiles of final returns, not confide
 - **All-stock index:** split starting cash equally across every stock, including penny and volatile stocks. Buy once; keep dividends in cash.
 - **Tip chasing:** reserve up to $1,000 per tip, capped by remaining cash; divide a market-wide tip's budget among its symbols. Buy at the first end-of-tick quote after the tip. Sell those exact shares at the first end-of-tick quote after its first headline applies its price effect. A busted tip exits at its bust message. Halts delay execution; rugs erase the holding. Unresolved tips remain exposed until the horizon. Both bullish and bearish tips are bought, as specified; no sentiment filter or shorting.
 - **Real-tip oracle:** the same rules, but deliberately reads the event runner's hidden `tip_real` flag to skip fake tips. This is an upper-information diagnostic, **not information a player can see**. Truth says an arc will happen; it does not promise a positive first price move.
-- **Daily 5× longs:** divide available cash equally across all tradable growth stocks and open 5× longs. Sweep liquidation checks every tick, charge one rollover's vig, close and reopen daily. A halted position stays open and keeps paying vig; no leverage is opened on a moon run. Failed minimum-fee orders leave cash idle.
+- **Daily 5Ãƒâ€” longs:** divide available cash equally across all tradable growth stocks and open 5Ãƒâ€” longs. Sweep liquidation checks every tick, charge one rollover's vig, close and reopen daily. A halted position stays open and keeps paying vig; no leverage is opened on a moon run. Failed minimum-fee orders leave cash idle.
 
 The simulation loads `core/content.gd`, which validates the real `data/*.json`, then uses the unmodified `core/market.gd` (which owns `core/events.gd`) and `core/portfolio.gd`. It mirrors `main.gd`'s rollover order: advance market, sweep rugs, charge vig, pay dividends. Vig already reduces ledger margin; its returned accounting total is not charged a second time. The game clock is 720 seconds/day and the exchange ticks every four seconds: 180 ticks/day.
 
@@ -26,9 +26,9 @@ At the horizon, positions are valued as if liquidated at the last quote, with th
 
 ## Free-money findings
 
-- **Dividend stocks are the safe, slow play:** +15.63% median in 30 days, p10 +2.55%. An earlier tuning gave +20.98% / p10 +7.37%, which read as near risk-free income, so dividend-class drift went 0.3% → 0.2%/day and dividends to 75%. They still grow on average and still take hits from stories and market shocks; 50 seeds can't prove a loss-free bound.
+- **Dividend stocks are the safe, slow play:** +15.63% median in 30 days, p10 +2.55%. An earlier tuning gave +20.98% / p10 +7.37%, which read as near risk-free income, so dividend-class drift went 0.3% Ã¢â€ â€™ 0.2%/day and dividends to 75%. They still grow on average and still take hits from stories and market shocks; 50 seeds can't prove a loss-free bound.
 - **No automatic tip profit in this sample:** even perfect knowledge of which tips are real has a slightly negative median under the prescribed buy-every-tip rule. Blindly following every rumor is worse. Neither result proves all sentiment-aware or leveraged tip strategies safe from exploits; those were not tested.
-- **Daily leverage is very punitive:** 5× longs lose 78% at the median. Opening fees, closing fees and one day's vig cost about 7.3% of starting margin for a flat-price daily round trip, before dollar rounding. This is a strong house edge, not a passive money printer.
+- **Daily leverage is very punitive:** 5Ãƒâ€” longs lose 78% at the median. Opening fees, closing fees and one day's vig cost about 7.3% of starting margin for a flat-price daily round trip, before dollar rounding. This is a strong house edge, not a passive money printer.
 - This report does not test meme-coin pump chasing, shorts, different speeds, custom clock rates, optimal event strategies, adversarial timing or longer horizons. Production currently blocks leverage on meme coins and active moon runs; this growth-only strategy is not a test of those protections.
 
 ## Run it again
@@ -59,4 +59,33 @@ Regenerate the Workshop picture and README banner from the committed screenshots
 python tools/make_art.py
 ```
 
-Requires Pillow. The script loads Impact and Consolas Bold from the build machine on Windows, with system-font fallbacks on Linux/macOS; **no fonts are bundled or redistributed**. `BLOCKX_TITLE_FONT` and `BLOCKX_MONO_FONT` can select installed fonts. Identical inputs, fonts and Pillow version reproduce the same PNG pixels. The Workshop picture is 1024×1024 and is checked against the stricter 1,000,000-byte upload limit; the banner is 1600×600.
+Requires Pillow. The script loads Impact and Consolas Bold from the build machine on Windows, with system-font fallbacks on Linux/macOS; **no fonts are bundled or redistributed**. `BLOCKX_TITLE_FONT` and `BLOCKX_MONO_FONT` can select installed fonts. Identical inputs, fonts and Pillow version reproduce the same PNG pixels. The Workshop picture is 1024Ãƒâ€”1024 and is checked against the stricter 1,000,000-byte upload limit; the banner is 1600Ãƒâ€”600.
+
+## Bitcorn farm payback
+
+The farm run now advances **all six rigs** in each mode for **30 days over 50 seeds**, moves the BCRST quote each day, collects every day, and charges each repair before checking payback. A payback value is the first day cumulative collected dollar value covers the rig price plus repairs. Runs that do not pay back by day 30 are reported as a prorated equivalent. The NORMAL p90 range is 14.0 to 18.0 days, inside the 11 to 18 day target.
+
+The contract yields were raised by about 15% to keep the smallest rigs inside that target after breakdown downtime and repair costs. The values are now $18, $92, $322, $1,012, $3,105 and $8,395 per day at a $39,850 BCRST quote. Coin output stays fixed in BCRST, so the dollar value moves with the live market.
+
+| Mode | Rig | Median payback days | p10 | p90 | Median 30-day return / cost |
+| --- | --- | ---: | ---: | ---: | ---: |
+| CHILL | Toaster Rig | 24.0 | 22.0 | 25.0 | 1.291x |
+| CHILL | Shopping Cart Rig | 22.0 | 21.0 | 24.0 | 1.375x |
+| CHILL | Arcade Cabinet Rig | 21.0 | 20.0 | 22.1 | 1.444x |
+| CHILL | Quantum Fridge | 20.0 | 19.0 | 21.0 | 1.512x |
+| CHILL | Liquid Cooled Hot Tub | 19.0 | 18.0 | 20.0 | 1.591x |
+| CHILL | The Corn Silo | 18.0 | 17.0 | 19.0 | 1.673x |
+| NORMAL | Toaster Rig | 15.0 | 13.0 | 18.0 | 1.977x |
+| NORMAL | Shopping Cart Rig | 14.0 | 13.0 | 17.0 | 2.107x |
+| NORMAL | Arcade Cabinet Rig | 13.0 | 12.0 | 16.1 | 2.213x |
+| NORMAL | Quantum Fridge | 13.0 | 11.0 | 16.0 | 2.318x |
+| NORMAL | Liquid Cooled Hot Tub | 12.0 | 11.0 | 15.0 | 2.438x |
+| NORMAL | The Corn Silo | 11.5 | 10.0 | 14.1 | 2.564x |
+| COOKING | Toaster Rig | 12.0 | 8.0 | 17.2 | 2.126x |
+| COOKING | Shopping Cart Rig | 11.0 | 8.0 | 16.1 | 2.274x |
+| COOKING | Arcade Cabinet Rig | 10.0 | 7.0 | 15.1 | 2.388x |
+| COOKING | Quantum Fridge | 9.5 | 7.0 | 15.0 | 2.502x |
+| COOKING | Liquid Cooled Hot Tub | 9.0 | 7.0 | 14.0 | 2.632x |
+| COOKING | The Corn Silo | 9.0 | 6.0 | 14.0 | 2.767x |
+
+CHILL is slower and never breaks. NORMAL uses a 2% per-rig daily breakdown chance. COOKING uses a 12% chance and 170% output. The silo holds three days of nominal output in coin units, independent of today's quote. Collection credits BCRST at the live quote with that quote as cost basis.

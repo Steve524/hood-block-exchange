@@ -8,6 +8,8 @@ Open **BLOCKX** on your phone in [HOOD](https://store.steampowered.com/app/51653
 - **News and street tips** give you a reason to check your phone. Stories branch over several days. A tip might get you in early or turn out to be made up.
 - **Degen Mode** lets you bet on a rise (long) or a fall (short) at 2x, 5x or 10x. Meme coins sit this one out.
 - **Portfolio** tracks your holdings, profits, dividends, best and worst trades, and 14 trophies. Yes, there's one for getting wiped out.
+- **Phone calls** from 20 business owners in trouble. Pick one of two bad ideas, watch the cutscene, and see the stock jump or crash.
+- **Bitcorn Depot**, a shop in a downtown alley that sells mining rigs. Yours run in a cage there and pay in BitCrust. Find it with SHOW ON MAP on the app's depot page.
 - **Co-op** puts the whole crew on the same market. Everyone gets their own portfolio.
 
 ## Screenshots
@@ -40,6 +42,7 @@ Open **MODS → Block Exchange → SETTINGS**. Changes apply right away and stic
 | Street tip toasts | On | Show tips as they come in. |
 | Trophy toasts | On | Announce new trophies. |
 | Degen Mode | On | Turn it off to hide new leverage trades. You can still see and close open positions. |
+| Phone calls | On | Let business owners ring you. The host picks in co-op; turning it off on your own machine keeps your phone quiet. |
 | Market speed | Normal | Chill (0.6x), Normal (1x) or Wild (1.5x) changes price swings and how often stories start. The host picks in co-op. |
 
 ## How money works

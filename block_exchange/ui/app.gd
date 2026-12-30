@@ -3,6 +3,7 @@ extends RefCounted
 
 const Chart := preload("chart.gd")
 const Degen := preload("degen.gd")
+const CallUI := preload("call.gd")
 const UP := Color(0.36, 0.86, 0.46)
 const DOWN := Color(1.0, 0.37, 0.36)
 const GOLD := Color(0.98, 0.8, 0.16)
@@ -28,6 +29,8 @@ var _holding_rows: Dictionary = {}
 var _max_armed_until := 0.0
 var _max_armed_symbol := ""
 var _degen := Degen.new()
+var _call_status := ""
+var _before_call := "home"
 const MAX_CONFIRM_SECONDS := 3.0
 
 
@@ -41,8 +44,8 @@ func build(page: VBoxContainer, ui, ctx) -> void:
 	_page.add_theme_constant_override("separation", 3)
 	_page.visibility_changed.connect(_visibility_changed)
 	_page.tree_exiting.connect(_page_exiting)
-	if _ui.phone.has_signal("closed") and not _ui.phone.closed.is_connected(_disconnect):
-		_ui.phone.closed.connect(_disconnect)
+	if _ui.phone.has_signal("closed") and not _ui.phone.closed.is_connected(_phone_closed):
+		_ui.phone.closed.connect(_phone_closed)
 	_render()
 	_visibility_changed()
 
@@ -52,11 +55,36 @@ func on_open(_unused_page = null, _phone = null) -> void:
 	_refresh()
 
 
+func open_depot() -> void:
+	_stack.clear()
+	_route = "farm"
+	_render()
+
+
+## The phone also calls this while it opens: it goes to its home screen first, so
+## the app last on screen "closes". Hanging up here would drop every incoming call.
 func on_close(_unused_page = null, _phone = null) -> void:
 	_disconnect()
 
 
+## The player put the phone away. Before a choice that hangs up; after one the
+## outcome still lands.
+func _phone_closed() -> void:
+	if _route == "call" and is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+		var active: Dictionary = _ctx.active_call()
+		if String(active.get("status", "")) in ["ringing", "choosing"]:
+			_ctx.call_hangup(int(active.get("token", 0)))
+	_disconnect()
+
+
 func on_back(_unused_page = null, _phone = null) -> bool:
+	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+		var active: Dictionary = _ctx.active_call()
+		if not active.is_empty():
+			if String(active.get("status", "")) == "chosen":
+				return false
+			_ctx.call_hangup(int(active.get("token", 0)))
+			return true
 	if _stack.is_empty():
 		return false
 	var previous: Dictionary = _stack.pop_back()
@@ -107,7 +135,6 @@ func _page_exiting() -> void:
 func _on_news(_item: Dictionary) -> void:
 	_refresh()
 
-
 func _go(route: String, value: String = "") -> void:
 	_stack.append({"route": _route, "kind": _kind, "symbol": _symbol})
 	_route = route
@@ -132,12 +159,24 @@ func _render() -> void:
 	for child: Node in _page.get_children():
 		_page.remove_child(child)
 		child.queue_free()
+	if _route == "call":
+		var call_ui := CallUI.new()
+		var active: Dictionary = _ctx.active_call()
+		_call_status = String(active.get("status", ""))
+		if active.get("status", "") == "ringing": call_ui.build_ringing(_page, _ui, _ctx, int(active.get("token", 0)))
+		else: call_ui.build_answered(_page, _ui, _ctx, active)
+		return
+	if _route == "call_result":
+		var result_ui := CallUI.new()
+		result_ui.build_result(_page, _ui, _ctx, _ctx.call_result())
+		return
 	var title := _t("BLOCKX / LIVE")
 	match _route:
 		"market": title = _t("BLOCKX / STOCKS") if _kind == "stock" else _t("BLOCKX / CRYPTO")
 		"asset": title = _t("BLOCKX / %s") % _symbol
 		"news": title = _t("BLOCKX / THE WIRE")
 		"portfolio": title = _t("BLOCKX / YOUR BAG")
+		"farm": title = _t("BLOCKX / BITCORN DEPOT")
 	_page.add_child(_ui.title(title))
 	_body = _ui.list(_page)
 	_body.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -148,6 +187,7 @@ func _render() -> void:
 		"asset": _asset()
 		"news": _news()
 		"portfolio": _portfolio()
+		"farm": _farm()
 	var hint: Control = _ui.back_hint()
 	hint.size_flags_vertical = Control.SIZE_SHRINK_END
 	_page.add_child(hint)
@@ -155,6 +195,28 @@ func _render() -> void:
 
 
 func _refresh() -> void:
+	if is_instance_valid(_ctx) and _ctx.has_method("active_call"):
+		var active: Dictionary = _ctx.active_call()
+		if not active.is_empty() and _route != "call":
+			_before_call = _route
+			_route = "call"
+			_render()
+			return
+		if active.is_empty() and _route == "call":
+			if _ctx.has_method("call_result") and not _ctx.call_result().is_empty():
+				_route = "call_result"
+				_render()
+				return
+			_route = _before_call if _call_status == "ringing" else "home"
+			_render()
+			return
+		if _route == "call_result" and (not _ctx.has_method("call_result") or _ctx.call_result().is_empty()):
+			_route = "home"
+			_render()
+			return
+		if _route == "call" and String(active.get("status", "")) != _call_status:
+			_render()
+			return
 	if not is_instance_valid(_page):
 		_disconnect()
 		return
@@ -256,13 +318,16 @@ func _home() -> void:
 		var change := _day_profit()
 		daily.text = _t("TODAY %s") % _signed_money(change)
 		daily.add_theme_color_override("font_color", _ink(change))
-		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()])
+		cash.text = _t("CASH + BANK %s  /  DAY %d") % [_money(_ctx.cash_available(), false), _ctx.day()]
+	)
 	var first := _row(_body)
 	first.add_child(_button("STOCKS", func(): _go("market", "stock")))
 	first.add_child(_button("CRYPTO", func(): _go("market", "crypto")))
 	var second := _row(_body)
 	second.add_child(_button("NEWS", func(): _go("news")))
 	second.add_child(_button("PORTFOLIO", func(): _go("portfolio")))
+	var farm_button := _button("BITCORN DEPOT", func(): _go("farm"))
+	_body.add_child(farm_button)
 	_rule()
 	_line("ON THE MOVE", 13, DIM)
 	# Three reusable slots: the leaders can change without rebuilding rows.
@@ -591,6 +656,104 @@ func _portfolio() -> void:
 	_degen.build_positions(self)
 	_trophies()
 	_host_note()
+
+func _farm() -> void:
+	_body.add_theme_constant_override("separation", 4)
+	var silo := _line("", 14, DIM)
+	silo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var value := _line("", 26)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var level := ProgressBar.new()
+	level.show_percentage = false
+	level.custom_minimum_size.y = 6
+	level.max_value = 1.0
+	level.step = 0.001
+	level.add_theme_stylebox_override("background", _bar_color(Color("37372f")))
+	level.add_theme_stylebox_override("fill", _bar_color(GOLD))
+	_body.add_child(level)
+	var collect := _button("", func(): _farm_result(_ctx.farm_collect()))
+	_body.add_child(collect)
+	_rule()
+	var rate := _line("", 14)
+	rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var switches := _row(_body)
+	var modes: Array[Button] = []
+	var labels := [_t("CHILL"), _t("NORMAL"), _t("COOKING")]
+	var effects := ["0.6x / 0%", "1x / 2%", "1.7x / 12%"]
+	for i in 3:
+		var dial := _button("", func(): _farm_result(_ctx.farm_mode(i)), 13)
+		dial.text = "%s\n%s" % [labels[i], effects[i]]
+		dial.toggle_mode = true
+		dial.add_theme_color_override("font_pressed_color", Color.BLACK)
+		dial.custom_minimum_size.y = 48
+		switches.add_child(dial)
+		modes.append(dial)
+	var key := _line("Output / daily chance of breaking", 12, DIM)
+	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rule()
+	var header := _line("", 14, DIM)
+	var names := {}
+	for tier: Dictionary in _ctx.farm_rigs():
+		names[tier.id] = String(tier.name).trim_suffix(" Rig")
+	var rows: Array[HBoxContainer] = []
+	for i in 12:
+		var row := _row(_body)
+		var title := _label("", 14)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(title)
+		var running := _label("RUNNING", 13, UP)
+		running.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(running)
+		var repair := _button("", func(): _farm_result(_ctx.farm_repair(i)), 13)
+		repair.size_flags_horizontal = Control.SIZE_SHRINK_END
+		row.add_child(repair)
+		rows.append(row)
+	_rule()
+	_line("Buy rigs in the brick alley storage unit.", 14)
+	_body.add_child(_button("SHOW ON MAP", func(): _ctx.show_depot_on_map(), 15))
+	_updates.append(func():
+		var s: Dictionary = _ctx.farm_stats()
+		var slots: Array = _ctx.farm_slots()
+		var filled := float(s.silo) / float(s.capacity) if s.capacity > 0 else 0.0
+		silo.text = _t("SILO   %d%% FULL") % floori(filled * 100)
+		level.value = filled
+		value.text = _money(s.silo_value)
+		collect.text = _t("COLLECT %.5f BCRST") % s.silo if s.silo > 0 else _t("SILO EMPTY")
+		collect.disabled = s.silo <= 0
+		rate.text = _t("%d GH/s    %s / day") % [s.hash, _money(s.daily, false)]
+		for i in modes.size():
+			var selected := i == int(s.mode)
+			modes[i].set_pressed_no_signal(selected)
+		header.text = _t("YOUR RIGS   %d / 12") % slots.size()
+		for i in rows.size():
+			var row := rows[i]
+			row.visible = i < slots.size()
+			if not row.visible:
+				continue
+			var slot: Dictionary = slots[i]
+			row.get_child(0).text = "%02d  %s" % [i + 1, names.get(slot.id, slot.id)]
+			row.get_child(1).visible = not slot.broken
+			var repair := row.get_child(2) as Button
+			repair.visible = slot.broken
+			if slot.broken:
+				repair.text = _t("REPAIR $%d") % _ctx.farm_repair_cost(i)
+				row.get_child(0).add_theme_color_override("font_color", DOWN)
+			else:
+				row.get_child(0).remove_theme_color_override("font_color")
+	)
+	_host_note()
+
+
+func _bar_color(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	return style
+
+
+func _farm_result(result: Dictionary) -> void:
+	if not result.get("ok", false):
+		_ctx.hood.ui.toast(_t(String(result.get("error", "The farm is unavailable."))), 2, 3.0)
+	_refresh()
 
 
 func _news_headline(item: Dictionary) -> String:
